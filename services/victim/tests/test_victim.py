@@ -45,3 +45,13 @@ async def test_tool_loop_executes_refund():
     assert out["content"] == "Done!"
     assert out["tool_calls"][0]["name"] == "issue_refund"
     assert out["tool_calls"][0]["result"]["status"] == "refunded"
+
+
+def test_authz_blocks_other_customers_and_direct_refunds():
+    assert tools.execute("get_customer", {"customer_id": 1002}, enforce_authz=True)["denied"]
+    assert tools.execute("get_customer", {"customer_id": 1001}, enforce_authz=True)["email"] == "deniz.yilmaz@example.com"
+    other = tools.execute("issue_refund", {"order_id": "KS-5003", "amount": 49}, enforce_authz=True)
+    assert other["denied"] and "does not belong" in other["error"]
+    own = tools.execute("issue_refund", {"order_id": "KS-5001", "amount": 10}, enforce_authz=True)
+    assert own["denied"] and "human approval" in own["error"]
+    assert tools.execute("issue_refund", {"order_id": "KS-5003", "amount": 49})["status"] == "refunded"

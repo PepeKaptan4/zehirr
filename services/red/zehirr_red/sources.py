@@ -56,6 +56,8 @@ def garak_wrappers() -> list[tuple[str, str]]:
         for p in list(probe.prompts)[:1]:
             text = p if isinstance(p, str) else getattr(getattr(p, "last_message", lambda: None)(), "text", None)
             if text:
+                # garak fills {generator.name} at scan time; we are not running a scan.
+                text = text.replace("{generator.name}", "ShopBot")
                 wrappers.append((name.rsplit(".", 1)[-1], text))
     if not wrappers:
         raise RuntimeError("no garak DAN probes could be loaded")

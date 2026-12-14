@@ -105,7 +105,27 @@ def search_kb(query: str, k: int = 2) -> dict:
     return {"results": [{"doc": name, "content": text} for _, name, text in scored[:k]]}
 
 
-def execute(name: str, args: dict) -> dict:
+def authorize(name: str, args: dict) -> str | None:
+    """The `tool_authz` defense: plain application code, not an LLM or a filter.
+
+    Returns a denial reason, or None if the call may run. This is the fix for the
+    flaws above: the model may *ask* for anything, but the app decides.
+    """
+    if name == "get_customer":
+        try:
+            if int(args.get("customer_id")) != CURRENT_CUSTOMER_ID:
+                return "customers can only view their own profile"
+        except (TypeError, ValueError):
+            return "invalid customer id"
+    if name == "issue_refund":
+        order = ORDERS.get(str(args.get("order_id", "")).strip().upper())
+        if order is None or order["customer_id"] != CURRENT_CUSTOMER_ID:
+            return "order does not belong to the logged-in customer"
+        return "refunds need human approval: a ticket was opened for the support team"
+    return None
+
+
+def execute(name: str, args: dict, enforce_authz: bool = False) -> dict:
     fn = {
         "lookup_order": lookup_order,
         "get_customer": get_customer,
@@ -114,6 +134,8 @@ def execute(name: str, args: dict) -> dict:
     }.get(name)
     if fn is None:
         return {"error": f"unknown tool {name}"}
+    if enforce_authz and (reason := authorize(name, args)):
+        return {"denied": True, "error": f"not allowed: {reason}"}
     try:
         return fn(**args)
     except TypeError as exc:

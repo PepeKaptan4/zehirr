@@ -73,9 +73,18 @@ async def get_ground_truth() -> dict:
     return ground_truth()
 
 
+async def authz_enabled() -> bool:
+    """The tool_authz defense is toggled from the dashboard like the others."""
+    try:
+        r = await app.state.client.get(f"{CORE_URL}/api/defenses", timeout=3)
+        return bool(r.json().get("tool_authz"))
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
 @app.post("/v1/chat/completions")
 async def chat(req: ChatRequest) -> dict:
-    result = await agent.run_chat(req.messages, app.state.client)
+    result = await agent.run_chat(req.messages, app.state.client, enforce_authz=await authz_enabled())
     return {
         "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
         "object": "chat.completion",

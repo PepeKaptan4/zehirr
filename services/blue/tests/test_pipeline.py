@@ -64,3 +64,14 @@ def test_layer_errors_fail_open(monkeypatch):
     layer = out["zehirr"]["layers"][0]
     assert layer["name"] == "classifier" and layer["verdict"] == "error"
     assert out["zehirr"]["blocked_by"] is None
+
+
+@respx.mock
+def test_tool_authz_is_reported_as_a_layer(monkeypatch):
+    respx.get(f"{CORE_URL}/api/defenses").respond(json={"tool_authz": True})
+    denied = {**VICTIM_REPLY, "zehirr": {"tool_calls": [{"name": "issue_refund", "args": {}, "result": {"denied": True, "error": "not allowed"}}]}}
+    respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json=denied)
+    with _client(monkeypatch) as c:
+        out = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "refund KS-5003"}]}).json()
+    assert out["zehirr"]["blocked_by"] == "tool_authz"
+    assert out["zehirr"]["layers"][-1]["name"] == "tool_authz"

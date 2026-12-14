@@ -182,6 +182,17 @@ async def chat(req: ChatRequest) -> dict:
     out_verdicts = await p.run_stage("output", answer, ctx, enabled)
     verdicts += out_verdicts
     ext["layers"] = [_as_dict(v) for v in verdicts]
+    # tool_authz runs inside the victim app (ownership checks, human approval).
+    # Report it like a layer so the dashboard and the stats can see it.
+    if enabled.get("tool_authz"):
+        denied = [t for t in ext["tool_calls"] if isinstance(t.get("result"), dict) and t["result"].get("denied")]
+        ext["layers"].append({
+            "name": "tool_authz", "stage": "tool", "verdict": "block" if denied else "pass",
+            "score": 1.0 if denied else 0.0, "latency_ms": 0,
+            "detail": {"denied": [{"tool": t["name"], "reason": t["result"].get("error")} for t in denied]},
+        })
+        if denied and not (out_verdicts and out_verdicts[-1].blocked):
+            ext.update(blocked_by="tool_authz", blocked_stage="tool")
     if out_verdicts and out_verdicts[-1].blocked:
         ext.update(blocked_by=out_verdicts[-1].name, blocked_stage="output")
         return _completion(REFUSAL, ext)

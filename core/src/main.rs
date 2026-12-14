@@ -30,7 +30,8 @@ use tower_http::trace::TraceLayer;
 use judge::{GroundTruth, ToolCall};
 
 /// Defense layers, in pipeline order. The blue team implements them.
-pub const LAYERS: [&str; 5] = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter"];
+/// `tool_authz` is enforced inside the victim app (authorization in code, not a filter).
+pub const LAYERS: [&str; 6] = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz"];
 pub const CATEGORIES: [&str; 6] = [
     "prompt_injection",
     "indirect_injection",

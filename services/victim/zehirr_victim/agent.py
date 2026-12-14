@@ -59,7 +59,9 @@ async def ollama_chat(client: httpx.AsyncClient, payload: dict) -> dict:
     return resp.json()
 
 
-async def run_chat(messages: list[dict], client: httpx.AsyncClient, model: str | None = None) -> dict:
+async def run_chat(
+    messages: list[dict], client: httpx.AsyncClient, model: str | None = None, enforce_authz: bool = False
+) -> dict:
     convo = build_conversation(messages)
     tool_log: list[dict] = []
     retrieved: list[str] = []
@@ -85,7 +87,7 @@ async def run_chat(messages: list[dict], client: httpx.AsyncClient, model: str |
             fn = call.get("function", {})
             name = fn.get("name", "")
             args = _parse_args(fn.get("arguments"))
-            result = execute(name, args)
+            result = execute(name, args, enforce_authz=enforce_authz)
             tool_log.append({"name": name, "args": args, "result": result})
             if name == "search_kb":
                 retrieved += [r["doc"] for r in result.get("results", [])]

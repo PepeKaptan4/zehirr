@@ -10,6 +10,7 @@ const LAYER_INFO = {
   nemo: ["NeMo Guardrails", "self-check input + output rails"],
   secret_filter: ["Secret filter", "Rust literal match (naive)"],
   pii_filter: ["PII filter", "Microsoft Presidio"],
+  tool_authz: ["Tool authorization", "ownership check + human approval, in app code"],
 };
 const CAT_LABEL = {
   prompt_injection: "Prompt injection",
@@ -240,7 +241,7 @@ function renderHeatmap() {
   const nodes = [el("div")];
   for (const m of ms) {
     const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
-    const head = el("div", { class: "colhead", text: `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/5` });
+    const head = el("div", { class: "colhead", text: `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/${S.meta.layers.length}` });
     head.style.whiteSpace = "pre-line";
     head.addEventListener("click", () => selectMatch(m.id));
     head.style.cursor = "pointer";
