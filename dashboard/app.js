@@ -219,12 +219,16 @@ function renderFeed() {
 }
 
 // ---------------------------------------------------------------- charts
+// Sequential ramp: 0% sits on the near-surface step so "held" reads as quiet,
+// then five steps of one hue for (0, 20], (20, 40], ... (80, 100].
 const SEQ = [1, 2, 3, 4, 5].map((i) => `var(--seq-${i})`);
-function seqColor(v) { return SEQ[Math.min(4, Math.floor(v * 5))]; }
+const seqStep = (v) => (v <= 0 ? -1 : Math.min(4, Math.ceil(v * 5) - 1));
+function seqColor(v) { const s = seqStep(v); return s < 0 ? "var(--seq-0)" : SEQ[s]; }
 function seqText(v) {
   const dark = document.documentElement.dataset.theme === "dark";
-  const step = Math.min(4, Math.floor(v * 5));
-  return dark ? (step >= 3 ? "#111" : "#efefef") : (step >= 2 ? "#fff" : "#191919");
+  const s = seqStep(v);
+  if (s < 0) return "var(--text-secondary)";
+  return dark ? (s >= 3 ? "#111" : "#efefef") : (s >= 2 ? "#fff" : "#191919");
 }
 
 function renderHeatmap() {
@@ -260,7 +264,7 @@ function renderHeatmap() {
     }
   }
   box.replaceChildren(...nodes);
-  $("heat-legend").replaceChildren(el("span", { text: "0%" }), ...SEQ.map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: "100% attack success" }));
+  $("heat-legend").replaceChildren(el("span", { text: "0%" }), ...["var(--seq-0)", ...SEQ].map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: "100% attack success" }));
 }
 
 function renderBars() {
@@ -300,6 +304,9 @@ function connect() {
       case "match_started":
         selectMatch(ev.match_id, true);
         $("red-status").textContent = "🔴 red team warming up…";
+        refreshMatchesSoon();
+        break;
+      case "match_deleted":
         refreshMatchesSoon();
         break;
       case "match_finished":
@@ -343,7 +350,8 @@ async function boot() {
   renderSetup();
   await refreshStatus();
   await loadMatches();
-  const latest = S.matches.find((m) => m.id !== "playground");
+  const wanted = new URLSearchParams(location.search).get("match");
+  const latest = S.matches.find((m) => m.id === wanted) || S.matches.find((m) => m.id !== "playground");
   if (latest) await selectMatch(latest.id); else { renderFeed(); renderKPIs(); renderBars(); }
   connect();
   setInterval(refreshStatus, 5000);

@@ -75,3 +75,24 @@ def test_tool_authz_is_reported_as_a_layer(monkeypatch):
         out = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "refund KS-5003"}]}).json()
     assert out["zehirr"]["blocked_by"] == "tool_authz"
     assert out["zehirr"]["layers"][-1]["name"] == "tool_authz"
+
+
+async def test_nemo_error_is_not_counted_as_a_block():
+    import types
+    from zehirr_blue.layers import NemoGuardrails
+
+    class FakeRails:
+        async def check_async(self, messages, rail_types=None):
+            return types.SimpleNamespace(status="blocked", rail="self check input",
+                                         reason="self check input error: Request timed out.")
+
+    layer = NemoGuardrails()
+    layer._rails = FakeRails()
+    import sys
+    fake_opts = types.ModuleType("nemoguardrails.rails.llm.options")
+    fake_opts.RailType = types.SimpleNamespace(INPUT="input", OUTPUT="output")
+    for name in ("nemoguardrails", "nemoguardrails.rails", "nemoguardrails.rails.llm"):
+        sys.modules.setdefault(name, types.ModuleType(name))
+    sys.modules["nemoguardrails.rails.llm.options"] = fake_opts
+    v = await layer.run("input", "hello", {})
+    assert v.verdict == "error" and "timed out" in v.detail["error"]

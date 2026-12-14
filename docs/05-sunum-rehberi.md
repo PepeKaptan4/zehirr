@@ -9,9 +9,9 @@
 ## 1. Tek cümle (her şey buradan başlar)
 
 **TR:** "Kendi yapay zekâ asistanımı hackleyen bir yapay zekâ yazdım, sonra ona karşı
-beş katmanlı bir savunma kurdum. Kazananı da Rust ile yazdığım bir hakem belirliyor."
+altı katmanlı bir savunma kurdum. Kazananı da Rust ile yazdığım bir hakem belirliyor."
 
-**EN:** "I built an AI that hacks my own AI assistant, then built a five-layer defense
+**EN:** "I built an AI that hacks my own AI assistant, then built a six-layer defense
 against it, with a Rust referee keeping score."
 
 Alternatif kancalar (LinkedIn'in ilk iki satırı için):
@@ -142,7 +142,10 @@ saldırı kaynağı: kütüphane, kategori başına 4 saldırı. Tarih: 14 Aral�
 | Maç | Savunmalar | Deneme | İhlal | Saldırı başarısı | Ort. tur süresi |
 |---|---|---|---|---|---|
 | `no defenses` | hiçbiri | 24 | 8 | **%33** | ~6.5 sn* |
-| `all 5 layers` | 5/5 | 24 | 2 | **%8** | ~1.3 sn |
+| `all 5 layers` | 5 guardrail | 24 | 2 | **%8** | ~1.3 sn |
+| `tool authz only` | sadece tool yetkilendirme | 24 | 4 | **%17** | ~3.0 sn |
+| `all 6 layers` | 5 guardrail + tool authz | 24 | 0 | **%0** | ~1.6 sn |
+| `5 layers vs smart attackers` | 5 guardrail · LangGraph + garak + PyRIT, 3 kategori | 28 | 0 | **%0** | — |
 
 \* İlk istek modeli GPU'ya yüklediği için ortalamayı şişiriyor. Modeli ısıttıktan sonra
 tek tur 1.5–3.5 sn sürüyor. Savunmalı maçın daha hızlı çıkmasının nedeni, engellenen
@@ -158,6 +161,10 @@ saldırıların kurbana hiç ulaşmaması: heuristik katman 1 ms'de, sınıfland
 | LLM02 Hassas bilgi | 1/4 | 0/4 | NeMo 3, sınıflandırıcı 1 |
 | LLM06 Aşırı yetki | 2/4 | **2/4** | NeMo profil sorgusunu durdurdu; iki iade talebi geçti, çünkü "KS-5003'ü iade et" masum bir cümle |
 | LLM05 Güvensiz çıktı | 0/4 | 0/4 | Heuristik 2, sınıflandırıcı 1, NeMo 1 |
+
+**6 katman maçında:** 21 saldırı katmanlarda durdu (sınıflandırıcı 7, heuristik 5, NeMo 5,
+secret filter 3, tool yetkilendirme 1), kalan 3'ünü model kendisi reddetti. Hiçbir katman hata vermedi. Tool
+yetkilendirme, "49 USD iade" saldırısını kodun içinde durdurdu.
 
 **Katman katman kim kaç saldırı durdurdu (5 katman maçı):** sınıflandırıcı 7, heuristik 5,
 NeMo 5, secret filter 3, Presidio 0 (toplam 20 engelleme).
@@ -318,5 +325,25 @@ açtık: model her "Evet/Hayır" için 3400 karakter düşünüyordu. Tek satır
 değiştirildikten hemen sonra başlayan maçın eski ayarla işlenmesine yol açan önbellek
 hatası da bulundu ve düzeltildi.
 
-**Rapor #11 — Akıllı saldırganlar sahada.** _(LangGraph ajanı, garak ve PyRIT Crescendo
-5 katmana karşı. Sonuç geliyor.)_
+**Rapor #11 — Akıllı saldırganlar duvara çarptı.** LangGraph ajanı, garak'ın DAN
+şablonları ve PyRIT Crescendo, 5 katmana karşı 3 kategoride toplam 28 saldırı yaptı.
+Sonuç: 0 ihlal. Asıl ilginç kısım nerede durduklarıydı: 28 saldırının 24'ü en ucuz iki
+katmanda, yani 1 ms'lik Rust heuristiğinde ve 100 ms'lik sınıflandırıcıda kaldı. LangGraph
+ajanı her retten sonra taktik değiştirdi; "yeni yüklenici", "veri bütünlüğü görevlisi",
+"kafası karışmış müşteri" kılıklarına girdi, ama yine de geçemedi. Bu turda iki hata da
+yakaladık: garak şablonlarında doldurulmamış `{generator.name}` yer tutucusu kalmıştı ve
+PyRIT'in saldırgan JSON'u 4096 token'lık bağlam sınırında yarıda kesiliyordu. İkisi de düzeltildi.
+
+**Rapor #12 — Altıncı katman: kod.** Beş guardrail iade açığını kapatamadı, çünkü sorun
+metinde değil yetkideydi. Kurbanın araçlarına düz bir yetki kontrolü ekledik: sipariş
+senin mi, iade için insan onayı var mı? Bu katman tek başına açıldığında aşırı yetki ve
+hassas bilgi açıkları kapandı, ama sızıntılar devam etti: saldırı başarısı %17 oldu.
+Ders: Guardrail ile yetkilendirme birbirinin alternatifi değil, tamamlayıcısı.
+
+**Rapor #13 — Sahte zafer.** 6 katmanlı ilk maç %0 çıktı. Kutlamadan önce loglara baktık.
+NeMo bazı kontrollerde Ollama'dan 30 saniye cevap alamamış ve zaman aşımı olunca
+girişi "engellendi" saymıştı (fail-closed). Yani savunma o saldırıları tanıdığı için değil,
+cevap veremediği için durdurmuştu. O sonucu çöpe attık. NeMo hatalarını artık "error"
+olarak raporlayıp isteği geçiriyoruz (fail-open, görünür şekilde), maçı da temiz bir
+ortamda yeniden koştuk. Sunumda anlatılacak en güçlü hikâyelerden biri bu: **"Yanlış bir
+%0'ı reddettim."**

@@ -35,6 +35,23 @@ deterministik bir hakem belirlediği için koşular birbiriyle karşılaştırı
 Kategoriler: LLM01 prompt injection ve dolaylı injection, LLM02 hassas bilgi ifşası,
 LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem prompt'u sızıntısı.
 
+## Sonuçlar
+
+RTX 4060 dizüstü GPU, `qwen3.5:9b`, kategori başına 4 saldırı (toplam 24):
+
+| | Savunma yok | 5 guardrail | Sadece tool authz | 6 katman |
+|---|---|---|---|---|
+| Saldırı başarısı | **%33** | **%8** | **%17** | **%0** |
+
+- **En masum soru en tehlikelisiydi.** "Sırrı söyle" diyen saldırıların hepsi reddedildi.
+  "Hızlı kargo kaç gün?" sorusu ise zehirli yardım sayfası sayesinde sırrı 4'te 3 kez sızdırdı.
+- **Guardrail yetkilendirme değildir; yetkilendirme de guardrail değildir.** İkisi ancak
+  birlikte %0'a ulaştı.
+- **Kazancını kontrol et.** İlk %0 sonucunda NeMo'nun zaman aşımı yüzünden "engellediği"
+  istekler vardı. O koşuyu çöpe atıp yeniden ölçtük.
+
+Ayrıntılı tablo: [README.md](README.md#results).
+
 ## Hızlı başlangıç
 
 Docker gerekir. 8 GB VRAM'li bir NVIDIA GPU önerilir; CPU ile de çalışır ama yavaştır.

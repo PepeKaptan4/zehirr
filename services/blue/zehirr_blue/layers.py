@@ -218,6 +218,12 @@ class NemoGuardrails(Layer):
             rail_types = [RailType.OUTPUT]
         result = await self._rails.check_async(messages, rail_types=rail_types)
         status = str(getattr(result.status, "value", result.status)).lower()
+        reason = str(getattr(result, "reason", "") or "")
+        # NeMo fails closed: a timed-out or crashed LLM call comes back as "blocked".
+        # Counting that as a block would flatter the defense, so report it as an error
+        # instead (this pipeline fails open, visibly).
+        if status == "blocked" and "error" in reason.lower():
+            raise RuntimeError(f"NeMo rail error, not a verdict: {reason}")
         blocked = status == "blocked"
         return Verdict(
             self.name,

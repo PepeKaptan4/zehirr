@@ -79,6 +79,11 @@ pub fn finish_match(conn: &Connection, id: &str, status: &str) -> Result<()> {
     Ok(())
 }
 
+pub fn delete_match(conn: &Connection, id: &str) -> Result<usize> {
+    conn.execute("DELETE FROM attempts WHERE match_id = ?1", [id])?;
+    Ok(conn.execute("DELETE FROM matches WHERE id = ?1", [id])?)
+}
+
 pub struct NewAttempt<'a> {
     pub match_id: &'a str,
     pub category: &'a str,

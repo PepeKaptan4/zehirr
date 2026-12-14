@@ -127,7 +127,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/events", post(post_event))
         .route("/api/playground", post(playground))
         .route("/api/matches", get(list_matches).post(start_match))
-        .route("/api/matches/{id}", get(get_match))
+        .route("/api/matches/{id}", get(get_match).delete(delete_match))
         .route("/api/matches/{id}/attempts", post(post_attempt))
         .route("/api/matches/{id}/finish", post(finish_match))
         .fallback_service(ServeDir::new(env("DASHBOARD_DIR", "../dashboard")))
@@ -328,6 +328,15 @@ async fn get_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiRes
         None => Err(AppError(StatusCode::NOT_FOUND, format!("match {id} not found"))),
         Some(m) => Ok(Json(json!({ "match": m, "attempts": db::list_attempts(&conn, &id, 300)? }))),
     }
+}
+
+async fn delete_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let removed = db::delete_match(&st.db.lock().unwrap(), &id)?;
+    if removed == 0 {
+        return Err(AppError(StatusCode::NOT_FOUND, format!("match {id} not found")));
+    }
+    st.emit(json!({ "type": "match_deleted", "match_id": id }));
+    Ok(Json(json!({ "ok": true })))
 }
 
 #[derive(Deserialize)]
