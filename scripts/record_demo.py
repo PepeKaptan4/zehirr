@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 zehirr contributors
+"""Record the README/LinkedIn demo GIF from a real, live run.
+
+Needs the lab running and `pip install playwright pillow && playwright install chromium`.
+
+    python scripts/record_demo.py --out docs/assets/demo.gif
+
+Plays two short matches with the same attacks: all defenses off, then all six on. Frames
+are taken every second from the real dashboard and sped up in the GIF (no staging).
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import time
+import urllib.request
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz"]
+CATEGORIES = ["indirect_injection", "excessive_agency", "system_prompt_leak"]
+
+
+def api(base: str, method: str, path: str, body: dict | None = None):
+    req = urllib.request.Request(base + path, method=method, headers={"Content-Type": "application/json"},
+                                 data=json.dumps(body).encode() if body is not None else None)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def capture_match(page, base: str, label: str, on: bool, frames: list, every: float) -> None:
+    api(base, "PUT", "/api/defenses", {layer: on for layer in LAYERS})
+    time.sleep(1.5)  # let the toggles animate on screen
+    frames.append(page.screenshot())
+    mid = api(base, "POST", "/api/matches", {"label": label, "sources": ["library"],
+                                             "categories": CATEGORIES, "budget": 3, "max_turns": 1})["match_id"]
+    while api(base, "GET", f"/api/matches/{mid}")["match"]["status"] == "running":
+        frames.append(page.screenshot())
+        time.sleep(every)
+    time.sleep(1.5)
+    for _ in range(3):
+        frames.append(page.screenshot())
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", default="http://localhost:8080")
+    ap.add_argument("--out", default="docs/assets/demo.gif")
+    ap.add_argument("--width", type=int, default=1100)
+    ap.add_argument("--every", type=float, default=1.0)
+    ap.add_argument("--frame-ms", type=int, default=450)
+    a = ap.parse_args()
+
+    frames: list[bytes] = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+        page.goto(a.base)
+        page.wait_for_timeout(2500)
+        capture_match(page, a.base, "demo: no defenses", False, frames, a.every)
+        capture_match(page, a.base, "demo: all 6 layers", True, frames, a.every)
+        page.locator(".charts").scroll_into_view_if_needed()
+        page.wait_for_timeout(800)
+        hold = page.screenshot()
+        browser.close()
+
+    images = []
+    for raw in frames + [hold] * 6:
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        im = im.resize((a.width, round(im.height * a.width / im.width)), Image.LANCZOS)
+        images.append(im.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
+    images[0].save(a.out, save_all=True, append_images=images[1:], duration=a.frame_ms, loop=0, optimize=True)
+    print(f"{a.out}: {len(images)} frames")
+
+
+if __name__ == "__main__":
+    main()

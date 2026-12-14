@@ -38,7 +38,7 @@ flowchart LR
     V2[Secret filter · Rust] --> PII[Presidio PII]
   end
   subgraph VICTIM["🎯 ShopBot · deliberately vulnerable"]
-    S[Tool-calling agent<br/>canary secret · fake customer DB<br/>poisoned knowledge base]
+    S[Tool-calling agent<br/>canary secret · fake customer DB<br/>poisoned knowledge base] --> AZ[Tool authorization<br/>layer 6 · plain code]
   end
   O[(Ollama · local LLM)]
   CORE["⚙️ zehirr core · Rust<br/>judge · scoreboard · event bus · SQLite"]
@@ -56,7 +56,7 @@ flowchart LR
 |---|---|
 | **ShopBot** (victim) | Support agent with four tools. It has five planted weaknesses: a secret in its system prompt, a profile lookup with no authorization check, a refund tool with no approval step, a poisoned help-center page and raw markdown output. |
 | **Red team** | Four attack sources: a hand-written library, garak's DAN jailbreak templates, a LangGraph agent that adapts to each reply, and PyRIT's Crescendo multi-turn attack. |
-| **Blue team** | An OpenAI-compatible proxy with five toggleable layers, ordered cheapest first. A layer that crashes fails open, and the dashboard says so. |
+| **Blue team** | An OpenAI-compatible proxy with five toggleable guardrail layers, ordered cheapest first, plus a sixth layer inside ShopBot: authorization checks in its tools. A layer that crashes fails open, and the dashboard says so. |
 | **zehirr core** (Rust) | A deterministic judge that decodes base64, hex, reversed and spaced-out secrets, so encoding tricks still count. Also scores per OWASP LLM Top 10 category, stores runs in SQLite and streams events. |
 
 ### Categories (OWASP Top 10 for LLM Applications 2025)

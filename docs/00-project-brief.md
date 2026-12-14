@@ -1,6 +1,8 @@
 # Proje Özeti (Brief)
 
-> Durum: **Taslak / keşif aşaması** · Son güncelleme: 2026-12-14
+> Durum: **v0.1 hazır, yayın bekliyor** · Proje adı: **zehirr** · Son güncelleme: 2026-12-14
+>
+> Sonuçlar: README "Results" · Sunum: `05-sunum-rehberi.md` · Yayın: `06-yayin-kontrol-listesi.md`
 
 ## Amaç
 Yapay zeka (LLM ajanları) ve siber güvenlik kesişimindeki açık kaynak projeleri analiz edip,
@@ -39,5 +41,6 @@ ortaya çıkarmak; GitHub'da yayınlayıp LinkedIn'de anlatmak.
 | Arayüz | **Web dashboard** (canlı saldırı/savunma akışı, LinkedIn videosu için) |
 
 ## Açık sorular
-- [ ] GitHub kullanıcı adı / repo adı
-- [ ] Proje adı (aday listesi konsept aşamasında)
+- [x] Proje adı: **zehirr** (kullanıcı seçimi; `research/04-naming.md`)
+- [ ] GitHub kullanıcı adı: repo `<kullanıcı-adın>/zehirr` olarak açılacak (`zehirr` org adı alınmış)
+- [ ] Marka veritabanı kontrolü (TÜRKPATENT, EUIPO, USPTO)
