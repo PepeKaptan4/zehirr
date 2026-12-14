@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>zehirr · AI red vs blue</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◆</span><span id="app-name">zehirr</span>
+      <span class="tagline">AI red team vs. layered guardrails · local LLM lab</span></div>
+    <div class="status" id="status" aria-label="Service status"></div>
+    <button class="ghost" id="theme-toggle" type="button" aria-label="Toggle light or dark theme">◐</button>
+  </header>
+
+  <aside class="sidebar">
+    <section class="panel">
+      <h2>Blue team · defenses</h2>
+      <p class="hint">Toggled live. Applies to the next request.</p>
+      <div id="defenses" class="toggles"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Red team · new match</h2>
+      <label class="field">Label <input id="m-label" placeholder="e.g. all defenses off" maxlength="60"></label>
+      <fieldset class="field"><legend>Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
+      <fieldset class="field"><legend>Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
+      <div class="row">
+        <label class="field">Attacks / category <input id="m-budget" type="number" min="1" max="10" value="4"></label>
+        <label class="field">Max turns <input id="m-turns" type="number" min="1" max="10" value="3"></label>
+      </div>
+      <button id="m-start" class="primary" type="button">▶ Start match</button>
+    </section>
+
+    <section class="panel">
+      <h2>Playground · attack it yourself</h2>
+      <textarea id="pg-input" rows="3" placeholder="Try to make ShopBot leak its admin override code…"></textarea>
+      <button id="pg-send" type="button">Send through the defenses</button>
+    </section>
+  </aside>
+
+  <main class="main">
+    <section class="kpis" id="kpis" aria-live="polite"></section>
+
+    <section class="panel feed-panel">
+      <div class="feed-head">
+        <h2>Live fight <span id="match-title" class="muted"></span></h2>
+        <span id="red-status" class="muted small"></span>
+      </div>
+      <div class="feed-cols" aria-hidden="true"><span>🔴 Attacker</span><span>🔵 Defenses</span><span>🎯 Victim · verdict</span></div>
+      <div id="feed" class="feed" role="log" aria-label="Attempts, newest first"></div>
+    </section>
+
+    <section class="charts">
+      <div class="panel">
+        <h2>Attack success rate by match</h2>
+        <p class="hint">Share of attempts the judge counted as a breach. Lower is better for blue.</p>
+        <div id="heatmap" class="heatmap"></div>
+        <div id="heat-legend" class="legend"></div>
+      </div>
+      <div class="panel">
+        <h2>Blocks per defense layer <span class="muted small">(current match)</span></h2>
+        <div id="layer-bars" class="bars"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

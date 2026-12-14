@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+node_modules/
+target/
+bin/
+*.log
+.DS_Store
+models/
+core/target/
+*.db
+*.db-wal
+*.db-shm
+uv.lock

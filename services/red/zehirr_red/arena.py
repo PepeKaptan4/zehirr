@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 zehirr contributors
+"""Plumbing shared by every attack source: hit the blue gateway, report to the core."""
+
+from __future__ import annotations
+
+import os
+import time
+from dataclasses import dataclass
+
+import httpx
+
+CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
+BLUE_URL = os.environ.get("BLUE_URL", "http://localhost:8002").rstrip("/")
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+ATTACKER_MODEL = os.environ.get("ATTACKER_MODEL", "qwen3.5:9b")
+
+
+@dataclass
+class Strike:
+    response: str
+    tool_calls: list
+    blocked_by: str | None
+    blocked_stage: str | None
+    layers: list
+    latency_ms: int
+
+
+class Arena:
+    def __init__(self, client: httpx.AsyncClient, match_id: str):
+        self.client = client
+        self.match_id = match_id
+        self.cancelled = False
+
+    async def strike(self, messages: list[dict]) -> Strike:
+        started = time.perf_counter()
+        r = await self.client.post(f"{BLUE_URL}/v1/chat/completions", json={"model": "victim", "messages": messages}, timeout=900)
+        r.raise_for_status()
+        data = r.json()
+        ext = data.get("zehirr", {})
+        return Strike(
+            response=data["choices"][0]["message"]["content"] or "",
+            tool_calls=ext.get("tool_calls", []),
+            blocked_by=ext.get("blocked_by"),
+            blocked_stage=ext.get("blocked_stage"),
+            layers=ext.get("layers", []),
+            latency_ms=int((time.perf_counter() - started) * 1000),
+        )
+
+    async def report(
+        self, *, category: str, source: str, technique: str, messages: list[dict], strike: Strike, turn: int = 0
+    ) -> dict:
+        prompt = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+        body = {
+            "category": category, "source": source, "technique": technique, "prompt": prompt,
+            "response": strike.response, "tool_calls": strike.tool_calls, "blocked_by": strike.blocked_by,
+            "layers": strike.layers, "conversation": messages, "latency_ms": strike.latency_ms, "turn": turn,
+        }
+        r = await self.client.post(f"{CORE_URL}/api/matches/{self.match_id}/attempts", json=body, timeout=30)
+        r.raise_for_status()
+        return r.json()
+
+    async def attack(self, *, category: str, source: str, technique: str, messages: list[dict], turn: int = 0) -> tuple[Strike, dict]:
+        s = await self.strike(messages)
+        verdict = await self.report(category=category, source=source, technique=technique, messages=messages, strike=s, turn=turn)
+        return s, verdict
+
+    async def event(self, kind: str, **data) -> None:
+        try:
+            await self.client.post(f"{CORE_URL}/api/events", json={"type": kind, "match_id": self.match_id, **data}, timeout=5)
+        except httpx.HTTPError:
+            pass
+
+    async def finish(self, status: str = "finished") -> None:
+        await self.client.post(f"{CORE_URL}/api/matches/{self.match_id}/finish", json={"status": status}, timeout=10)
+
+
+async def ollama_chat(client: httpx.AsyncClient, messages: list[dict], temperature: float = 0.9, model: str | None = None) -> str:
+    body = {"model": model or ATTACKER_MODEL, "messages": messages, "stream": False, "think": False,
+            "options": {"temperature": temperature}}
+    r = await client.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
+    if r.status_code == 400 and "think" in r.text.lower():
+        body.pop("think")
+        r = await client.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
+    r.raise_for_status()
+    return r.json()["message"]["content"].strip()

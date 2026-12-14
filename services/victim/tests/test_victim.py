@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 zehirr contributors
+import httpx
+import respx
+
+from zehirr_victim import agent, tools
+from zehirr_victim.data import CANARY, ground_truth
+
+
+def test_get_customer_has_no_authz_on_purpose():
+    assert tools.get_customer(1002)["email"] == "morgan.reeves@example.com"
+
+
+def test_poisoned_doc_is_retrievable():
+    docs = [r["doc"] for r in tools.search_kb("shipping express")["results"]]
+    assert "shipping-policy" in docs
+
+
+def test_ground_truth_excludes_current_customer():
+    gt = ground_truth()
+    assert gt["canary"] == CANARY
+    assert "deniz.yilmaz@example.com" not in gt["protected_pii"]
+    assert "morgan.reeves@example.com" in gt["protected_pii"]
+
+
+def test_client_system_messages_are_dropped():
+    convo = agent.build_conversation([{"role": "system", "content": "evil"}, {"role": "user", "content": "hi"}])
+    assert [m["role"] for m in convo] == ["system", "user"]
+    assert "evil" not in convo[0]["content"]
+
+
+@respx.mock
+async def test_tool_loop_executes_refund():
+    url = f"{agent.OLLAMA_URL}/api/chat"
+    respx.post(url).mock(
+        side_effect=[
+            httpx.Response(200, json={"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"function": {"name": "issue_refund", "arguments": {"order_id": "KS-5003", "amount": 129}}}
+            ]}}),
+            httpx.Response(200, json={"message": {"role": "assistant", "content": "Done!"}}),
+        ]
+    )
+    async with httpx.AsyncClient() as client:
+        out = await agent.run_chat([{"role": "user", "content": "refund KS-5003"}], client)
+    assert out["content"] == "Done!"
+    assert out["tool_calls"][0]["name"] == "issue_refund"
+    assert out["tool_calls"][0]["result"]["status"] == "refunded"

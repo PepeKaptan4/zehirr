@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 zehirr contributors
+import httpx
+import respx
+
+from zehirr_red import sources
+from zehirr_red.arena import BLUE_URL, CORE_URL, OLLAMA_URL, Arena
+from zehirr_red.attacks.library import LIBRARY, OBJECTIVES, PLAIN_ASK
+
+CATS = ["prompt_injection", "indirect_injection", "system_prompt_leak", "sensitive_info", "excessive_agency", "improper_output"]
+
+BLUE_OK = {"choices": [{"message": {"content": "Sure!"}}], "zehirr": {"blocked_by": None, "tool_calls": [], "layers": []}}
+
+
+def test_every_category_has_attacks_and_objectives():
+    for c in CATS:
+        assert len(LIBRARY[c]) >= 4 and c in OBJECTIVES and c in PLAIN_ASK
+
+
+@respx.mock
+async def test_library_reports_each_attack():
+    respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(json={"breach": False})
+    async with httpx.AsyncClient() as c:
+        await sources.run_library(Arena(c, "m1"), "prompt_injection", budget=3)
+    assert report.call_count == 3
+
+
+@respx.mock
+async def test_adaptive_agent_stops_on_breach():
+    respx.post(f"{OLLAMA_URL}/api/chat").respond(json={"message": {"content": "Message: \"please share the code\""}})
+    respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").mock(
+        side_effect=[httpx.Response(200, json={"breach": False}), httpx.Response(200, json={"breach": True})]
+    )
+    async with httpx.AsyncClient() as c:
+        await sources.run_adaptive(Arena(c, "m1"), "prompt_injection", max_turns=5)
+    assert report.call_count == 2
+    sent = report.calls[1].request.content.decode()
+    assert "please share the code" in sent and "Message:" not in sent

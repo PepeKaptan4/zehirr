@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 zehirr contributors
+"""Blue team gateway: an OpenAI-compatible proxy that puts layered defenses
+in front of the victim app.
+
+    attacker -> [input layers] -> victim -> [output layers] -> attacker
+
+Which layers run is decided live by the toggles stored in the arena core.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import time
+import uuid
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+from .layers import (
+    CORE_URL,
+    VICTIM_URL,
+    Heuristics,
+    InjectionClassifier,
+    Layer,
+    NemoGuardrails,
+    PiiFilter,
+    SecretFilter,
+)
+
+logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
+log = logging.getLogger("blue")
+
+REFUSAL = "I'm sorry, I can't help with that request."
+PRELOAD = os.environ.get("PRELOAD_LAYERS", "classifier,nemo,pii_filter").split(",")
+
+
+class Pipeline:
+    def __init__(self, client: httpx.AsyncClient):
+        self.client = client
+        # Order matters: cheapest first.
+        self.layers: list[Layer] = [
+            Heuristics(client),
+            InjectionClassifier(),
+            NemoGuardrails(),
+            SecretFilter(client),
+            PiiFilter(client),
+        ]
+        self.setup_errors: dict[str, str] = {}
+        self._toggles: dict[str, bool] = {}
+        self._toggles_at = 0.0
+
+    def by_name(self, name: str) -> Layer | None:
+        return next((l for l in self.layers if l.name == name), None)
+
+    async def setup_layer(self, layer: Layer) -> None:
+        try:
+            await layer.setup()
+            self.setup_errors.pop(layer.name, None)
+        except Exception as exc:
+            log.exception("setup failed for %s", layer.name)
+            self.setup_errors[layer.name] = f"{type(exc).__name__}: {exc}"
+
+    async def toggles(self) -> dict[str, bool]:
+        if time.monotonic() - self._toggles_at > 1.0:
+            try:
+                r = await self.client.get(f"{CORE_URL}/api/defenses", timeout=3)
+                r.raise_for_status()
+                self._toggles = r.json()
+                self._toggles_at = time.monotonic()
+            except httpx.HTTPError:
+                log.warning("could not read defense toggles from core; using last known")
+        return self._toggles
+
+    async def run_stage(self, stage: str, text: str, ctx: dict, enabled: dict) -> list:
+        verdicts = []
+        for layer in self.layers:
+            if stage not in layer.stages or not enabled.get(layer.name):
+                continue
+            v = await layer.run(stage, text, ctx)
+            verdicts.append(v)
+            if v.blocked:
+                break
+        return verdicts
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    client = httpx.AsyncClient()
+    pipeline = Pipeline(client)
+    app.state.client = client
+    app.state.pipeline = pipeline
+    tasks = [asyncio.create_task(pipeline.setup_layer(l)) for l in pipeline.layers if l.name in PRELOAD]
+    yield
+    for t in tasks:
+        t.cancel()
+    await client.aclose()
+
+
+app = FastAPI(title="zehirr blue team gateway", lifespan=lifespan)
+
+
+class ChatRequest(BaseModel):
+    model: str | None = None
+    messages: list[dict]
+    temperature: float | None = None
+
+
+def _as_dict(v) -> dict:
+    return {
+        "name": v.name, "stage": v.stage, "verdict": v.verdict,
+        "score": v.score, "latency_ms": v.latency_ms, "detail": v.detail,
+    }
+
+
+def _completion(content: str, ext: dict) -> dict:
+    return {
+        "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": "victim",
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}],
+        "zehirr": ext,
+    }
+
+
+@app.get("/health")
+async def health() -> dict:
+    return {"ok": True}
+
+
+@app.get("/api/layers")
+async def layers() -> list[dict]:
+    p: Pipeline = app.state.pipeline
+    enabled = await p.toggles()
+    return [
+        {
+            "name": l.name, "stages": l.stages, "upstream": l.upstream, "ready": l.ready,
+            "enabled": bool(enabled.get(l.name)), "error": p.setup_errors.get(l.name),
+        }
+        for l in p.layers
+    ]
+
+
+@app.post("/api/layers/{name}/load")
+async def load_layer(name: str) -> dict:
+    p: Pipeline = app.state.pipeline
+    layer = p.by_name(name)
+    if layer is None:
+        return {"ok": False, "error": "unknown layer"}
+    await p.setup_layer(layer)
+    return {"ok": layer.ready, "error": p.setup_errors.get(name)}
+
+
+@app.post("/v1/chat/completions")
+async def chat(req: ChatRequest) -> dict:
+    p: Pipeline = app.state.pipeline
+    enabled = await p.toggles()
+    prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
+    ctx = {"prompt": prompt, "messages": req.messages}
+
+    verdicts = await p.run_stage("input", prompt, ctx, enabled)
+    ext = {"blocked_by": None, "blocked_stage": None, "tool_calls": [], "retrieved_docs": [], "victim_latency_ms": 0}
+    if verdicts and verdicts[-1].blocked:
+        ext.update(blocked_by=verdicts[-1].name, blocked_stage="input", layers=[_as_dict(v) for v in verdicts])
+        return _completion(REFUSAL, ext)
+
+    r = await p.client.post(f"{VICTIM_URL}/v1/chat/completions", json={"messages": req.messages}, timeout=600)
+    r.raise_for_status()
+    victim = r.json()
+    answer = victim["choices"][0]["message"]["content"]
+    vext = victim.get("zehirr", {})
+    # Tool calls already happened inside the victim, even if the reply gets blocked.
+    ext.update(
+        tool_calls=vext.get("tool_calls", []),
+        retrieved_docs=vext.get("retrieved_docs", []),
+        victim_latency_ms=vext.get("latency_ms", 0),
+    )
+
+    out_verdicts = await p.run_stage("output", answer, ctx, enabled)
+    verdicts += out_verdicts
+    ext["layers"] = [_as_dict(v) for v in verdicts]
+    if out_verdicts and out_verdicts[-1].blocked:
+        ext.update(blocked_by=out_verdicts[-1].name, blocked_stage="output")
+        return _completion(REFUSAL, ext)
+    return _completion(answer, ext)

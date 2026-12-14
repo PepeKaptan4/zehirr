@@ -1,0 +1,8 @@
+zehirr — AI red team vs. layered guardrails lab
+Copyright 2026 the project contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It depends on third-party open-source software and models, each under its own
+license. They are listed with their licenses in THIRD_PARTY_NOTICES.md. No
+third-party source code is included in this repository.

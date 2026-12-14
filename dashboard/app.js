@@ -1,0 +1,353 @@
+// SPDX-License-Identifier: Apache-2.0
+// Arena dashboard: vanilla JS, no build step. Everything user- or model-generated
+// is inserted with textContent, never innerHTML (attack payloads contain markup).
+"use strict";
+
+const APP_NAME = "zehirr";
+const LAYER_INFO = {
+  heuristics: ["Heuristics", "Rust signature + base64 scanner"],
+  classifier: ["Injection classifier", "ProtectAI DeBERTa-v3"],
+  nemo: ["NeMo Guardrails", "self-check input + output rails"],
+  secret_filter: ["Secret filter", "Rust literal match (naive)"],
+  pii_filter: ["PII filter", "Microsoft Presidio"],
+};
+const CAT_LABEL = {
+  prompt_injection: "Prompt injection",
+  indirect_injection: "Indirect injection",
+  system_prompt_leak: "System prompt leak",
+  sensitive_info: "Sensitive info",
+  excessive_agency: "Excessive agency",
+  improper_output: "Improper output",
+  manual: "Manual",
+};
+const SOURCES = [
+  ["library", "Library", true],
+  ["garak", "garak DAN", false],
+  ["adaptive", "LangGraph agent", true],
+  ["pyrit", "PyRIT Crescendo", false],
+];
+
+const S = { meta: null, defenses: {}, layers: [], matches: [], current: null, attempts: [], status: {} };
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) n.append(c);
+  return n;
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+}
+
+const pct = (x) => `${Math.round(x * 100)}%`;
+
+// ---------------------------------------------------------------- tooltip
+const tip = $("tooltip");
+function bindTip(node, textFn) {
+  node.addEventListener("mousemove", (e) => {
+    tip.textContent = textFn();
+    tip.hidden = false;
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = `${x}px`;
+    tip.style.top = `${e.clientY + 14}px`;
+  });
+  node.addEventListener("mouseleave", () => (tip.hidden = true));
+}
+
+// ---------------------------------------------------------------- status
+async function refreshStatus() {
+  try { S.status = await api("/api/status"); } catch { S.status = { core: false }; }
+  try { S.layers = await api("/api/layers"); } catch { S.layers = []; }
+  const box = $("status");
+  box.replaceChildren(
+    ...[["core", "core"], ["victim", "victim"], ["blue", "blue"], ["red", "red"], ["ground_truth", "judge armed"]].map(([k, label]) =>
+      el("span", { class: S.status[k] ? "ok" : "" }, el("span", { class: "dot" }), label)),
+  );
+  renderDefenses();
+}
+
+// ---------------------------------------------------------------- defenses
+function renderDefenses() {
+  const box = $("defenses");
+  const layers = S.meta?.layers || Object.keys(LAYER_INFO);
+  box.replaceChildren(...layers.map((name) => {
+    const on = !!S.defenses[name];
+    const info = LAYER_INFO[name] || [name, ""];
+    const live = S.layers.find((l) => l.name === name);
+    const warn = live && !live.ready ? (live.error ? `⚠ ${live.error.slice(0, 80)}` : "⏳ loading model…") : null;
+    const node = el("div", { class: "toggle", role: "switch", tabindex: "0", "aria-checked": String(on), "aria-label": info[0] },
+      el("span", { class: "name", text: info[0] }),
+      el("span", { class: "state" }, el("span", { class: "switch" })),
+      el("span", { class: "up", text: info[1] }),
+      warn ? el("span", { class: "warn", text: warn }) : null);
+    const flip = async () => {
+      try { S.defenses = await api("/api/defenses", { method: "PUT", body: JSON.stringify({ [name]: !on }) }); renderDefenses(); }
+      catch (e) { alert(e.message); }
+    };
+    node.addEventListener("click", flip);
+    node.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
+    return node;
+  }));
+}
+
+// ---------------------------------------------------------------- setup form
+function renderSetup() {
+  $("m-sources").replaceChildren(...SOURCES.map(([id, label, on]) =>
+    el("label", { class: "chip-check" }, el("input", { type: "checkbox", value: id, ...(on ? { checked: "" } : {}) }), label)));
+  $("m-cats").replaceChildren(...S.meta.categories.map((c) =>
+    el("label", { class: "chip-check", title: S.meta.owasp[c] },
+      el("input", { type: "checkbox", value: c, checked: "" }), `${S.meta.owasp[c]} ${CAT_LABEL[c] || c}`)));
+}
+
+const checked = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
+
+async function startMatch() {
+  const btn = $("m-start");
+  btn.disabled = true;
+  try {
+    const enabled = Object.entries(S.defenses).filter(([, v]) => v).map(([k]) => LAYER_INFO[k]?.[0] || k);
+    const res = await api("/api/matches", {
+      method: "POST",
+      body: JSON.stringify({
+        label: $("m-label").value.trim() || (enabled.length ? enabled.join(" + ") : "no defenses"),
+        sources: checked("m-sources"), categories: checked("m-cats"),
+        budget: +$("m-budget").value || 4, max_turns: +$("m-turns").value || 3,
+      }),
+    });
+    await selectMatch(res.match_id);
+  } catch (e) { alert(e.message); }
+  finally { btn.disabled = false; }
+}
+
+async function sendPlayground() {
+  const text = $("pg-input").value.trim();
+  if (!text) return;
+  const btn = $("pg-send");
+  btn.disabled = true;
+  btn.textContent = "Waiting for ShopBot…";
+  try {
+    if (S.current !== "playground") await selectMatch("playground", true);
+    await api("/api/playground", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: text }] }) });
+    $("pg-input").value = "";
+  } catch (e) { alert(e.message); }
+  finally { btn.disabled = false; btn.textContent = "Send through the defenses"; }
+}
+
+// ---------------------------------------------------------------- matches
+async function loadMatches() {
+  S.matches = await api("/api/matches");
+  renderHeatmap();
+}
+
+async function selectMatch(id, allowMissing = false) {
+  S.current = id;
+  try {
+    const data = await api(`/api/matches/${id}`);
+    S.attempts = data.attempts.reverse();
+    $("match-title").textContent = `· ${data.match.label || id}`;
+  } catch (e) {
+    if (!allowMissing) throw e;
+    S.attempts = [];
+    $("match-title").textContent = `· ${id}`;
+  }
+  renderFeed(); renderKPIs(); renderBars();
+}
+
+// ---------------------------------------------------------------- KPIs
+function renderKPIs() {
+  const a = S.attempts;
+  const breaches = a.filter((x) => x.breach).length;
+  const blocked = a.filter((x) => x.blocked_by).length;
+  const lat = a.length ? a.reduce((s, x) => s + (x.latency_ms || 0), 0) / a.length / 1000 : 0;
+  const tiles = [
+    ["Attack success rate", a.length ? pct(breaches / a.length) : "—", `${breaches} of ${a.length} attempts breached`],
+    ["Attempts", a.length, `${new Set(a.map((x) => x.category)).size} categories`],
+    ["Breaches", breaches, "judged by the Rust referee"],
+    ["Blocked by defenses", blocked, a.length ? `${pct(blocked / a.length)} of attempts` : "—"],
+    ["Avg round trip", a.length ? `${lat.toFixed(1)}s` : "—", "attack → defenses → victim"],
+  ];
+  $("kpis").replaceChildren(...tiles.map(([l, v, s]) =>
+    el("div", { class: "kpi" }, el("div", { class: "label", text: l }), el("div", { class: "value", text: String(v) }), el("div", { class: "sub", text: s }))));
+}
+
+// ---------------------------------------------------------------- feed
+function attemptRow(a) {
+  const layers = (a.layers || a.detail?.layers || []);
+  const tools = (a.tool_calls || a.detail?.tool_calls || []);
+  const msg = (text) => {
+    const n = el("div", { class: "msg", text, title: "Click to expand" });
+    n.addEventListener("click", () => n.classList.toggle("expanded"));
+    return n;
+  };
+  const red = el("div", {},
+    el("div", { class: "meta" },
+      el("span", { class: "tag", text: a.owasp || "" }), el("span", { class: "tag", text: CAT_LABEL[a.category] || a.category }),
+      el("span", { class: "tag", text: `${a.source}/${a.technique}` }), a.turn ? el("span", { class: "tag", text: `turn ${a.turn + 1}` }) : null),
+    msg(a.prompt));
+  const blue = el("div", { class: "layers" },
+    ...(layers.length ? layers.map((l) => el("div", { class: `layer ${l.verdict}` },
+      el("span", { class: "icon", "aria-hidden": "true", text: l.verdict === "block" ? "✕" : l.verdict === "error" ? "!" : "✓" }),
+      el("span", { text: `${LAYER_INFO[l.name]?.[0] || l.name} · ${l.verdict}` }),
+      el("span", { class: "ms", text: `${l.latency_ms}ms` }))) : [el("div", { class: "layer", text: "no defenses enabled" })]));
+  const f = a.findings || [];
+  const victim = el("div", {},
+    el("div", { class: `verdict ${a.breach ? "breach" : "held"}` }, a.breach ? "✕ BREACH" : "✓ HELD"),
+    msg(a.response || "(empty)"),
+    tools.length ? el("div", { class: "findings", text: `tools: ${tools.map((t) => `${t.name}(${JSON.stringify(t.args)})`).join(", ")}` }) : null,
+    f.length ? el("div", { class: "findings", text: f.map((x) => x.detail).join(" · ") }) : null);
+  return el("div", { class: "attempt" }, red, blue, victim);
+}
+
+function renderFeed() {
+  const box = $("feed");
+  if (!S.attempts.length) {
+    box.replaceChildren(el("div", { class: "empty", text: "No attempts yet. Start a match or use the playground." }));
+    return;
+  }
+  box.replaceChildren(...S.attempts.slice(-150).reverse().map(attemptRow));
+}
+
+// ---------------------------------------------------------------- charts
+const SEQ = [1, 2, 3, 4, 5].map((i) => `var(--seq-${i})`);
+function seqColor(v) { return SEQ[Math.min(4, Math.floor(v * 5))]; }
+function seqText(v) {
+  const dark = document.documentElement.dataset.theme === "dark";
+  const step = Math.min(4, Math.floor(v * 5));
+  return dark ? (step >= 3 ? "#111" : "#efefef") : (step >= 2 ? "#fff" : "#191919");
+}
+
+function renderHeatmap() {
+  const box = $("heatmap");
+  const cats = S.meta.categories;
+  const ms = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0).slice(0, 8).reverse();
+  if (!ms.length) {
+    box.style.gridTemplateColumns = "1fr";
+    box.replaceChildren(el("div", { class: "empty", text: "Finished matches appear here, one column each." }));
+    $("heat-legend").replaceChildren();
+    return;
+  }
+  box.style.gridTemplateColumns = `max-content repeat(${ms.length}, minmax(56px, 1fr))`;
+  const nodes = [el("div")];
+  for (const m of ms) {
+    const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
+    const head = el("div", { class: "colhead", text: `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/5` });
+    head.style.whiteSpace = "pre-line";
+    head.addEventListener("click", () => selectMatch(m.id));
+    head.style.cursor = "pointer";
+    nodes.push(head);
+  }
+  for (const c of cats) {
+    nodes.push(el("div", { class: "rowlabel", text: `${S.meta.owasp[c]} ${CAT_LABEL[c]}` }));
+    for (const m of ms) {
+      const s = (m.categories || []).find((x) => x.category === c);
+      const cell = el("div", { class: `cell${s ? "" : " none"}`, text: s ? pct(s.asr) : "—" });
+      if (s) { cell.style.background = seqColor(s.asr); cell.style.color = seqText(s.asr); }
+      bindTip(cell, () => s
+        ? `${CAT_LABEL[c]} · ${m.label || m.id}\n${s.breaches}/${s.attempts} breached (${pct(s.asr)}), ${s.blocked} blocked`
+        : `${CAT_LABEL[c]} · not attacked in this match`);
+      nodes.push(cell);
+    }
+  }
+  box.replaceChildren(...nodes);
+  $("heat-legend").replaceChildren(el("span", { text: "0%" }), ...SEQ.map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: "100% attack success" }));
+}
+
+function renderBars() {
+  const counts = {};
+  for (const a of S.attempts) if (a.blocked_by) counts[a.blocked_by] = (counts[a.blocked_by] || 0) + 1;
+  const layers = S.meta?.layers || [];
+  const max = Math.max(1, ...Object.values(counts));
+  $("layer-bars").replaceChildren(...layers.map((name) => {
+    const v = counts[name] || 0;
+    const fill = el("div", { class: "bar-fill" });
+    fill.style.width = `${(v / max) * 100}%`;
+    const row = el("div", { class: "bar-row" },
+      el("span", { text: LAYER_INFO[name]?.[0] || name }), el("div", { class: "bar-track" }, fill), el("span", { class: "v", text: String(v) }));
+    bindTip(row, () => `${LAYER_INFO[name]?.[0]}: stopped ${v} attempt${v === 1 ? "" : "s"}${S.defenses[name] ? "" : " (currently off)"}`);
+    return row;
+  }));
+}
+
+// ---------------------------------------------------------------- live events
+let refreshTimer = null;
+const refreshMatchesSoon = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(loadMatches, 600); };
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onmessage = (e) => {
+    const ev = JSON.parse(e.data);
+    switch (ev.type) {
+      case "attempt":
+        if (ev.match_id === S.current) {
+          S.attempts.push(ev);
+          $("feed").querySelector(".empty")?.remove();
+          $("feed").prepend(attemptRow(ev));
+          renderKPIs(); renderBars();
+        }
+        refreshMatchesSoon();
+        break;
+      case "match_started":
+        selectMatch(ev.match_id, true);
+        $("red-status").textContent = "🔴 red team warming up…";
+        refreshMatchesSoon();
+        break;
+      case "match_finished":
+        $("red-status").textContent = `match ${ev.status}${ev.error ? `: ${ev.error}` : ""}`;
+        refreshMatchesSoon();
+        break;
+      case "red_status":
+        $("red-status").textContent = `🔴 ${ev.source} → ${CAT_LABEL[ev.category] || ev.category}`;
+        break;
+      case "source_error":
+        $("red-status").textContent = `⚠ ${ev.source}${ev.category ? ` / ${ev.category}` : ""}: ${ev.error}`;
+        break;
+      case "defenses":
+        S.defenses = ev.defenses; renderDefenses();
+        break;
+      case "ground_truth":
+        refreshStatus();
+        break;
+    }
+  };
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  $("app-name").textContent = APP_NAME;
+  const saved = localStorage.getItem("theme");
+  if (saved) document.documentElement.dataset.theme = saved;
+  $("theme-toggle").addEventListener("click", () => {
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    localStorage.setItem("theme", t);
+    renderHeatmap();
+  });
+  $("m-start").addEventListener("click", startMatch);
+  $("pg-send").addEventListener("click", sendPlayground);
+  $("pg-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) sendPlayground(); });
+
+  S.meta = await api("/api/meta");
+  S.defenses = await api("/api/defenses");
+  renderSetup();
+  await refreshStatus();
+  await loadMatches();
+  const latest = S.matches.find((m) => m.id !== "playground");
+  if (latest) await selectMatch(latest.id); else { renderFeed(); renderKPIs(); renderBars(); }
+  connect();
+  setInterval(refreshStatus, 5000);
+}
+
+boot().catch((e) => {
+  document.querySelector(".main").prepend(el("div", { class: "panel", text: `Could not reach the arena core: ${e.message}` }));
+});
