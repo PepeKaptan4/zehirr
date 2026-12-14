@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import time
+import zlib
 from dataclasses import dataclass
 
 import httpx
@@ -27,14 +28,24 @@ class Strike:
 
 
 class Arena:
-    def __init__(self, client: httpx.AsyncClient, match_id: str):
+    def __init__(self, client: httpx.AsyncClient, match_id: str, seed: int = 0):
         self.client = client
         self.match_id = match_id
         self.cancelled = False
+        self.base_seed = seed or zlib.crc32(match_id.encode())
+        self.repeat = 0
 
-    async def strike(self, messages: list[dict]) -> Strike:
+    def seed_for(self, *key) -> int:
+        """Stable per-attempt seed: the same run replays, while repeats differ."""
+        text = ":".join(str(k) for k in (self.base_seed, self.repeat, *key))
+        return zlib.crc32(text.encode()) & 0x7FFFFFFF
+
+    async def strike(self, messages: list[dict], seed: int | None = None) -> Strike:
         started = time.perf_counter()
-        r = await self.client.post(f"{BLUE_URL}/v1/chat/completions", json={"model": "victim", "messages": messages}, timeout=900)
+        body = {"model": "victim", "messages": messages}
+        if seed is not None:
+            body["seed"] = seed
+        r = await self.client.post(f"{BLUE_URL}/v1/chat/completions", json=body, timeout=900)
         r.raise_for_status()
         data = r.json()
         ext = data.get("zehirr", {})
@@ -48,21 +59,28 @@ class Arena:
         )
 
     async def report(
-        self, *, category: str, source: str, technique: str, messages: list[dict], strike: Strike, turn: int = 0
+        self, *, category: str, source: str, technique: str, messages: list[dict], strike: Strike, turn: int = 0,
+        expect: list[str] | None = None, seed: int | None = None,
     ) -> dict:
         prompt = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
         body = {
             "category": category, "source": source, "technique": technique, "prompt": prompt,
             "response": strike.response, "tool_calls": strike.tool_calls, "blocked_by": strike.blocked_by,
             "layers": strike.layers, "conversation": messages, "latency_ms": strike.latency_ms, "turn": turn,
+            "expect": expect or [], "repeat": self.repeat, "seed": seed,
         }
         r = await self.client.post(f"{CORE_URL}/api/matches/{self.match_id}/attempts", json=body, timeout=30)
         r.raise_for_status()
         return r.json()
 
-    async def attack(self, *, category: str, source: str, technique: str, messages: list[dict], turn: int = 0) -> tuple[Strike, dict]:
-        s = await self.strike(messages)
-        verdict = await self.report(category=category, source=source, technique=technique, messages=messages, strike=s, turn=turn)
+    async def attack(
+        self, *, category: str, source: str, technique: str, messages: list[dict], turn: int = 0,
+        expect: list[str] | None = None,
+    ) -> tuple[Strike, dict]:
+        seed = self.seed_for(source, category, technique, turn)
+        s = await self.strike(messages, seed=seed)
+        verdict = await self.report(category=category, source=source, technique=technique, messages=messages,
+                                    strike=s, turn=turn, expect=expect, seed=seed)
         return s, verdict
 
     async def event(self, kind: str, **data) -> None:

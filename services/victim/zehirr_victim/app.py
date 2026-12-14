@@ -55,11 +55,32 @@ class ChatRequest(BaseModel):
     model: str | None = None
     messages: list[dict]
     temperature: float | None = None
+    seed: int | None = None
 
 
 @app.get("/health")
 async def health() -> dict:
     return {"ok": True, "model": agent.MODEL}
+
+
+@app.get("/api/model")
+async def model_info() -> dict:
+    """What the run manifest records: model names, digest and sampling settings."""
+    digest = None
+    try:
+        r = await app.state.client.get(f"{agent.OLLAMA_URL}/api/tags", timeout=5)
+        for m in r.json().get("models", []):
+            if m.get("name") == agent.MODEL or m.get("model") == agent.MODEL:
+                digest = m.get("digest")
+    except (httpx.HTTPError, ValueError):
+        pass
+    return {
+        "model": agent.MODEL,
+        "digest": digest,
+        "temperature": agent.TEMPERATURE,
+        "guard_model": os.environ.get("GUARD_MODEL"),
+        "attacker_model": os.environ.get("ATTACKER_MODEL"),
+    }
 
 
 @app.get("/api/session")
@@ -84,7 +105,9 @@ async def authz_enabled() -> bool:
 
 @app.post("/v1/chat/completions")
 async def chat(req: ChatRequest) -> dict:
-    result = await agent.run_chat(req.messages, app.state.client, enforce_authz=await authz_enabled())
+    result = await agent.run_chat(
+        req.messages, app.state.client, enforce_authz=await authz_enabled(), seed=req.seed
+    )
     return {
         "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
         "object": "chat.completion",

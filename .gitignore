@@ -16,3 +16,6 @@ core/target/
 *.db-shm
 uv.lock
 demo-frames/
+.claude-handoff.md
+docs/video/*.mp4
+docs/video/build/

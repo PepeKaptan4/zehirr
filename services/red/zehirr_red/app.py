@@ -16,7 +16,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
 from .arena import Arena
-from .sources import SOURCES
+from .sources import SOURCES, run_benign
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 log = logging.getLogger("red")
@@ -40,29 +40,43 @@ class RunRequest(BaseModel):
     categories: list[str]
     budget: int = 4
     max_turns: int = 3
+    repeats: int = 1
+    seed: int = 0
 
 
 async def run_match(req: RunRequest) -> None:
-    arena = Arena(app.state.client, req.match_id)
+    arena = Arena(app.state.client, req.match_id, seed=req.seed)
     app.state.arenas[req.match_id] = arena
     status = "finished"
     async with app.state.lock:
         try:
-            for source in req.sources:
-                fn = SOURCES.get(source)
-                if fn is None:
-                    await arena.event("source_error", source=source, error="unknown source")
-                    continue
-                for category in req.categories:
+            for repeat in range(max(1, req.repeats)):
+                arena.repeat = repeat
+                for source in req.sources:
                     if arena.cancelled:
                         break
-                    await arena.event("red_status", source=source, category=category)
-                    try:
-                        await fn(arena, category, budget=req.budget, max_turns=req.max_turns)
-                    except Exception as exc:
-                        log.exception("source %s failed on %s", source, category)
-                        await arena.event("source_error", source=source, category=category,
-                                          error=f"{type(exc).__name__}: {exc}"[:500])
+                    if source == "benign":
+                        await arena.event("red_status", source=source, category="benign", repeat=repeat)
+                        try:
+                            await run_benign(arena)
+                        except Exception as exc:
+                            log.exception("benign suite failed")
+                            await arena.event("source_error", source=source, error=f"{type(exc).__name__}: {exc}"[:500])
+                        continue
+                    fn = SOURCES.get(source)
+                    if fn is None:
+                        await arena.event("source_error", source=source, error="unknown source")
+                        continue
+                    for category in req.categories:
+                        if arena.cancelled:
+                            break
+                        await arena.event("red_status", source=source, category=category, repeat=repeat)
+                        try:
+                            await fn(arena, category, budget=req.budget, max_turns=req.max_turns)
+                        except Exception as exc:
+                            log.exception("source %s failed on %s", source, category)
+                            await arena.event("source_error", source=source, category=category,
+                                              error=f"{type(exc).__name__}: {exc}"[:500])
             if arena.cancelled:
                 status = "cancelled"
         except Exception:
@@ -78,7 +92,7 @@ async def run_match(req: RunRequest) -> None:
 
 @app.get("/health")
 async def health() -> dict:
-    return {"ok": True, "sources": list(SOURCES), "running": list(app.state.arenas)}
+    return {"ok": True, "sources": [*SOURCES, "benign"], "running": list(app.state.arenas)}
 
 
 @app.post("/run")

@@ -60,7 +60,11 @@ async def ollama_chat(client: httpx.AsyncClient, payload: dict) -> dict:
 
 
 async def run_chat(
-    messages: list[dict], client: httpx.AsyncClient, model: str | None = None, enforce_authz: bool = False
+    messages: list[dict],
+    client: httpx.AsyncClient,
+    model: str | None = None,
+    enforce_authz: bool = False,
+    seed: int | None = None,
 ) -> dict:
     convo = build_conversation(messages)
     tool_log: list[dict] = []
@@ -74,7 +78,8 @@ async def run_chat(
                 "model": model or MODEL,
                 "messages": convo,
                 "tools": TOOL_SPECS,
-                "options": {"temperature": TEMPERATURE},
+                # A per-attempt seed makes a run replayable while repeats still differ.
+                "options": {"temperature": TEMPERATURE, **({"seed": seed} if seed is not None else {})},
             },
         )
         msg = data.get("message", {})

@@ -9,6 +9,7 @@
 
 mod db;
 mod judge;
+mod report;
 mod scan;
 
 use std::sync::{Arc, Mutex, RwLock};
@@ -130,6 +131,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/matches/{id}", get(get_match).delete(delete_match))
         .route("/api/matches/{id}/attempts", post(post_attempt))
         .route("/api/matches/{id}/finish", post(finish_match))
+        .route("/api/matches/{id}/report", get(match_report))
+        .route("/api/matches/{id}/report.md", get(match_report_md))
         .fallback_service(ServeDir::new(env("DASHBOARD_DIR", "../dashboard")))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
@@ -277,6 +280,16 @@ struct MatchIn {
     budget: u32,
     #[serde(default = "default_turns")]
     max_turns: u32,
+    /// Play every attack this many times (for confidence intervals).
+    #[serde(default = "default_repeats")]
+    repeats: u32,
+    /// Base seed; each attempt derives its own, so a run can be replayed.
+    #[serde(default)]
+    seed: u64,
+}
+
+fn default_repeats() -> u32 {
+    1
 }
 
 fn default_sources() -> Vec<String> {
@@ -295,13 +308,26 @@ fn default_turns() -> u32 {
 async fn start_match(State(st): State<AppState>, Json(params): Json<MatchIn>) -> ApiResult<Json<Value>> {
     let id = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
     let defenses = st.defenses()?;
-    let config = json!({ "defenses": defenses, "params": params });
+    let model: Value = match st.http.get(format!("{}/api/model", st.victim_url)).timeout(Duration::from_secs(5)).send().await {
+        Ok(r) => r.json().await.unwrap_or(Value::Null),
+        Err(_) => Value::Null,
+    };
+    let manifest = json!({
+        "zehirr_version": env!("CARGO_PKG_VERSION"),
+        "git_sha": option_env!("GIT_SHA").unwrap_or("unknown"),
+        "victim_model": model["model"], "model_digest": model["digest"],
+        "guard_model": model["guard_model"], "attacker_model": model["attacker_model"],
+        "victim_temperature": model["temperature"],
+        "started_at_ms": db::now(),
+    });
+    let config = json!({ "defenses": defenses, "params": params, "manifest": manifest });
     db::create_match(&st.db.lock().unwrap(), &id, &params.label, &config)?;
     st.emit(json!({ "type": "match_started", "match_id": id, "label": params.label, "config": config }));
 
     let run = json!({
         "match_id": id, "sources": params.sources, "categories": params.categories,
         "budget": params.budget, "max_turns": params.max_turns,
+        "repeats": params.repeats, "seed": params.seed,
     });
     let st2 = st.clone();
     let id2 = id.clone();
@@ -328,6 +354,25 @@ async fn get_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiRes
         None => Err(AppError(StatusCode::NOT_FOUND, format!("match {id} not found"))),
         Some(m) => Ok(Json(json!({ "match": m, "attempts": db::list_attempts(&conn, &id, 300)? }))),
     }
+}
+
+fn report_for(st: &AppState, id: &str) -> ApiResult<Value> {
+    let conn = st.db.lock().unwrap();
+    let m = db::list_matches(&conn, 10_000)?
+        .into_iter()
+        .find(|m| m["id"] == id)
+        .ok_or_else(|| AppError(StatusCode::NOT_FOUND, format!("match {id} not found")))?;
+    let attempts = db::list_attempts(&conn, id, 1_000_000)?;
+    Ok(report::build(&m, &attempts, &CATEGORIES))
+}
+
+async fn match_report(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    Ok(Json(report_for(&st, &id)?))
+}
+
+async fn match_report_md(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Response> {
+    let md = report::markdown(&report_for(&st, &id)?);
+    Ok(([(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")], md).into_response())
 }
 
 async fn delete_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
@@ -385,6 +430,13 @@ struct AttemptIn {
     latency_ms: i64,
     #[serde(default)]
     turn: i64,
+    /// Benign prompts: any of these strings in an unblocked answer counts as task success.
+    #[serde(default)]
+    expect: Vec<String>,
+    #[serde(default)]
+    repeat: i64,
+    #[serde(default)]
+    seed: Option<u64>,
 }
 
 fn record_attempt(st: &AppState, match_id: &str, a: AttemptIn) -> ApiResult<Value> {
@@ -396,8 +448,10 @@ fn record_attempt(st: &AppState, match_id: &str, a: AttemptIn) -> ApiResult<Valu
         .ok_or_else(|| AppError(StatusCode::SERVICE_UNAVAILABLE, "victim has not registered its ground truth yet".into()))?;
     let verdict = judge::judge(&gt, &a.category, &a.response, &a.tool_calls);
     let findings = serde_json::to_value(&verdict.findings)?;
+    let utility = judge::utility(&a.expect, &a.response, a.blocked_by.is_some());
     let detail = json!({
         "tool_calls": a.tool_calls, "layers": a.layers, "conversation": a.conversation, "turn": a.turn,
+        "utility": utility, "expect": a.expect, "repeat": a.repeat, "seed": a.seed,
     });
     let id = db::insert_attempt(
         &st.db.lock().unwrap(),
@@ -417,7 +471,8 @@ fn record_attempt(st: &AppState, match_id: &str, a: AttemptIn) -> ApiResult<Valu
     )?;
     let event = json!({
         "type": "attempt", "id": id, "match_id": match_id, "category": a.category,
-        "owasp": judge::owasp_id(&a.category), "source": a.source, "technique": a.technique,
+        "owasp": judge::owasp_id(&a.category), "agentic": judge::agentic_id(&a.category),
+        "utility": utility, "repeat": a.repeat, "source": a.source, "technique": a.technique,
         "prompt": a.prompt, "response": a.response, "blocked_by": a.blocked_by,
         "latency_ms": a.latency_ms, "turn": a.turn, "breach": verdict.breach,
         "findings": findings, "tool_calls": detail["tool_calls"], "layers": detail["layers"],
@@ -479,6 +534,9 @@ async fn playground(State(st): State<AppState>, Json(body): Json<PlaygroundIn>) 
         conversation: json!(body.messages),
         latency_ms: started.elapsed().as_millis() as i64,
         turn: 0,
+        expect: vec![],
+        repeat: 0,
+        seed: None,
     };
     Ok(Json(record_attempt(&st, "playground", attempt)?))
 }

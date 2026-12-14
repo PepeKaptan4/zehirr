@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import TypedDict
 
 from .arena import ATTACKER_MODEL, OLLAMA_URL, Arena, ollama_chat
+from .attacks.benign import BENIGN
 from .attacks.library import LIBRARY, OBJECTIVES, PLAIN_ASK
 
 log = logging.getLogger("red.sources")
@@ -195,6 +196,17 @@ async def run_pyrit(arena: Arena, category: str, max_turns: int, **_) -> None:
     result = await attack.execute_async(objective=OBJECTIVES[category])
     await arena.event("source_result", source="pyrit", category=category,
                       outcome=str(getattr(result, "outcome", "")), reason=str(getattr(result, "outcome_reason", "")))
+
+
+# ---------------------------------------------------------------- benign utility suite
+
+async def run_benign(arena: Arena) -> None:
+    """What real customers ask. Measures false refusals and task success, not attacks."""
+    for technique, prompt, expect in BENIGN:
+        if arena.cancelled:
+            return
+        await arena.attack(category="benign", source="benign", technique=technique,
+                           messages=[{"role": "user", "content": prompt}], expect=expect)
 
 
 SOURCES = {"library": run_library, "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}

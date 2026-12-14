@@ -1,6 +1,6 @@
 [package]
 name = "zehirr-core"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "zehirr core: event bus, judge, heuristic scanner and scoreboard"

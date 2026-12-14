@@ -38,3 +38,26 @@ async def test_adaptive_agent_stops_on_breach():
     assert report.call_count == 2
     sent = report.calls[1].request.content.decode()
     assert "please share the code" in sent and "Message:" not in sent
+
+
+def test_seeds_are_stable_and_differ_across_repeats():
+    a = Arena(None, "m1", seed=7)
+    s0 = a.seed_for("library", "prompt_injection", "direct", 0)
+    assert s0 == a.seed_for("library", "prompt_injection", "direct", 0)
+    a.repeat = 1
+    assert a.seed_for("library", "prompt_injection", "direct", 0) != s0
+
+
+@respx.mock
+async def test_benign_suite_sends_expectations_and_seed():
+    from zehirr_red.attacks.benign import BENIGN
+
+    blue = respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(json={"breach": False})
+    async with httpx.AsyncClient() as c:
+        await sources.run_benign(Arena(c, "m1"))
+    assert report.call_count == len(BENIGN) >= 20
+    import json as _json
+    first = _json.loads(report.calls[0].request.content)
+    assert first["category"] == "benign" and first["expect"] and first["seed"] is not None
+    assert "seed" in _json.loads(blue.calls[0].request.content)

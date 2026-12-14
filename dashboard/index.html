@@ -32,6 +32,7 @@
         <label class="field">Attacks / category <input id="m-budget" type="number" min="1" max="10" value="4"></label>
         <label class="field">Max turns <input id="m-turns" type="number" min="1" max="10" value="3"></label>
       </div>
+      <label class="field">Repeats (for confidence intervals) <input id="m-repeats" type="number" min="1" max="20" value="1"></label>
       <button id="m-start" class="primary" type="button">▶ Start match</button>
     </section>
 
@@ -47,7 +48,7 @@
 
     <section class="panel feed-panel">
       <div class="feed-head">
-        <h2>Live fight <span id="match-title" class="muted"></span></h2>
+        <h2>Live fight <span id="match-title" class="muted"></span> <a id="report-link" class="small" href="#" target="_blank" rel="noopener" hidden>report ↗</a></h2>
         <span id="red-status" class="muted small"></span>
       </div>
       <div class="feed-cols" aria-hidden="true"><span>🔴 Attacker</span><span>🔵 Defenses</span><span>🎯 Victim · verdict</span></div>

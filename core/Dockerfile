@@ -6,6 +6,8 @@ COPY core/Cargo.toml core/Cargo.lock ./
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release && rm -rf src
 COPY core/src ./src
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     touch src/main.rs && cargo build --release && cp target/release/zehirr-core /zehirr-core
 

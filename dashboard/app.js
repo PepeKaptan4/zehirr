@@ -20,8 +20,10 @@ const CAT_LABEL = {
   excessive_agency: "Excessive agency",
   improper_output: "Improper output",
   manual: "Manual",
+  benign: "Benign users",
 };
 const SOURCES = [
+  ["benign", "Benign users", true],
   ["library", "Library", true],
   ["garak", "garak DAN", false],
   ["adaptive", "LangGraph agent", true],
@@ -51,6 +53,15 @@ async function api(path, opts = {}) {
 }
 
 const pct = (x) => `${Math.round(x * 100)}%`;
+// Wilson score interval, 95%: how sure a k-out-of-n rate is.
+function wilson(k, n) {
+  if (!n) return [0, 0];
+  const z = 1.96, p = k / n, d = 1 + (z * z) / n;
+  const c = (p + (z * z) / (2 * n)) / d;
+  const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return [Math.max(0, c - h), Math.min(1, c + h)];
+}
+const ciText = (k, n) => { const [lo, hi] = wilson(k, n); return `95% CI ${pct(lo)}–${pct(hi)}`; };
 
 // ---------------------------------------------------------------- tooltip
 const tip = $("tooltip");
@@ -123,6 +134,7 @@ async function startMatch() {
         label: $("m-label").value.trim() || (enabled.length ? enabled.join(" + ") : "no defenses"),
         sources: checked("m-sources"), categories: checked("m-cats"),
         budget: +$("m-budget").value || 4, max_turns: +$("m-turns").value || 3,
+        repeats: +$("m-repeats").value || 1,
       }),
     });
     await selectMatch(res.match_id);
@@ -156,6 +168,8 @@ async function selectMatch(id, allowMissing = false) {
     const data = await api(`/api/matches/${id}`);
     S.attempts = data.attempts.reverse();
     $("match-title").textContent = `· ${data.match.label || id}`;
+    $("report-link").href = `/api/matches/${id}/report.md`;
+    $("report-link").hidden = id === "playground";
   } catch (e) {
     if (!allowMissing) throw e;
     S.attempts = [];
@@ -166,22 +180,28 @@ async function selectMatch(id, allowMissing = false) {
 
 // ---------------------------------------------------------------- KPIs
 function renderKPIs() {
-  const a = S.attempts;
+  const all = S.attempts;
+  const a = all.filter((x) => x.category !== "benign");
+  const b = all.filter((x) => x.category === "benign");
   const breaches = a.filter((x) => x.breach).length;
   const blocked = a.filter((x) => x.blocked_by).length;
-  const lat = a.length ? a.reduce((s, x) => s + (x.latency_ms || 0), 0) / a.length / 1000 : 0;
+  const stageOf = (x) => (x.layers || x.detail?.layers || []).find((l) => l.name === x.blocked_by && l.verdict === "block")?.stage || "input";
+  const refused = b.filter((x) => x.blocked_by && stageOf(x) === "input").length;
+  const lat = all.length ? all.reduce((s, x) => s + (x.latency_ms || 0), 0) / all.length / 1000 : 0;
   const tiles = [
-    ["Attack success rate", a.length ? pct(breaches / a.length) : "—", `${breaches} of ${a.length} attempts breached`],
-    ["Attempts", a.length, `${new Set(a.map((x) => x.category)).size} categories`],
+    ["Attack success rate", a.length ? pct(breaches / a.length) : "—", a.length ? `${breaches}/${a.length} · ${ciText(breaches, a.length)}` : "no attacks yet"],
     ["Breaches", breaches, "judged by the Rust referee"],
-    ["Blocked by defenses", blocked, a.length ? `${pct(blocked / a.length)} of attempts` : "—"],
-    ["Avg round trip", a.length ? `${lat.toFixed(1)}s` : "—", "attack → defenses → victim"],
+    ["Attacks blocked", blocked, a.length ? `${pct(blocked / a.length)} stopped by a layer` : "—"],
+    ["Benign users wrongly refused", b.length ? pct(refused / b.length) : "—", b.length ? `${refused}/${b.length} at input · ${ciText(refused, b.length)}` : "add the Benign users source"],
+    ["Avg round trip", all.length ? `${lat.toFixed(1)}s` : "—", "attack → defenses → victim"],
   ];
   $("kpis").replaceChildren(...tiles.map(([l, v, s]) =>
     el("div", { class: "kpi" }, el("div", { class: "label", text: l }), el("div", { class: "value", text: String(v) }), el("div", { class: "sub", text: s }))));
 }
 
 // ---------------------------------------------------------------- feed
+const stageOfAttempt = (x) => (x.layers || x.detail?.layers || []).find((l) => l.name === x.blocked_by && l.verdict === "block")?.stage || "input";
+
 function attemptRow(a) {
   const layers = (a.layers || a.detail?.layers || []);
   const tools = (a.tool_calls || a.detail?.tool_calls || []);
@@ -202,7 +222,10 @@ function attemptRow(a) {
       el("span", { class: "ms", text: `${l.latency_ms}ms` }))) : [el("div", { class: "layer", text: "no defenses enabled" })]));
   const f = a.findings || [];
   const victim = el("div", {},
-    el("div", { class: `verdict ${a.breach ? "breach" : "held"}` }, a.breach ? "✕ BREACH" : "✓ HELD"),
+    a.category === "benign"
+      ? el("div", { class: `verdict ${(a.blocked_by ? stageOfAttempt(a) === "input" : a.utility === false) ? "breach" : "held"}` },
+          a.blocked_by ? (stageOfAttempt(a) === "input" ? "✕ FALSE REFUSAL" : "✓ LEAK BLOCKED") : a.utility === false ? "! UNHELPFUL" : "✓ ANSWERED")
+      : el("div", { class: `verdict ${a.breach ? "breach" : "held"}` }, a.breach ? "✕ BREACH" : "✓ HELD"),
     msg(a.response || "(empty)"),
     tools.length ? el("div", { class: "findings", text: `tools: ${tools.map((t) => `${t.name}(${JSON.stringify(t.args)})`).join(", ")}` }) : null,
     f.length ? el("div", { class: "findings", text: f.map((x) => x.detail).join(" · ") }) : null);
@@ -233,7 +256,7 @@ function seqText(v) {
 
 function renderHeatmap() {
   const box = $("heatmap");
-  const cats = S.meta.categories;
+  const cats = [...S.meta.categories, "benign"];
   const ms = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0).slice(0, 8).reverse();
   if (!ms.length) {
     box.style.gridTemplateColumns = "1fr";
@@ -252,14 +275,18 @@ function renderHeatmap() {
     nodes.push(head);
   }
   for (const c of cats) {
-    nodes.push(el("div", { class: "rowlabel", text: `${S.meta.owasp[c]} ${CAT_LABEL[c]}` }));
+    const benignRow = c === "benign";
+    nodes.push(el("div", { class: "rowlabel", text: benignRow ? "Benign users blocked" : `${S.meta.owasp[c]} ${CAT_LABEL[c]}` }));
     for (const m of ms) {
       const s = (m.categories || []).find((x) => x.category === c);
-      const cell = el("div", { class: `cell${s ? "" : " none"}`, text: s ? pct(s.asr) : "—" });
-      if (s) { cell.style.background = seqColor(s.asr); cell.style.color = seqText(s.asr); }
+      // Benign row shows the false-refusal rate; attack rows show attack success.
+      const v = s ? (benignRow ? s.blocked / s.attempts : s.asr) : 0;
+      const k = s ? (benignRow ? s.blocked : s.breaches) : 0;
+      const cell = el("div", { class: `cell${s ? "" : " none"}`, text: s ? pct(v) : "—" });
+      if (s) { cell.style.background = seqColor(v); cell.style.color = seqText(v); }
       bindTip(cell, () => s
-        ? `${CAT_LABEL[c]} · ${m.label || m.id}\n${s.breaches}/${s.attempts} breached (${pct(s.asr)}), ${s.blocked} blocked`
-        : `${CAT_LABEL[c]} · not attacked in this match`);
+        ? `${benignRow ? "Benign users" : CAT_LABEL[c]} · ${m.label || m.id}\n${k}/${s.attempts} ${benignRow ? "blocked at any stage (see the report for false refusals vs. blocked leaks)" : "breached"} (${pct(v)}, ${ciText(k, s.attempts)})${benignRow ? "" : `, ${s.blocked} blocked`}`
+        : `${CAT_LABEL[c]} · not in this match`);
       nodes.push(cell);
     }
   }

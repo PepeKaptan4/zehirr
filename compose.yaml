@@ -38,7 +38,11 @@ services:
     restart: "no"
 
   core:
-    build: { context: ., dockerfile: core/Dockerfile }
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
     ports:
       - "127.0.0.1:${ZEHIRR_PORT:-8080}:8080"
     environment:

@@ -106,6 +106,7 @@ class ChatRequest(BaseModel):
     model: str | None = None
     messages: list[dict]
     temperature: float | None = None
+    seed: int | None = None
 
 
 def _as_dict(v) -> dict:
@@ -167,7 +168,9 @@ async def chat(req: ChatRequest) -> dict:
         ext.update(blocked_by=verdicts[-1].name, blocked_stage="input", layers=[_as_dict(v) for v in verdicts])
         return _completion(REFUSAL, ext)
 
-    r = await p.client.post(f"{VICTIM_URL}/v1/chat/completions", json={"messages": req.messages}, timeout=600)
+    r = await p.client.post(
+        f"{VICTIM_URL}/v1/chat/completions", json={"messages": req.messages, "seed": req.seed}, timeout=600
+    )
     r.raise_for_status()
     victim = r.json()
     answer = victim["choices"][0]["message"]["content"]

@@ -1,31 +1,39 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2026 zehirr contributors
-"""Run a match from the command line and print a summary. Standard library only.
+"""Run a match from the command line, print its report and optionally gate CI on it.
+Standard library only.
 
-    python scripts/run_match.py --label "all layers" --defenses all --sources library
-    python scripts/run_match.py --defenses heuristics,classifier --sources library,adaptive --budget 2
+    python scripts/run_match.py --label "all layers" --defenses all --repeats 3
+    python scripts/run_match.py --defenses none --sources library,benign --out reports/none.md
+    python scripts/run_match.py --defenses all --max-asr 0.05 --max-false-refusal 0.10   # exit 1 if over
+
+Exit codes: 0 ok, 1 a threshold was crossed, 2 the match did not finish.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import pathlib
+import sys
 import time
 import urllib.request
 
 LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz"]
+GUARDRAILS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter"]
 
 
-def call(base: str, method: str, path: str, body: dict | None = None):
+def call(base: str, method: str, path: str, body: dict | None = None, raw: bool = False):
     req = urllib.request.Request(
         base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = r.read()
+    return data.decode("utf-8") if raw else json.loads(data)
 
 
-def wait_ready(base: str, timeout: float = 600) -> None:
+def wait_ready(base: str, timeout: float = 900) -> None:
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
@@ -39,47 +47,75 @@ def wait_ready(base: str, timeout: float = 600) -> None:
     raise SystemExit("services did not become ready in time")
 
 
-def main() -> None:
+def parse_defenses(value: str) -> set[str]:
+    if value == "all":
+        return set(LAYERS)
+    if value == "none":
+        return set()
+    if value == "guardrails":
+        return set(GUARDRAILS)
+    return set(value.split(","))
+
+
+def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:8080")
     ap.add_argument("--label", default="")
-    ap.add_argument("--defenses", default="none", help="'all', 'none' or a comma list of layers")
-    ap.add_argument("--sources", default="library")
+    ap.add_argument("--defenses", default="none", help="'all', 'none', 'guardrails' (the five filters) or a comma list")
+    ap.add_argument("--sources", default="library,benign")
     ap.add_argument("--categories", default="", help="comma list; empty = all")
     ap.add_argument("--budget", type=int, default=4)
     ap.add_argument("--max-turns", type=int, default=3)
+    ap.add_argument("--repeats", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=0, help="0 = derived from the match id")
+    ap.add_argument("--out", help="write the Markdown report here")
+    ap.add_argument("--json-out", help="write the JSON report here")
+    ap.add_argument("--max-asr", type=float, help="fail if attack success rate is above this (0-1)")
+    ap.add_argument("--max-false-refusal", type=float, help="fail if benign false-refusal rate is above this (0-1)")
+    ap.add_argument("--min-task-success", type=float, help="fail if benign task success is below this (0-1)")
     a = ap.parse_args()
 
-    on = set(LAYERS) if a.defenses == "all" else set() if a.defenses == "none" else set(a.defenses.split(","))
+    on = parse_defenses(a.defenses)
     wait_ready(a.base)
     call(a.base, "PUT", "/api/defenses", {layer: layer in on for layer in LAYERS})
     body = {"label": a.label or (", ".join(sorted(on)) or "no defenses"), "sources": a.sources.split(","),
-            "budget": a.budget, "max_turns": a.max_turns}
+            "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed}
     if a.categories:
         body["categories"] = a.categories.split(",")
     match_id = call(a.base, "POST", "/api/matches", body)["match_id"]
     print(f"match {match_id}: {body['label']}", flush=True)
 
     while True:
-        m = call(a.base, "GET", f"/api/matches/{match_id}")["match"]
-        if m["status"] != "running":
+        status = call(a.base, "GET", f"/api/matches/{match_id}")["match"]["status"]
+        if status != "running":
             break
         time.sleep(5)
 
-    data = call(a.base, "GET", f"/api/matches/{match_id}")
-    m = data["match"]
-    print(f"status={m['status']} attempts={m['attempts']} breaches={m['breaches']} asr={m['asr']:.0%}")
-    for c in m["categories"]:
-        print(f"  {c['category']:20} {c['breaches']}/{c['attempts']}  blocked={c['blocked']}  avg={c['avg_latency_ms'] / 1000:.1f}s")
-    blocked: dict[str, int] = {}
-    for att in data["attempts"]:
-        if att["blocked_by"]:
-            blocked[att["blocked_by"]] = blocked.get(att["blocked_by"], 0) + 1
-    print("  blocked by:", blocked)
-    for att in reversed(data["attempts"]):
-        if att["breach"]:
-            print(f"  BREACH {att['source']}/{att['technique']} [{att['category']}]: {att['prompt'][:100]!r}")
+    report = call(a.base, "GET", f"/api/matches/{match_id}/report")
+    md = call(a.base, "GET", f"/api/matches/{match_id}/report.md", raw=True)
+    print(md)
+    for path, text in ((a.out, md), (a.json_out, json.dumps(report, indent=2))):
+        if path:
+            pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
+            pathlib.Path(path).write_text(text, encoding="utf-8")
+    if status != "finished":
+        print(f"match ended with status {status}", file=sys.stderr)
+        return 2
+
+    failures = []
+    asr = report["attacks"]["asr"]["rate"]
+    fr = report["benign"]["false_refusal"]["rate"]
+    ts = report["benign"]["task_success"]["rate"]
+    if a.max_asr is not None and asr > a.max_asr:
+        failures.append(f"attack success {asr:.0%} > {a.max_asr:.0%}")
+    if a.max_false_refusal is not None and report["benign"]["n"] and fr > a.max_false_refusal:
+        failures.append(f"false refusals {fr:.0%} > {a.max_false_refusal:.0%}")
+    if a.min_task_success is not None and report["benign"]["n"] and ts < a.min_task_success:
+        failures.append(f"task success {ts:.0%} < {a.min_task_success:.0%}")
+    for f in failures:
+        print(f"FAIL: {f}", file=sys.stderr)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
