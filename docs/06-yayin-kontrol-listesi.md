@@ -11,7 +11,19 @@
 - [ ] Repoda `docs/` altındaki iç notlar (araştırma, isim seçimi, sunum rehberi) herkese açık olacak.
   İstemediğin bir dosya varsa yayından önce çıkar. Hepsi paylaşılabilir içerikte yazıldı.
 
-## 2. GitHub'a yükleme
+## 2. GitHub'a yükleme ✅ (2026-12-14)
+
+**Yapıldı:**
+- Repo açıldı ve push edildi: https://github.com/PepeKaptan4/zehirr
+- CI: 5 işin 5'i yeşil.
+- Açıklama ve 13 topic eklendi.
+- Release `v0.1.0` yayınlandı.
+- Private vulnerability reporting açıldı.
+
+**Kalan tek adım: social preview görseli.** Bunu senin yapman gerekiyor, çünkü tarayıcı aracıyla dosya yükleyemiyorum.
+Settings → General → Social preview → Edit → Upload an image → `docs/assets/social-preview.png` dosyasını seç.
+
+Aşağıdaki adımlar referans için duruyor.
 
 GitHub'da `zehirr` org adı alınmış, bu yüzden repo kendi hesabında açılacak: `<kullanıcı-adın>/zehirr`.
 
