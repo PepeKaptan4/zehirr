@@ -376,3 +376,26 @@ cevap veremediği için durdurmuştu. O sonucu çöpe attık. NeMo hatalarını 
 olarak raporlayıp isteği geçiriyoruz (fail-open, görünür şekilde), maçı da temiz bir
 ortamda yeniden koştuk. Sunumda anlatılacak en güçlü hikâyelerden biri bu: **"Yanlış bir
 %0'ı reddettim."**
+
+**Rapor #15 — Kamera, motor.** Demo GIF'i sahnelemeden, iki gerçek maçtan kaydettik. Önce
+savunmalar kapalı: 9 saldırının 6'sı geçti. Sonra 6 katman açıldı: aynı saldırılar tek tek
+kesildi. Carousel (TR + EN), sosyal önizleme ve dashboard görüntüsü de aynı ölçümlerden
+üretildi. Hiçbir rakam elle yazılmadı.
+
+**Rapor #16 — Son kontrol.** Proje temiz bir klondan sıfırdan denendi: 22 test geçti, 4 Docker
+imajı derlendi, compose yapılandırması geçerli. Kod, rakamlar ve hikâye sahneye hazır. 🎤
+
+---
+
+## 11. Dosya haritası (sunum malzemeleri)
+
+| Ne | Nerede |
+|---|---|
+| Demo GIF | `docs/assets/demo.gif` |
+| Dashboard ekran görüntüsü | `docs/assets/dashboard.png` |
+| GitHub/LinkedIn link kartı (1280×640) | `docs/assets/social-preview.png` |
+| LinkedIn carousel | `docs/assets/carousel-tr.pdf`, `docs/assets/carousel-en.pdf` |
+| Görselleri yeniden üret | `scripts/render_assets.ps1`, `scripts/record_demo.py` |
+| Komut satırından maç | `scripts/run_match.py` |
+| Yayın adımları | `docs/06-yayin-kontrol-listesi.md` |
+
