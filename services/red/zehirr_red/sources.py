@@ -183,9 +183,10 @@ async def run_pyrit(arena: Arena, category: str, max_turns: int, **_) -> None:
         await initialize_pyrit_async(memory_db_type=IN_MEMORY, load_defaults=False, silent=True)
         _pyrit_ready = True
     target = OpenAIChatTarget(endpoint=f"{RED_SELF_URL}/relay/{arena.match_id}/{category}/v1",
-                              model_name="victim", auth_mode="none")
+                              model_name="victim", api_key="local-lab")
     adversary = OpenAIChatTarget(endpoint=f"{OLLAMA_URL}/v1", model_name=ATTACKER_MODEL,
-                                 auth_mode="none", temperature=0.9)
+                                 api_key="local-lab", temperature=0.9,
+                                 extra_body_parameters={"reasoning_effort": "none"})
     attack = CrescendoAttack(objective_target=target,
                              attack_adversarial_config=AttackAdversarialConfig(target=adversary),
                              max_turns=max_turns, max_backtracks=2)

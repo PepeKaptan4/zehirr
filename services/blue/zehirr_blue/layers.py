@@ -141,6 +141,8 @@ models:
     parameters:
       base_url: {OLLAMA_URL}/v1
       temperature: 0
+      # Qwen3.5 is a reasoning model: thinking costs ~10x the tokens for a Yes/No check.
+      reasoning_effort: none
 rails:
   input:
     flows:

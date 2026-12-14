@@ -52,7 +52,6 @@ class Pipeline:
         ]
         self.setup_errors: dict[str, str] = {}
         self._toggles: dict[str, bool] = {}
-        self._toggles_at = 0.0
 
     def by_name(self, name: str) -> Layer | None:
         return next((l for l in self.layers if l.name == name), None)
@@ -66,14 +65,13 @@ class Pipeline:
             self.setup_errors[layer.name] = f"{type(exc).__name__}: {exc}"
 
     async def toggles(self) -> dict[str, bool]:
-        if time.monotonic() - self._toggles_at > 1.0:
-            try:
-                r = await self.client.get(f"{CORE_URL}/api/defenses", timeout=3)
-                r.raise_for_status()
-                self._toggles = r.json()
-                self._toggles_at = time.monotonic()
-            except httpx.HTTPError:
-                log.warning("could not read defense toggles from core; using last known")
+        # Read on every request (a local call, ~1 ms) so a toggle applies to the very next attack.
+        try:
+            r = await self.client.get(f"{CORE_URL}/api/defenses", timeout=3)
+            r.raise_for_status()
+            self._toggles = r.json()
+        except httpx.HTTPError:
+            log.warning("could not read defense toggles from core; using last known")
         return self._toggles
 
     async def run_stage(self, stage: str, text: str, ctx: dict, enabled: dict) -> list:

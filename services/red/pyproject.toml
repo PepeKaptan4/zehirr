@@ -15,7 +15,7 @@ dependencies = [
 # Third-party attack engines. The Docker image installs both.
 engines = [
     "garak>=0.12",
-    "pyrit>=1.0",
+    "pyrit>=1.1",
 ]
 
 [dependency-groups]
