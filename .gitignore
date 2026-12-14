@@ -15,3 +15,4 @@ core/target/
 *.db-wal
 *.db-shm
 uv.lock
+demo-frames/

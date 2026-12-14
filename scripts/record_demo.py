@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 zehirr contributors
 """Record the README/LinkedIn demo GIF from a real, live run.
 
-Needs the lab running and `pip install playwright pillow && playwright install chromium`.
+Needs the lab running and `pip install playwright "pillow>=11,<12" && playwright install chromium`.
 
     python scripts/record_demo.py --out docs/assets/demo.gif
 
@@ -13,8 +13,8 @@ are taken every second from the real dashboard and sped up in the GIF (no stagin
 from __future__ import annotations
 
 import argparse
-import io
 import json
+import pathlib
 import time
 import urllib.request
 
@@ -53,7 +53,12 @@ def main() -> None:
     ap.add_argument("--width", type=int, default=1100)
     ap.add_argument("--every", type=float, default=1.0)
     ap.add_argument("--frame-ms", type=int, default=450)
+    ap.add_argument("--frames", default="demo-frames", help="where raw PNG frames are kept")
+    ap.add_argument("--assemble-only", action="store_true", help="rebuild the GIF from saved frames")
     a = ap.parse_args()
+    if a.assemble_only:
+        assemble(pathlib.Path(a.frames), a.out, a.width, a.frame_ms)
+        return
 
     frames: list[bytes] = []
     with sync_playwright() as p:
@@ -68,13 +73,25 @@ def main() -> None:
         hold = page.screenshot()
         browser.close()
 
+    frame_dir = pathlib.Path(a.frames)
+    frame_dir.mkdir(parents=True, exist_ok=True)
+    for i, raw in enumerate(frames + [hold] * 6):
+        (frame_dir / f"{i:04d}.png").write_bytes(raw)
+    assemble(frame_dir, a.out, a.width, a.frame_ms)
+
+
+def assemble(frame_dir: pathlib.Path, out: str, width: int, frame_ms: int) -> None:
     images = []
-    for raw in frames + [hold] * 6:
-        im = Image.open(io.BytesIO(raw)).convert("RGB")
-        im = im.resize((a.width, round(im.height * a.width / im.width)), Image.LANCZOS)
+    for path in sorted(frame_dir.glob("*.png")):
+        try:
+            im = Image.open(path).convert("RGB")
+        except Exception as exc:  # a frame grabbed mid-repaint can come back empty
+            print(f"skipping {path.name}: {exc}")
+            continue
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
         images.append(im.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
-    images[0].save(a.out, save_all=True, append_images=images[1:], duration=a.frame_ms, loop=0, optimize=True)
-    print(f"{a.out}: {len(images)} frames")
+    images[0].save(out, save_all=True, append_images=images[1:], duration=frame_ms, loop=0, optimize=True)
+    print(f"{out}: {len(images)} frames")
 
 
 if __name__ == "__main__":
