@@ -50,10 +50,19 @@ git push -u origin main
 5. **Release:** Releases → Draft a new release → tag `v0.1.0` → başlık "zehirr v0.1.0" → README'deki
    Results tablosunu notlara yapıştır → Publish.
 
+## 2b. v0.1.1 ✅ (2026-12-15)
+
+- Kod, ölçümler (`docs/results/v0.1.1/`), CHANGELOG ve ROADMAP push edildi, `v0.1.1` etiketi ve GitHub release yayınlandı.
+- **Senin yapacağın, isteğe bağlı:** Release sayfasında "Edit"e bas ve `docs/video/zehirr-showcase-en.mp4`
+  ile `-tr.mp4` dosyalarını asset olarak sürükle-bırak yap. Videolar git'te yok, yerelde duruyor.
+- Social preview görseli yenilendi (v0.1.1 rakamlarıyla). GitHub'a yüklemediysen şimdi yükle:
+  Settings → General → Social preview → `docs/assets/social-preview.png`.
+
 ## 3. LinkedIn lansmanı
 
 - [ ] **Gün ve saat:** Salı, çarşamba veya perşembe, 08:00–11:00 arası.
-- [ ] **Format:** Carousel'i PDF doküman olarak yükle: `docs/assets/carousel-tr.pdf` veya `carousel-en.pdf`.
+- [ ] **Format:** Carousel'i PDF doküman olarak yükle: `docs/assets/carousel-tr.pdf` veya `carousel-en.pdf`
+  (v0.1.1 rakamlarıyla). Video postu için `docs/video/zehirr-showcase-*.mp4` + `docs/video/seslendirme.md`.
 - [ ] **Metin:** `docs/05-sunum-rehberi.md` → bölüm 7'deki post. GitHub linkini **ilk yoruma** koy.
 - [ ] **Kredi:** Postta araçları sahipleriyle an. Bakımcıları etiketleyeceksen nazik bir teşekkür tonuyla yap.
 - [ ] **İlk 60–90 dakika:** Gelen yorumlara cevap ver. Zor sorular için rehberin 5. bölümü hazır.

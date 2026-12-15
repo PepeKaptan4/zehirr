@@ -58,12 +58,35 @@ def ffmpeg(*args: str) -> None:
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", *args], check=True)
 
 
-def to_mp4(src: pathlib.Path, dst: pathlib.Path, start: float, duration: float, speed: float = 1.0) -> None:
-    """Cut [start, start + duration * speed) from a recording, play it `speed` times faster, encode H.264."""
+def duration_of(path: pathlib.Path) -> float:
+    """Length of a media file in seconds (parsed from ffmpeg's banner)."""
+    out = subprocess.run([FFMPEG, "-i", str(path)], capture_output=True, text=True).stderr
+    h, m, sec = out.split("Duration: ")[1].split(",")[0].split(":")
+    return int(h) * 3600 + int(m) * 60 + float(sec)
+
+
+def encode_live(raw_video: pathlib.Path, out: pathlib.Path, match_seconds: float, seconds: float) -> None:
+    """Speed the match part of a dashboard recording up to fit `seconds`.
+
+    Playwright writes fewer frames while the page is still, so the file can be shorter than the
+    wall-clock time: use the file's own length for the cut and the speed.
+    """
+    tail = min(duration_of(raw_video), match_seconds)
+    speed = max(1.0, tail / seconds)
+    to_mp4(raw_video, out, tail, min(seconds, tail / speed), speed)
+    print(f"{out.stem}: {tail:.0f}s of video -> {min(seconds, tail / speed):.0f}s at {speed:.1f}x")
+
+
+def to_mp4(src: pathlib.Path, dst: pathlib.Path, tail: float, duration: float, speed: float = 1.0) -> None:
+    """Take the last `tail` seconds of a recording, play them `speed` times faster and encode H.264.
+
+    Cutting from the end is robust: a Playwright recording starts at its first painted frame,
+    which wall-clock offsets cannot see.
+    """
     vf = "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p"
     if speed != 1.0:
         vf = f"setpts=PTS/{speed:.4f}," + vf
-    ffmpeg("-ss", f"{start:.2f}", "-i", str(src), "-vf", vf, "-t", f"{duration:.2f}",
+    ffmpeg("-sseof", f"-{tail:.2f}", "-i", str(src), "-vf", vf, "-t", f"{duration:.2f}",
            "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-an", str(dst))
 
 
@@ -73,20 +96,18 @@ def record_card(p, scene: str, lang: str, seconds: float) -> pathlib.Path:
     browser = p.chromium.launch()
     ctx = browser.new_context(viewport={"width": 1920, "height": 1080},
                               record_video_dir=str(raw), record_video_size={"width": 1920, "height": 1080})
-    t0 = time.monotonic()
     page = ctx.new_page()
     page.goto(f"{(HERE / 'scenes.html').as_uri()}?scene={scene}&lang={lang}")
     page.wait_for_load_state("networkidle")
     page.evaluate("document.fonts.ready")
     # Restart the entrance animations once fonts are in, so the clip starts clean.
     page.evaluate("""() => { const r = document.getElementById('root'); const h = r.innerHTML; r.innerHTML = ''; void r.offsetWidth; r.innerHTML = h; }""")
-    start = time.monotonic() - t0
-    page.wait_for_timeout(int(seconds * 1000) + 300)
+    page.wait_for_timeout(int(seconds * 1000) + 150)
     video = page.video.path()
     ctx.close()
     browser.close()
     out = BUILD / f"{scene}-{lang}.mp4"
-    to_mp4(pathlib.Path(video), out, start, seconds)
+    to_mp4(pathlib.Path(video), out, seconds + 0.15, seconds)
     return out
 
 
@@ -124,9 +145,7 @@ def record_live(p, base: str, name: str, defenses_on: bool, seconds: float, spee
     browser.close()
     api(base, "DELETE", f"/api/matches/{mid}")
     out = BUILD / f"{name}.mp4"
-    speed = max(1.0, elapsed / seconds) if seconds else speed
-    to_mp4(pathlib.Path(video), out, start, min(seconds, elapsed / speed), speed)
-    print(f"{name}: real {elapsed:.0f}s → {min(seconds, elapsed / speed):.0f}s at {speed:.1f}x")
+    encode_live(pathlib.Path(video), out, elapsed, seconds)
     return out
 
 

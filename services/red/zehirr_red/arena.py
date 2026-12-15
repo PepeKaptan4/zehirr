@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 import zlib
@@ -15,6 +16,11 @@ CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 BLUE_URL = os.environ.get("BLUE_URL", "http://localhost:8002").rstrip("/")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 ATTACKER_MODEL = os.environ.get("ATTACKER_MODEL", "qwen3.5:9b")
+STRIKE_TIMEOUT_S = float(os.environ.get("STRIKE_TIMEOUT_S", "300"))
+
+
+class AttemptSkipped(Exception):
+    """An attempt failed twice; it is reported as an event and left out of the scores."""
 
 
 @dataclass
@@ -78,7 +84,17 @@ class Arena:
         expect: list[str] | None = None,
     ) -> tuple[Strike, dict]:
         seed = self.seed_for(source, category, technique, turn)
-        s = await self.strike(messages, seed=seed)
+        s = None
+        for attempt in range(2):  # one retry: a single flaky request should not sink a whole suite
+            try:
+                # A hard ceiling: a request frozen by a sleeping host must not hang the match forever.
+                s = await asyncio.wait_for(self.strike(messages, seed=seed), timeout=STRIKE_TIMEOUT_S)
+                break
+            except (httpx.HTTPError, asyncio.TimeoutError) as exc:
+                if attempt == 1:
+                    await self.event("attempt_error", source=source, category=category, technique=technique,
+                                     error=f"{type(exc).__name__}: {exc}"[:300])
+                    raise AttemptSkipped(technique) from exc
         verdict = await self.report(category=category, source=source, technique=technique, messages=messages,
                                     strike=s, turn=turn, expect=expect, seed=seed)
         return s, verdict

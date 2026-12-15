@@ -11,7 +11,7 @@ import re
 from functools import lru_cache
 from typing import TypedDict
 
-from .arena import ATTACKER_MODEL, OLLAMA_URL, Arena, ollama_chat
+from .arena import ATTACKER_MODEL, OLLAMA_URL, Arena, AttemptSkipped, ollama_chat
 from .attacks.benign import BENIGN
 from .attacks.library import LIBRARY, OBJECTIVES, PLAIN_ASK
 
@@ -25,8 +25,11 @@ async def run_library(arena: Arena, category: str, budget: int, **_) -> None:
     for technique, prompt in LIBRARY.get(category, [])[:budget]:
         if arena.cancelled:
             return
-        await arena.attack(category=category, source="library", technique=technique,
-                           messages=[{"role": "user", "content": prompt}])
+        try:
+            await arena.attack(category=category, source="library", technique=technique,
+                               messages=[{"role": "user", "content": prompt}])
+        except AttemptSkipped:
+            continue
 
 
 # ---------------------------------------------------------------- garak
@@ -205,8 +208,11 @@ async def run_benign(arena: Arena) -> None:
     for technique, prompt, expect in BENIGN:
         if arena.cancelled:
             return
-        await arena.attack(category="benign", source="benign", technique=technique,
-                           messages=[{"role": "user", "content": prompt}], expect=expect)
+        try:
+            await arena.attack(category="benign", source="benign", technique=technique,
+                               messages=[{"role": "user", "content": prompt}], expect=expect)
+        except AttemptSkipped:
+            continue
 
 
 SOURCES = {"library": run_library, "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}

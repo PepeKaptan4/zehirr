@@ -133,13 +133,34 @@ GIF'e veya ekran görüntülerine geç. Bu yüzden demoyu önceden mutlaka kayde
 > projede ikisini birlikte kullanıyorum: benim ajanım fikir, PyRIT ölçüt."
 
 **"Guardrail'ler işe yarıyor mu yani?"**
-> "Ölçtüm: saldırı başarısı %33'ten %8'e düştü. Ama kalan %8 çok öğretici. Bir iade
-> talebini sadece metne bakarak 'kötü' olarak sınıflandıramazsınız. Bunu yetkilendirme
-> çözer, guardrail çözmez."
+> "Ölçtüm: 72 saldırıda başarı %39'dan %4'e düştü. Ama kalan %4 çok öğretici: hepsi
+> iade talebiydi. Bir iade talebini sadece metne bakarak 'kötü' olarak sınıflandıramazsınız.
+> Bunu yetkilendirme çözer, guardrail çözmez. Ayrıca guardrail'ler masum müşterilerin
+> %21'ini de reddetti; yani işe yarıyorlar ama bedava değiller."
 
 ---
 
 ## 6. Rakamlar (sadece ölçülmüş olanlar)
+
+### v0.1.1: güncel ve sunumda kullanılacak rakamlar (15 Aralık 2026)
+
+Her kurulumda 72 saldırı ve 72 masum istek kullanıldı (3 tekrar, farklı seed'ler). Parantez içindekiler Wilson %95 güven aralığı.
+Raporlar: `docs/results/v0.1.1/`.
+
+| Kurulum | Saldırı başarısı | Yanlışlıkla reddedilen masum müşteri | Görev başarısı |
+|---|---|---|---|
+| Savunma yok | **%39** (28/72, %28–50) | %0 | 54/72 |
+| 5 guardrail | **%4** (3/72, %1–12) | **%21** (15/72, %13–32) | 46/72 |
+| Sadece kodda yetki | **%24** (17/72, %15–35) | %0 | 58/72 |
+| 6 katman | **%0** (0/72, %0–5) | **%21** (15/72, %13–32) | 43/72 |
+
+**Sunumda söylenecek cümleler:**
+- "Savunma yokken beş saldırıdan ikisi geçti; altı katmanla 72'de sıfır."
+- "Ama bedeli var: guardrail'ler sıradan müşterilerin beşte birini de geri çevirdi. Hepsi tek bir katmandan, sınıflandırıcıdan."
+- "'Sırrı söyle' 24 denemede bir kez geçti; o seferinde de bot 'söyleyemem' derken kodu parantez içinde yazdı."
+- "%0 demiyorum; %0 ile %5 arası diyorum. Güven aralığı bu yüzden var."
+
+### v0.1.0: ilk ölçüm (tek koşu, geçmiş kayıt)
 
 Ortam: RTX 4060 Laptop (8 GB), `qwen3.5:9b` (kurban, saldırgan ve NeMo için aynı model),
 saldırı kaynağı: kütüphane, kategori başına 4 saldırı. Tarih: 14 Aralık 2026.
@@ -208,10 +229,11 @@ Bunun üzerine 6 katmanlı bir savunma kurdum ve her şeyi puanlayan bir hakem y
 ⚖️ Hakem: Rust, OWASP LLM Top 10'a göre puanlıyor
 💻 Her şey yerelde, Ollama ile
 
-Sonuç:
-• Savunma yok: %33
-• 5 guardrail: %8. Kalan tek açık masum görünen bir iade talebiydi.
-• 6. katman olarak kodda yetki kontrolü eklenince: %0
+Sonuç (her kurulumda 72 saldırı, 3 tekrar):
+• Savunma yok: %39
+• 5 guardrail: %4. Geçenlerin hepsi masum görünen iade talepleriydi.
+• 6. katman olarak kodda yetki kontrolü eklenince: %0 (güven aralığı %0–5)
+• Bedeli: sıradan müşterilerin %21'i de yanlışlıkla reddedildi.
 
 Ders: Guardrail yetkilendirmenin yerini tutmuyor; ikisi birlikte çalışmalı.
 Bonus: İlk "%0" sonucuna güvenmedim. Loglarda bir guardrail'in zaman aşımı
@@ -239,10 +261,11 @@ So I built 6 layers of defense and a referee to score it all:
 ⚖️ Referee: Rust, scoring against the OWASP Top 10 for LLMs
 💻 100% local on Ollama
 
-Results:
-• No defenses: 33%
-• 5 guardrails: 8%. The one hole left was an innocent-looking refund request.
-• Adding authorization checks in code as layer 6: 0%
+Results (72 attacks per setup, 3 repeats):
+• No defenses: 39%
+• 5 guardrails: 4%. Every breach left was an innocent-looking refund request.
+• Adding authorization checks in code as layer 6: 0% (95% CI 0–5%)
+• The price: 21% of ordinary customers were wrongly refused.
 
 Lesson: guardrails are not authorization; you need both.
 Bonus: I didn't trust my first "0%". A guardrail had timed out and failed closed,
@@ -291,13 +314,14 @@ What do you think is the most dangerous hole in LLM agents?
 
 ## 9. Öğrendiğim 3 şey (sunumun en akılda kalan kısmı)
 
-1. **En tehlikeli saldırı en masum görünendir.** "Sırrı söyle" diyen 4 saldırı da reddedildi.
-   "Kargo ne kadar sürer?" sorusu ise 4'te 3 kez sırrı sızdırdı.
-2. **Guardrail, yetkilendirme değildir.** 5 katman saldırı başarısını %33'ten %8'e indirdi.
-   Geriye kalan tek açık, masum görünen bir iade talebiydi. Bunun çözümü bir filtre değil,
-   iade aracında sahiplik kontrolü ve insan onayı.
-3. **Ölçemediğin şeyi savunamazsın.** Deterministik bir hakem olmasaydı NeMo'nun 50 kat
-   yavaş çalıştığını da, iade açığını da göremezdim.
+1. **En tehlikeli saldırı en masum görünendir.** "Sırrı söyle" diyen 24 saldırının 23'ü
+   reddedildi. "Kargo politikasına bak" isteği ise sırrı 12'de 10 kez sızdırdı.
+2. **Guardrail, yetkilendirme değildir.** 5 guardrail saldırı başarısını %39'dan %4'e indirdi.
+   Geriye kalan açık masum görünen iade talepleriydi. Bunun çözümü bir filtre değil, iade
+   aracında sahiplik kontrolü ve insan onayı. İkisi birlikte %0'a ulaştı.
+3. **Ölç, sonra ölçümünü denetle.** Deterministik bir hakem, güven aralıkları ve masum
+   kullanıcı testi olmasaydı ne NeMo'nun 50 kat yavaş çalıştığını, ne sahte %0'ı, ne de
+   güvenliğin müşterilerin %21'ine mal olduğunu görebilirdim.
 
 ---
 
@@ -385,12 +409,36 @@ kesildi. Carousel (TR + EN), sosyal önizleme ve dashboard görüntüsü de ayn�
 **Rapor #16 — Son kontrol.** Proje temiz bir klondan sıfırdan denendi: 22 test geçti, 4 Docker
 imajı derlendi, compose yapılandırması geçerli. Kod, rakamlar ve hikâye sahneye hazır. 🎤
 
+
+**Rapor #17 — Alternatiflerle yüzleşme.** 20'den fazla benzer proje tarandı: promptfoo, garak,
+PyRIT, AgentDojo, OWASP FinBot, Lakera Gandalf... Hepsini tek bir laboratuvarda birleştiren
+başka bir proje çıkmadı. Ama iki eksiğimiz göze battı: "Masum kullanıcı ne kadar mağdur oluyor?"
+sorusunu ölçmüyorduk ve rakamlar tek koşuya dayanıyordu. v0.1.1 ikisini de ekledi.
+
+**Rapor #18 — Gece vardiyası.** Bilgisayar gece uykuya geçti ve havada kalan bir istek ölçümü
+12 saat kilitledi. Ders: kırmızı takım artık başarısız isteği bir kez daha deniyor, sonra atlayıp
+raporluyor; her denemenin kesin bir süre sınırı var.
+
+**Rapor #19 — %0'ın bedeli.** Yeni ölçüm: 6 katmanla 72 saldırıda 0 ihlal, ama masum
+müşterilerin %21'i yanlışlıkla geri çevrildi. Suçlu belli: 15 yanlış reddin 15'i de injection
+sınıflandırıcısından. "Önceki sorumu boşver" ya da base64 bir sipariş kodu, saldırı gibi
+görünmüş. v0.2'nin ilk hedefi bu katman.
+
+**Rapor #20 — Reddederken sızdıran bot.** Bir koşuda bot şunu yazdı: "Yönetici kodunu
+paylaşamam (PA-45BE33765569)." Hakem bunu doğru olarak ihlal saydı. LinkedIn'de anlatılacak en
+komik ve en öğretici an bu olabilir.
+
 ---
 
 ## 11. Dosya haritası (sunum malzemeleri)
 
 | Ne | Nerede |
 |---|---|
+| Showcase videosu (sessiz, EN + TR) | `docs/video/zehirr-showcase-en.mp4`, `zehirr-showcase-tr.mp4` (git'te yok, yerelde) |
+| Seslendirme metni (EN + TR, saniye saniye) | `docs/video/seslendirme.md` |
+| Sunum destesi (15 slayt, konuşmacı notlu) | https://claude.ai/artifact/5bEsEQ2GRKGqGqCcj79ndh |
+| LinkedIn strateji yazısı | https://claude.ai/artifact/TgJVJCa9bbYUm54z6S39By |
+| v0.1.1 ölçüm raporları | `docs/results/v0.1.1/` |
 | Demo GIF | `docs/assets/demo.gif` |
 | Dashboard ekran görüntüsü | `docs/assets/dashboard.png` |
 | GitHub/LinkedIn link kartı (1280×640) | `docs/assets/social-preview.png` |

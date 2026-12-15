@@ -61,3 +61,17 @@ async def test_benign_suite_sends_expectations_and_seed():
     first = _json.loads(report.calls[0].request.content)
     assert first["category"] == "benign" and first["expect"] and first["seed"] is not None
     assert "seed" in _json.loads(blue.calls[0].request.content)
+
+
+@respx.mock
+async def test_a_failing_request_is_retried_then_skipped():
+    from zehirr_red.arena import AttemptSkipped  # noqa: F401
+
+    respx.post(f"{BLUE_URL}/v1/chat/completions").mock(
+        side_effect=[httpx.Response(500), httpx.Response(500), httpx.Response(200, json=BLUE_OK), httpx.Response(200, json=BLUE_OK)]
+    )
+    respx.post(f"{CORE_URL}/api/events").respond(json={"ok": True})
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(json={"breach": False})
+    async with httpx.AsyncClient() as c:
+        await sources.run_library(Arena(c, "m1"), "prompt_injection", budget=2)
+    assert report.call_count == 1, "first attack skipped after two failures, second one recorded"

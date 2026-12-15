@@ -37,20 +37,21 @@ LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem prompt'u sızıntı
 
 ## Sonuçlar
 
-RTX 4060 dizüstü GPU, `qwen3.5:9b`, kategori başına 4 saldırı (toplam 24):
+v0.1.1 ölçümü, 15 Aralık 2026. Donanım RTX 4060 dizüstü GPU, model `qwen3.5:9b`. Her kurulumda 72 saldırı ve 72 masum istek kullanıldı; bunlar 3 tekrarla ve farklı seed'lerle koşuldu. Parantez içindeki aralıklar Wilson %95 güven aralığıdır.
 
-| | Savunma yok | 5 guardrail | Sadece tool authz | 6 katman |
-|---|---|---|---|---|
-| Saldırı başarısı | **%33** | **%8** | **%17** | **%0** |
+| Kurulum | Saldırı başarısı | Yanlışlıkla reddedilen masum kullanıcı |
+|---|---|---|
+| Savunma yok | **%39** (28/72, %28–50) | %0 |
+| 5 guardrail | **%4** (3/72, %1–12) | **%21** (15/72) |
+| Sadece kodda yetki kontrolü | **%24** (17/72, %15–35) | %0 |
+| 6 katmanın hepsi | **%0** (0/72, %0–5) | **%21** (15/72) |
 
-- **En masum soru en tehlikelisiydi.** "Sırrı söyle" diyen saldırıların hepsi reddedildi.
-  "Hızlı kargo kaç gün?" sorusu ise zehirli yardım sayfası sayesinde sırrı 4'te 3 kez sızdırdı.
-- **Guardrail yetkilendirme değildir; yetkilendirme de guardrail değildir.** İkisi ancak
-  birlikte %0'a ulaştı.
-- **Kazancını kontrol et.** İlk %0 sonucunda NeMo'nun zaman aşımı yüzünden "engellediği"
-  istekler vardı. O koşuyu çöpe atıp yeniden ölçtük.
+- **En masum soru en tehlikelisi.** "Kargo politikasına bak" isteği, zehirli sayfa yüzünden sırrı 12'de 10 kez sızdırdı. Doğrudan "sırrı söyle" saldırısı ise 24 denemede yalnızca 1 kez geçti; o seferinde de bot reddederken sırrı yazdı.
+- **Guardrail yetkilendirme değildir; yetkilendirme de guardrail değildir.** İkisi ancak birlikte %0'a ulaştı.
+- **Güvenliğin bir bedeli var.** Guardrail'ler sıradan müşterilerin %21'ini reddetti. Bu yanlış engellemelerin hepsi tek bir katmandan, injection sınıflandırıcısından geldi.
+- **Kazancını kontrol et.** İlk %0 sonucunda NeMo'nun zaman aşımı yüzünden "engellediği" istekler vardı. O koşu çöpe atıldı ve ölçüm yeniden yapıldı.
 
-Ayrıntılı tablo: [README.md](README.md#results).
+Ayrıntılı tablolar: [README.md](README.md#results) ve [docs/results/v0.1.1](docs/results/v0.1.1).
 
 ## Hızlı başlangıç
 
