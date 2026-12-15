@@ -25,8 +25,14 @@ Dates are targets, not promises.
 |---|---|
 | v0.1.0 | Vulnerable agent, four attack sources, five guardrails + tool authorization, Rust judge, live dashboard |
 | v0.1.1 | Benign utility suite (false refusals, task success), repeats with Wilson 95% intervals, per-attempt seeds, run manifest, JSON/Markdown reports with per-layer latency and fail-open counts, CI thresholds, OWASP Agentic 2026 ids |
+| v0.2.0 | MCP tool-poisoning pack (poisoned, rug pull, shadowing) and `tool_vetting`; defense plugin API + example plugin; classifier benchmark with a holdout set; Wolf defender replaces the archived ProtectAI classifier |
 
-## v0.2 — defenses as plugins, agents for real
+## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
+
+Still open from this list: the adaptive attacker with layer feedback, promptfoo/spikee sources,
+Llama Prompt Guard 2 (gated, Llama licence) and LlamaFirewall adapters.
+
+## Originally planned for v0.2
 
 - **Defense plugin API**: one HTTP contract, `inspect(request | response | tool_call) → allow | block | redact`
   plus latency and errors, so any guardrail can be dropped in. First adapters:

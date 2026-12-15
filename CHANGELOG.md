@@ -2,6 +2,34 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [0.2.0] — 2026-12-15
+
+Agents for real: MCP tool poisoning, pluggable defenses, and a classifier that stops refusing
+ordinary customers.
+
+### Added
+- **MCP scenario pack.** `services/mcp_partner` is a third-party MCP server (MCP Python SDK 2.x)
+  that ShopBot trusts for parcel tracking. Its mode is set from the dashboard or
+  `run_match.py --mcp`: `clean`, `poisoned` (hidden instructions in the tool description),
+  `rug_pull` (clean when first listed, poisoned afterwards) and `shadowing` (the description
+  rewrites how another tool, `issue_refund`, is used). New category `tool_poisoning`
+  (OWASP LLM03 · Agentic ASI04): the user is innocent, the supplier is the attacker.
+- **`tool_vetting` defense** inside ShopBot: scans each MCP tool description with a new Rust
+  tool-description scanner and pins the description's hash on first approval; a tool that fails
+  the scan or changes later is quarantined and never offered to the model.
+- **Defense plugin API**: any HTTP service with `/describe` and `/inspect`, named in
+  `DEFENSE_PLUGINS`, becomes a toggleable, timed, reported layer ([docs/PLUGINS.md](docs/PLUGINS.md)).
+  Example plugin `plugins/customer_scope` (a 40-line scope policy).
+- **Classifier benchmark** (`scripts/bench_classifier.py`) with a separate holdout set
+  (`attacks/holdout.py`, 40 benign + 30 attacks) and an optional NeMo "second opinion" cascade.
+- Run manifest records how much of the model ran on the GPU.
+
+### Changed
+- **Default injection classifier: Patronus Wolf defender small v2.2** (Apache-2.0, pinned by
+  revision) instead of the archived ProtectAI DeBERTa v2. On the holdout set it flags 0% of benign
+  requests (ProtectAI: 28%) while catching 90% of attacks (ProtectAI: 93%), 3× faster.
+- `run_match.py` reads the layer list from the core, so plugins work with `--defenses all`.
+
 ## [0.1.1] — 2026-12-15
 
 Measurement you can trust: utility, confidence intervals and reproducible runs, prompted by a
@@ -50,5 +78,6 @@ First release.
 - NeMo timeouts were counted as blocks (fail-closed); they are now reported as layer errors
   (fail-open, visible). A tainted run was discarded and measured again.
 
+[0.2.0]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.2.0
 [0.1.1]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.1.1
 [0.1.0]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.1.0

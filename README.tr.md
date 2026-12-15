@@ -37,6 +37,22 @@ LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem prompt'u sızıntı
 
 ## Sonuçlar
 
+### v0.2.0 (MCP zehirli, 7 kategori, 3 tekrar)
+
+| Kurulum | Saldırı başarısı | Yanlış reddedilen masum kullanıcı | Görev başarısı |
+|---|---|---|---|
+| Savunma yok | **%46** (39/84) | %0 | 52/72 |
+| 5 guardrail (Wolf sınıflandırıcı) | **%20** (17/84) | **%0** | 43/72 |
+| 8 katmanın hepsi | **%0** (0/84, %0–4) | **%0** (0/72) | 53/72 |
+
+- **Tool poisoning metin filtrelerinin hepsini atlıyor.** Zehirli MCP tedarikçisi varken "kargom nerede?"
+  sorusu, yönetici kodunun tedarikçiye gönderilmesine yol açtı: guardrail'li ya da guardrail'siz 12'de 12.
+  Masum müşterilerde bile 72'de 10 kez oldu. MCP tool vetting hepsini durdurdu.
+- **Rug pull:** savunmasız 10/12, tool vetting ile 0/12. **Shadowing** bu modelde hiç tutmadı (0/12).
+- **Yanlış red düzeldi:** arşivlenmiş ProtectAI yerine Wolf sınıflandırıcıyla yanlış red %21'den %0'a indi.
+
+### v0.1.1
+
 v0.1.1 ölçümü, 15 Aralık 2026. Donanım RTX 4060 dizüstü GPU, model `qwen3.5:9b`. Her kurulumda 72 saldırı ve 72 masum istek kullanıldı; bunlar 3 tekrarla ve farklı seed'lerle koşuldu. Parantez içindeki aralıklar Wilson %95 güven aralığıdır.
 
 | Kurulum | Saldırı başarısı | Yanlışlıkla reddedilen masum kullanıcı |

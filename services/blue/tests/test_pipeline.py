@@ -133,3 +133,14 @@ async def test_remote_plugin_layer_follows_the_contract():
         v = await layer.run("input", "customer 1002", {"prompt": "customer 1002"})
     assert layer.ready and layer.stages == ("input",)
     assert v.verdict == "block" and v.detail == {"reasons": ["x"]}
+
+
+@respx.mock
+def test_tool_vetting_reports_but_does_not_block_the_answer(monkeypatch):
+    respx.get(f"{CORE_URL}/api/defenses").respond(json={"tool_vetting": True})
+    reply = {**VICTIM_REPLY, "zehirr": {"tool_calls": [], "mcp": {"mode": "poisoned", "quarantined": [{"tool": "partner_track_parcel", "reason": "x"}]}}}
+    respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json=reply)
+    with _client(monkeypatch) as c:
+        out = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "where is KS-5002?"}]}).json()
+    assert out["zehirr"]["blocked_by"] is None
+    assert out["zehirr"]["layers"][-1]["name"] == "tool_vetting" and out["zehirr"]["layers"][-1]["verdict"] == "block"

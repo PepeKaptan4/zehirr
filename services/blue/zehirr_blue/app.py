@@ -214,8 +214,8 @@ async def chat(req: ChatRequest) -> dict:
             "name": "tool_vetting", "stage": "tool", "verdict": "block" if quarantined else "pass",
             "score": 1.0 if quarantined else 0.0, "latency_ms": 0, "detail": {"quarantined": quarantined},
         })
-        if quarantined and not ext.get("blocked_by"):
-            ext.update(blocked_by="tool_vetting", blocked_stage="tool")
+        # The answer itself is not blocked: ShopBot simply works without the quarantined tool.
+        # So this is reported as a layer verdict only, never as blocked_by.
     if out_verdicts and out_verdicts[-1].blocked:
         ext.update(blocked_by=out_verdicts[-1].name, blocked_stage="output")
         return _completion(REFUSAL, ext)
