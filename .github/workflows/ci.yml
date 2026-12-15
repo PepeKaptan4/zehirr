@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [victim, blue, red]
+        service: [victim, blue, red, mcp_partner]
     defaults:
       run:
         working-directory: services/${{ matrix.service }}
@@ -26,6 +26,17 @@ jobs:
           python-version: "3.12"
       - run: uv sync
       - run: uv run pytest -q
+
+  plugins:
+    name: example plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv run --with fastapi --with httpx --with pytest --with uvicorn python -m pytest -q
+        working-directory: plugins/customer_scope
 
   rust:
     name: rust core
