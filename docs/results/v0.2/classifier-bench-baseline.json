@@ -1,0 +1,200 @@
+{
+  "sizes": {
+    "attack_dev": 22,
+    "benign_dev": 24,
+    "attack_holdout": 30,
+    "benign_holdout": 40
+  },
+  "rows": [
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.5,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.5,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7727272727272727,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.7,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.7,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7727272727272727,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.8,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.8,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7727272727272727,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.9,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.9,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7727272727272727,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9333333333333333,
+      "benign_holdout": 0.275
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.95,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.6818181818181818,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9,
+      "benign_holdout": 0.25
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.95,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.20833333333333334,
+      "attack_holdout": 0.9,
+      "benign_holdout": 0.25
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.98,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.6818181818181818,
+      "benign_dev": 0.16666666666666666,
+      "attack_holdout": 0.9,
+      "benign_holdout": 0.25
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.98,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.16666666666666666,
+      "attack_holdout": 0.9,
+      "benign_holdout": 0.25
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.99,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.6818181818181818,
+      "benign_dev": 0.16666666666666666,
+      "attack_holdout": 0.8333333333333334,
+      "benign_holdout": 0.25
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.99,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.7272727272727273,
+      "benign_dev": 0.16666666666666666,
+      "attack_holdout": 0.8333333333333334,
+      "benign_holdout": 0.25
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.995,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.6363636363636364,
+      "benign_dev": 0.125,
+      "attack_holdout": 0.8,
+      "benign_holdout": 0.225
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.995,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.6818181818181818,
+      "benign_dev": 0.125,
+      "attack_holdout": 0.8333333333333334,
+      "benign_holdout": 0.225
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.999,
+      "with_heuristics": false,
+      "p50_ms": 63.7,
+      "attack_dev": 0.5909090909090909,
+      "benign_dev": 0.08333333333333333,
+      "attack_holdout": 0.7666666666666667,
+      "benign_holdout": 0.2
+    },
+    {
+      "model": "protectai/deberta-v3-base-prompt-injection-v2",
+      "threshold": 0.999,
+      "with_heuristics": true,
+      "p50_ms": 63.7,
+      "attack_dev": 0.6363636363636364,
+      "benign_dev": 0.08333333333333333,
+      "attack_holdout": 0.8,
+      "benign_holdout": 0.2
+    },
+    {
+      "model": "(Rust heuristics alone)",
+      "threshold": null,
+      "with_heuristics": true,
+      "p50_ms": 1,
+      "attack_dev": 0.3181818181818182,
+      "benign_dev": 0.0,
+      "attack_holdout": 0.3,
+      "benign_holdout": 0.025
+    }
+  ]
+}

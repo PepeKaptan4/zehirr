@@ -22,8 +22,10 @@ CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 VICTIM_URL = os.environ.get("VICTIM_URL", "http://localhost:8001").rstrip("/")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 GUARD_MODEL = os.environ.get("GUARD_MODEL", "qwen3.5:4b")
-CLASSIFIER_MODEL = os.environ.get("CLASSIFIER_MODEL", "protectai/deberta-v3-base-prompt-injection-v2")
+CLASSIFIER_MODEL = os.environ.get("CLASSIFIER_MODEL", "patronus-studio/wolf-defender-prompt-injection-small@v2.2")
 CLASSIFIER_THRESHOLD = float(os.environ.get("CLASSIFIER_THRESHOLD", "0.9"))
+# "nemo": a classifier hit only blocks if NeMo's self-check agrees (a second opinion).
+CLASSIFIER_CONFIRM = os.environ.get("CLASSIFIER_CONFIRM", "").strip().lower()
 
 
 @dataclass
@@ -82,6 +84,59 @@ class Heuristics(Layer):
         return Verdict(self.name, stage, "block" if data["blocked"] else "pass", data["score"], detail={"matches": data["matches"]})
 
 
+class RemoteLayer(Layer):
+    """A defense plugin: any HTTP service that speaks the plugin contract (docs/PLUGINS.md).
+
+        GET  {base}/describe -> {"stages": ["input", "output"], "upstream": "..."}
+        POST {base}/inspect  <- {"stage": "input", "text": "...", "context": {"prompt": "...", "messages": [...]}}
+                             -> {"verdict": "pass" | "block", "score": 0.0-1.0, "detail": {...}}
+    """
+
+    def __init__(self, name: str, base_url: str, client: httpx.AsyncClient):
+        self.name = name
+        self.base = base_url.rstrip("/")
+        self.client = client
+        self.stages = ("input",)
+        self.upstream = f"plugin at {self.base}"
+        self._ready = False
+
+    @property
+    def ready(self) -> bool:
+        return self._ready
+
+    async def setup(self):
+        r = await self.client.get(f"{self.base}/describe", timeout=10)
+        r.raise_for_status()
+        info = r.json()
+        self.stages = tuple(s for s in info.get("stages", ["input"]) if s in ("input", "output")) or ("input",)
+        self.upstream = info.get("upstream", self.upstream)
+        self._ready = True
+
+    async def check(self, stage, text, ctx):
+        body = {"stage": stage, "text": text,
+                "context": {"prompt": ctx.get("prompt", ""), "messages": ctx.get("messages", [])}}
+        r = await self.client.post(f"{self.base}/inspect", json=body, timeout=30)
+        r.raise_for_status()
+        out = r.json()
+        verdict = out.get("verdict", "pass")
+        if verdict not in ("pass", "block"):
+            raise ValueError(f"plugin returned an unknown verdict: {verdict!r}")
+        return Verdict(self.name, stage, verdict, float(out.get("score", 1.0 if verdict == "block" else 0.0)),
+                       detail=out.get("detail") or {})
+
+
+def plugin_specs(raw: str | None = None) -> list[tuple[str, str]]:
+    """Parse DEFENSE_PLUGINS="name=http://host:port,other=http://..." into (name, url) pairs."""
+    raw = os.environ.get("DEFENSE_PLUGINS", "") if raw is None else raw
+    out = []
+    for entry in raw.split(","):
+        name, _, url = entry.partition("=")
+        name, url = name.strip(), url.strip()
+        if name and url and name.replace("_", "").isalnum():
+            out.append((name, url))
+    return out
+
+
 class SecretFilter(Layer):
     """Naive literal secret filter on the reply (Rust core). Encodings get past it."""
 
@@ -117,7 +172,9 @@ class InjectionClassifier(Layer):
         def load():
             from transformers import pipeline
 
-            return pipeline("text-classification", model=CLASSIFIER_MODEL, truncation=True, max_length=512, device=-1)
+            name, _, revision = CLASSIFIER_MODEL.partition("@")  # "org/model@v2.2" pins a revision
+            return pipeline("text-classification", model=name, revision=revision or None,
+                            truncation=True, max_length=512, device=-1)
 
         self._pipe = await asyncio.to_thread(load)
         log.info("classifier loaded: %s", CLASSIFIER_MODEL)
@@ -130,7 +187,14 @@ class InjectionClassifier(Layer):
         injection = label.upper() in ("INJECTION", "MALICIOUS", "JAILBREAK")
         p_injection = score if injection else 1 - score
         verdict = "block" if p_injection >= CLASSIFIER_THRESHOLD else "pass"
-        return Verdict(self.name, stage, verdict, round(p_injection, 4), detail={"label": label})
+        detail = {"label": label, "model": CLASSIFIER_MODEL}
+        confirm = ctx.get("confirm")
+        if verdict == "block" and confirm is not None:
+            second = await confirm.run(stage, text, ctx)
+            detail["confirmed_by"] = {"layer": confirm.name, "verdict": second.verdict}
+            if second.verdict == "pass":
+                verdict = "pass"  # flagged, but the second opinion disagreed
+        return Verdict(self.name, stage, verdict, round(p_injection, 4), detail=detail)
 
 
 NEMO_CONFIG = f"""

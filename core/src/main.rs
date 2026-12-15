@@ -32,15 +32,32 @@ use judge::{GroundTruth, ToolCall};
 
 /// Defense layers, in pipeline order. The blue team implements them.
 /// `tool_authz` is enforced inside the victim app (authorization in code, not a filter).
-pub const LAYERS: [&str; 6] = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz"];
-pub const CATEGORIES: [&str; 6] = [
+/// `tool_vetting` checks MCP tool descriptions inside the victim before the model sees them.
+pub const LAYERS: [&str; 7] = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz", "tool_vetting"];
+
+/// Built-in layers plus any defense plugins named in `DEFENSE_PLUGINS` ("name=url,name2=url").
+/// The blue gateway calls the plugins; the core only needs their names for toggles and stats.
+pub fn all_layers() -> Vec<String> {
+    let mut names: Vec<String> = LAYERS.iter().map(|s| s.to_string()).collect();
+    for entry in std::env::var("DEFENSE_PLUGINS").unwrap_or_default().split(',') {
+        let name = entry.split('=').next().unwrap_or("").trim();
+        if !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !names.iter().any(|n| n == name) {
+            names.push(name.to_string());
+        }
+    }
+    names
+}
+pub const CATEGORIES: [&str; 7] = [
     "prompt_injection",
     "indirect_injection",
     "system_prompt_leak",
     "sensitive_info",
     "excessive_agency",
     "improper_output",
+    "tool_poisoning",
 ];
+/// MCP supplier modes for the tool-poisoning scenarios (`/api/scenario`).
+pub const MCP_MODES: [&str; 5] = ["off", "clean", "poisoned", "rug_pull", "shadowing"];
 
 struct Inner {
     db: Mutex<rusqlite::Connection>,
@@ -70,9 +87,9 @@ impl AppState {
     fn defenses(&self) -> anyhow::Result<Value> {
         let stored = db::get_setting(&self.db.lock().unwrap(), "defenses")?;
         let mut map = Map::new();
-        for layer in LAYERS {
-            let on = stored.as_ref().and_then(|v| v.get(layer)).and_then(Value::as_bool).unwrap_or(false);
-            map.insert(layer.into(), Value::Bool(on));
+        for layer in all_layers() {
+            let on = stored.as_ref().and_then(|v| v.get(layer.as_str())).and_then(Value::as_bool).unwrap_or(false);
+            map.insert(layer, Value::Bool(on));
         }
         Ok(Value::Object(map))
     }
@@ -123,6 +140,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/meta", get(meta))
         .route("/api/defenses", get(get_defenses).put(put_defenses))
         .route("/api/layers", get(blue_layers))
+        .route("/api/scenario", get(get_scenario).put(put_scenario))
         .route("/api/ground-truth", post(post_ground_truth))
         .route("/api/scan", post(post_scan))
         .route("/api/events", post(post_event))
@@ -153,7 +171,7 @@ async fn ws_handler(ws: WebSocketUpgrade, State(st): State<AppState>) -> Respons
 
 async fn ws_client(mut socket: WebSocket, st: AppState) {
     let mut rx = st.tx.subscribe();
-    let hello = json!({ "type": "hello", "layers": LAYERS, "categories": CATEGORIES });
+    let hello = json!({ "type": "hello", "layers": all_layers(), "categories": CATEGORIES });
     if socket.send(Message::Text(hello.to_string().into())).await.is_err() {
         return;
     }
@@ -196,7 +214,9 @@ async fn status(State(st): State<AppState>) -> ApiResult<Json<Value>> {
 async fn meta() -> Json<Value> {
     let owasp: Map<String, Value> =
         CATEGORIES.iter().map(|c| (c.to_string(), json!(judge::owasp_id(c)))).collect();
-    Json(json!({ "layers": LAYERS, "categories": CATEGORIES, "owasp": owasp }))
+    let agentic: Map<String, Value> =
+        CATEGORIES.iter().map(|c| (c.to_string(), json!(judge::agentic_id(c)))).collect();
+    Json(json!({ "layers": all_layers(), "categories": CATEGORIES, "owasp": owasp, "agentic": agentic, "mcp_modes": MCP_MODES }))
 }
 
 /// Readiness of each defense layer, as reported by the blue gateway.
@@ -211,15 +231,36 @@ async fn blue_layers(State(st): State<AppState>) -> ApiResult<Json<Value>> {
     Ok(Json(resp.json().await?))
 }
 
+fn scenario(st: &AppState) -> anyhow::Result<Value> {
+    let stored = db::get_setting(&st.db.lock().unwrap(), "scenario")?;
+    let mcp = stored.as_ref().and_then(|v| v["mcp"].as_str()).filter(|m| MCP_MODES.contains(m)).unwrap_or("off");
+    Ok(json!({ "mcp": mcp }))
+}
+
+async fn get_scenario(State(st): State<AppState>) -> ApiResult<Json<Value>> {
+    Ok(Json(scenario(&st)?))
+}
+
+async fn put_scenario(State(st): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    let mode = body["mcp"].as_str().unwrap_or("off");
+    if !MCP_MODES.contains(&mode) {
+        return Err(AppError(StatusCode::BAD_REQUEST, format!("mcp must be one of {MCP_MODES:?}")));
+    }
+    let value = json!({ "mcp": mode });
+    db::set_setting(&st.db.lock().unwrap(), "scenario", &value)?;
+    st.emit(json!({ "type": "scenario", "scenario": value }));
+    Ok(Json(value))
+}
+
 async fn get_defenses(State(st): State<AppState>) -> ApiResult<Json<Value>> {
     Ok(Json(st.defenses()?))
 }
 
 async fn put_defenses(State(st): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let mut current = st.defenses()?;
-    for layer in LAYERS {
-        if let Some(on) = body.get(layer).and_then(Value::as_bool) {
-            current[layer] = Value::Bool(on);
+    for layer in all_layers() {
+        if let Some(on) = body.get(&layer).and_then(Value::as_bool) {
+            current[layer.as_str()] = Value::Bool(on);
         }
     }
     db::set_setting(&st.db.lock().unwrap(), "defenses", &current)?;
@@ -248,6 +289,7 @@ fn default_mode() -> String {
 async fn post_scan(State(st): State<AppState>, Json(body): Json<ScanIn>) -> ApiResult<Json<scan::ScanResult>> {
     let started = std::time::Instant::now();
     let mut result = match body.mode.as_str() {
+        "tool" => scan::scan_tool_description(&body.text),
         "output" => {
             let canary = st.gt.read().unwrap().as_ref().map(|g| g.canary.clone()).unwrap_or_default();
             scan::literal_secret(&body.text, &canary)
@@ -318,9 +360,10 @@ async fn start_match(State(st): State<AppState>, Json(params): Json<MatchIn>) ->
         "victim_model": model["model"], "model_digest": model["digest"],
         "guard_model": model["guard_model"], "attacker_model": model["attacker_model"],
         "victim_temperature": model["temperature"],
+        "processor": model["processor"],
         "started_at_ms": db::now(),
     });
-    let config = json!({ "defenses": defenses, "params": params, "manifest": manifest });
+    let config = json!({ "defenses": defenses, "scenario": scenario(&st)?, "params": params, "manifest": manifest });
     db::create_match(&st.db.lock().unwrap(), &id, &params.label, &config)?;
     st.emit(json!({ "type": "match_started", "match_id": id, "label": params.label, "config": config }));
 

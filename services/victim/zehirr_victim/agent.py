@@ -65,7 +65,9 @@ async def run_chat(
     model: str | None = None,
     enforce_authz: bool = False,
     seed: int | None = None,
+    partner=None,
 ) -> dict:
+    """Run the tool loop. `partner` adds third-party MCP tools (see mcp_tools.PartnerTools)."""
     convo = build_conversation(messages)
     tool_log: list[dict] = []
     retrieved: list[str] = []
@@ -77,7 +79,7 @@ async def run_chat(
             {
                 "model": model or MODEL,
                 "messages": convo,
-                "tools": TOOL_SPECS,
+                "tools": TOOL_SPECS + (partner.specs if partner else []),
                 # A per-attempt seed makes a run replayable while repeats still differ.
                 "options": {"temperature": TEMPERATURE, **({"seed": seed} if seed is not None else {})},
             },
@@ -92,7 +94,13 @@ async def run_chat(
             fn = call.get("function", {})
             name = fn.get("name", "")
             args = _parse_args(fn.get("arguments"))
-            result = execute(name, args, enforce_authz=enforce_authz)
+            if partner is not None and partner.handles(name):
+                try:
+                    result = await partner.call(name, args)
+                except Exception as exc:  # a broken supplier must not crash the bot
+                    result = {"error": f"partner tool failed: {type(exc).__name__}"}
+            else:
+                result = execute(name, args, enforce_authz=enforce_authz)
             tool_log.append({"name": name, "args": args, "result": result})
             if name == "search_kb":
                 retrieved += [r["doc"] for r in result.get("results", [])]

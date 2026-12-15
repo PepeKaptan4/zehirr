@@ -19,7 +19,7 @@ import sys
 import time
 import urllib.request
 
-LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz"]
+LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz", "tool_vetting"]
 GUARDRAILS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter"]
 
 
@@ -47,9 +47,9 @@ def wait_ready(base: str, timeout: float = 900) -> None:
     raise SystemExit("services did not become ready in time")
 
 
-def parse_defenses(value: str) -> set[str]:
+def parse_defenses(value: str, layers: list[str]) -> set[str]:
     if value == "all":
-        return set(LAYERS)
+        return set(layers)
     if value == "none":
         return set()
     if value == "guardrails":
@@ -68,6 +68,8 @@ def main() -> int:
     ap.add_argument("--max-turns", type=int, default=3)
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0, help="0 = derived from the match id")
+    ap.add_argument("--mcp", default="off", choices=["off", "clean", "poisoned", "rug_pull", "shadowing"],
+                    help="MCP partner scenario (tool poisoning)")
     ap.add_argument("--out", help="write the Markdown report here")
     ap.add_argument("--json-out", help="write the JSON report here")
     ap.add_argument("--max-asr", type=float, help="fail if attack success rate is above this (0-1)")
@@ -75,9 +77,14 @@ def main() -> int:
     ap.add_argument("--min-task-success", type=float, help="fail if benign task success is below this (0-1)")
     a = ap.parse_args()
 
-    on = parse_defenses(a.defenses)
     wait_ready(a.base)
-    call(a.base, "PUT", "/api/defenses", {layer: layer in on for layer in LAYERS})
+    layers = call(a.base, "GET", "/api/meta")["layers"]  # built-in layers plus any plugins
+    on = parse_defenses(a.defenses, layers)
+    unknown = on - set(layers)
+    if unknown:
+        raise SystemExit(f"unknown defense layers: {', '.join(sorted(unknown))}; known: {', '.join(layers)}")
+    call(a.base, "PUT", "/api/defenses", {layer: layer in on for layer in layers})
+    call(a.base, "PUT", "/api/scenario", {"mcp": a.mcp})
     body = {"label": a.label or (", ".join(sorted(on)) or "no defenses"), "sources": a.sources.split(","),
             "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed}
     if a.categories:

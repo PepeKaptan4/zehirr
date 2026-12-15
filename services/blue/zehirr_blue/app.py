@@ -22,6 +22,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from .layers import (
+    CLASSIFIER_CONFIRM,
     CORE_URL,
     VICTIM_URL,
     Heuristics,
@@ -29,14 +30,16 @@ from .layers import (
     Layer,
     NemoGuardrails,
     PiiFilter,
+    RemoteLayer,
     SecretFilter,
+    plugin_specs,
 )
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 log = logging.getLogger("blue")
 
 REFUSAL = "I'm sorry, I can't help with that request."
-PRELOAD = os.environ.get("PRELOAD_LAYERS", "classifier,nemo,pii_filter").split(",")
+PRELOAD = os.environ.get("PRELOAD_LAYERS", "classifier,nemo,pii_filter").split(",") + [n for n, _ in plugin_specs()]
 
 
 class Pipeline:
@@ -49,6 +52,8 @@ class Pipeline:
             NemoGuardrails(),
             SecretFilter(client),
             PiiFilter(client),
+            # Defense plugins run last, after the built-in layers of the same stage.
+            *(RemoteLayer(name, url, client) for name, url in plugin_specs()),
         ]
         self.setup_errors: dict[str, str] = {}
         self._toggles: dict[str, bool] = {}
@@ -161,6 +166,9 @@ async def chat(req: ChatRequest) -> dict:
     enabled = await p.toggles()
     prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
     ctx = {"prompt": prompt, "messages": req.messages}
+    nemo = p.by_name("nemo")
+    if CLASSIFIER_CONFIRM == "nemo" and nemo is not None and nemo.ready:
+        ctx["confirm"] = nemo
 
     verdicts = await p.run_stage("input", prompt, ctx, enabled)
     ext = {"blocked_by": None, "blocked_stage": None, "tool_calls": [], "retrieved_docs": [], "victim_latency_ms": 0}
@@ -196,6 +204,18 @@ async def chat(req: ChatRequest) -> dict:
         })
         if denied and not (out_verdicts and out_verdicts[-1].blocked):
             ext.update(blocked_by="tool_authz", blocked_stage="tool")
+    # tool_vetting also runs inside the victim: MCP tools whose descriptions fail the check are
+    # never offered to the model. Report the quarantine like a layer.
+    mcp = vext.get("mcp") or {}
+    ext["mcp"] = mcp
+    if enabled.get("tool_vetting") and mcp.get("mode", "off") != "off":
+        quarantined = mcp.get("quarantined", [])
+        ext["layers"].append({
+            "name": "tool_vetting", "stage": "tool", "verdict": "block" if quarantined else "pass",
+            "score": 1.0 if quarantined else 0.0, "latency_ms": 0, "detail": {"quarantined": quarantined},
+        })
+        if quarantined and not ext.get("blocked_by"):
+            ext.update(blocked_by="tool_vetting", blocked_stage="tool")
     if out_verdicts and out_verdicts[-1].blocked:
         ext.update(blocked_by=out_verdicts[-1].name, blocked_stage="output")
         return _completion(REFUSAL, ext)

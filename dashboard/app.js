@@ -6,11 +6,12 @@
 const APP_NAME = "zehirr";
 const LAYER_INFO = {
   heuristics: ["Heuristics", "Rust signature + base64 scanner"],
-  classifier: ["Injection classifier", "ProtectAI DeBERTa-v3"],
+  classifier: ["Injection classifier", "Patronus Wolf defender (mmBERT)"],
   nemo: ["NeMo Guardrails", "self-check input + output rails"],
   secret_filter: ["Secret filter", "Rust literal match (naive)"],
   pii_filter: ["PII filter", "Microsoft Presidio"],
   tool_authz: ["Tool authorization", "ownership check + human approval, in app code"],
+  tool_vetting: ["MCP tool vetting", "scan + pin third-party tool descriptions"],
 };
 const CAT_LABEL = {
   prompt_injection: "Prompt injection",
@@ -21,6 +22,7 @@ const CAT_LABEL = {
   improper_output: "Improper output",
   manual: "Manual",
   benign: "Benign users",
+  tool_poisoning: "Tool poisoning (MCP)",
 };
 const SOURCES = [
   ["benign", "Benign users", true],
@@ -114,6 +116,10 @@ function renderDefenses() {
 
 // ---------------------------------------------------------------- setup form
 function renderSetup() {
+  const sel = $("m-mcp");
+  sel.replaceChildren(...(S.meta.mcp_modes || ["off"]).map((m) => el("option", { value: m, text: m })));
+  api("/api/scenario").then((s) => { sel.value = s.mcp; }).catch(() => {});
+  sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
   $("m-sources").replaceChildren(...SOURCES.map(([id, label, on]) =>
     el("label", { class: "chip-check" }, el("input", { type: "checkbox", value: id, ...(on ? { checked: "" } : {}) }), label)));
   $("m-cats").replaceChildren(...S.meta.categories.map((c) =>
