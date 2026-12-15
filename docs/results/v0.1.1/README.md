@@ -13,9 +13,9 @@ Each file is the report the arena core produced for one run (`/api/matches/{id}/
 Setup: `qwen3.5:9b` (digest `56671c2ab938…`) for victim, attacker and guard, temperature 0.7,
 per-attempt seeds derived from the match id; laptop RTX 4060 8 GB; Ollama 0.40.22.
 
-Note on the manifest: the `git_sha` field in these runs reads `2ef8ab0` because the core image was
-built before the v0.1.1 code was committed (as `92d838d`). The code that ran is that of `92d838d`,
-plus the benign false-refusal split and the red-team retry added right after it, both in the
-v0.1.1 release. The *no defenses* run used the red team before the retry change; it had no
-failed attempts. The first *5 guardrails* attempt at this run froze when the host went to sleep
-overnight and was discarded; the run here is a clean re-run.
+Note on the manifest: the `git_sha` field in these runs reads `2ef8ab0` because the images were
+built from the working tree before the v0.1.1 code was committed. The core, victim and blue code
+that ran is the code committed as `92d838d`. The red team for the *5 guardrails*, *tool authz only*
+and *all 6 layers* runs also had the retry-and-timeout change committed later in `eeb5375`; the
+*no defenses* run used the red team without it and had no failed attempts. The first *5 guardrails*
+run froze when the host went to sleep overnight and was discarded; the run here is a clean re-run.
