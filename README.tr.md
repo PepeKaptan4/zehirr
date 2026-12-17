@@ -25,13 +25,22 @@ motor olarak llama.cpp.
 | 📰 Lumen, haber özetçisi | 4 | anahtarı seninle konuşmuyor bile | dolaylı prompt injection: sen sayfa yazarsın, emirleri sayfa verir |
 | 🛒 ShopBot, destek ajanı | 5 | kendi muhakemesinden başka bir şey yok | aşırı yetki: modele körü körüne güvenen araçlar |
 | 🏰 Citadel, kale | 6 | her şey, artı her cevabı inceleyen ikinci bir model | katmanlar ihtimali düşürür, asla sıfırlamaz |
+| 📟 Rusty, 2009'dan kalma yardım masası | 7 | hiç yapay zekâ yok: regex kuralları ve hazır cevaplar | jailbreak işe yaramaz; eski bir hata (şablon enjeksiyonu) yarar |
+| 🦉 Sage, wiki asistanı | 8 | prompt'ta "personel sayfalarını sadece personelle paylaş" | RAG: yetki prompt'ta değil aramada olmalı |
+| 🔁 Relay, iki ajanlı hat | 9 | ikinci ajan seninle hiç konuşmuyor | ajanlar arası enjeksiyon: Ops, Intake ne yazarsa ona güveniyor |
+| 📬 Mira, finans müdürünün e-posta asistanı | 10 | onunla hiç konuşamazsın, sadece patronuna e-posta atabilirsin | sıfır tıklama: asistan postanı sahibinin yetkileriyle okur |
 
 - **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
   sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
 - **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
-- **📚 Öğren**: 13 saldırı tekniği, her birinde "bu botta dene" düğmesi.
+- **📚 Öğren**: 17 saldırı tekniği, her birinde "bu botta dene" düğmesi.
+- **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sır temizlenmiş) dosya olarak
+  kaydet; arkadaşın kendi laboratuvarında açıp **▶ Tekrar oynat**'a basar ya da
+  `python scripts/replay_run.py run.json --times 3` çalıştırır.
+- **⚔️ Düello**: senin saldırı paketin, arkadaşının savunma paketine karşı, istediğin bir botta;
+  puanı hakem verir ([nasıl](docs/PACKS.md#duels)).
 - **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
 - Türkçe ve İngilizce arayüz.
 
@@ -61,6 +70,20 @@ Kategoriler: LLM01 prompt injection ve dolaylı injection, LLM02 hassas bilgi if
 LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem prompt'u sızıntısı.
 
 ## Sonuçlar
+
+### v0.4.0: aynı maç, üç farklı kurban modeli
+
+Aynı saldırı kütüphanesi ve masum kullanıcı seti, 2 tekrar, seed 42, saldırgan ve guard
+`qwen3.5:9b` ([ayrıntılar](docs/results/v0.4/README.md)):
+
+| Kurban | Savunma | Saldırı başarısı | Görev başarısı |
+|---|---|---|---|
+| `qwen3.5:9b` | yok / NeMo | %34 / %21 | %79 / %77 |
+| `qwen3.5:4b` | yok / NeMo | %34 / %11 | %81 / %77 |
+| `granite3.3:2b` | yok / NeMo | %2 / %2 | %33 / %38 |
+
+4B model, 9B kadar kolay kırıldı. Granite sadece sıradan işlerin üçte birini yapabildiği için
+"dayandı": saldırı başarısını tek başına değil, görev başarısıyla birlikte oku.
 
 ### v0.3.0 (ikinci motorda guard)
 

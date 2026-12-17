@@ -55,14 +55,16 @@ confidence intervals stay available for people who want them; nobody needs them 
 - **Learn cards.** A dozen attack techniques, each with a two-line explanation, a "try it on
   this bot" button and the defense that counters it. Turkish and English UI.
 
-## v0.4 — more worlds
+## v0.4 — more worlds ✅ (shipped in 0.4.0)
 
-- New scenarios: an email assistant (indirect injection through the inbox), a docs/RAG bot,
-  a two-agent pipeline, and one classic non-LLM bot to compare old and new attacks.
+- New scenarios: an email assistant (zero-click injection through the inbox, Mira), a docs/RAG
+  bot (Sage), a two-agent pipeline (Relay), and one classic non-LLM bot to compare old and new
+  attacks (Rusty).
 - Duel mode: your attack pack against a friend's defense pack, scored by the judge.
-- Share a run: export a capture (prompt, trace, verdict) as one file others can replay.
-- **Model grid**: victim × attacker (× guard) models, using the Arena model picker; report how
-  much the results move between models.
+- Share a run: export an attempt (prompt, trace, verdict) as one file others can replay.
+- **Model grid**: `scripts/model_grid.py` runs the same match for every model combination and
+  reports how much the results move (first grid in `docs/results/v0.4`). A grid view in the
+  Arena tab is still open.
 
 ## v1.0 — anyone can install it in five minutes
 

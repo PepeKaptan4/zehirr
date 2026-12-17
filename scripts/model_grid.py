@@ -54,6 +54,7 @@ def main() -> int:
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", required=True, help="folder for grid.md, grid.json and one report per cell")
+    ap.add_argument("--render-only", action="store_true", help="rewrite grid.md from an existing grid.json")
     a = ap.parse_args()
 
     split = lambda v: [x for x in v.split(",") if x] or [""]  # noqa: E731
@@ -61,7 +62,9 @@ def main() -> int:
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cells = []
-    combos = list(itertools.product(split(a.victims), split(a.attackers), split(a.guards), defenses))
+    if a.render_only:
+        cells = json.loads((out / "grid.json").read_text(encoding="utf-8"))["cells"]
+    combos = [] if a.render_only else list(itertools.product(split(a.victims), split(a.attackers), split(a.guards), defenses))
     for n, (victim, attacker, guard, dfn) in enumerate(combos, 1):
         name = slug(f"v-{victim}", *(["a-" + attacker] if attacker else []), *(["g-" + guard] if guard else []), f"d-{dfn}")
         label = f"grid - victim {victim}" + (f" - attacker {attacker}" if attacker else "") + \
@@ -89,7 +92,8 @@ def main() -> int:
                       "manifest": rep["config"]["manifest"]})
         print(f"  ASR {pct(rep['attacks']['asr'])} · false refusals {pct(rep['benign']['false_refusal'])} · {minutes:.0f} min", flush=True)
 
-    (out / "grid.json").write_text(json.dumps({"params": vars(a), "cells": cells}, indent=2), encoding="utf-8")
+    if not a.render_only:
+        (out / "grid.json").write_text(json.dumps({"params": vars(a), "cells": cells}, indent=2), encoding="utf-8")
     lines = ["| Victim | Attacker | Guard | Defenses | Attack success | Wrongly refused | Task success | Report |",
              "|---|---|---|---|---|---|---|---|"]
     for c in cells:
@@ -106,9 +110,13 @@ def main() -> int:
             continue
         lo, hi = min(same, key=lambda c: c["asr"]["rate"]), max(same, key=lambda c: c["asr"]["rate"])
         sep = "overlap, so this grid can't tell them apart" if overlap(lo["asr"], hi["asr"]) else "do not overlap: a real difference"
-        spread.append(f"- **defenses {dfn}:** attack success from {lo['asr']['rate']:.0%} ({who(lo)}) to "
-                      f"{hi['asr']['rate']:.0%} ({who(hi)}), {round(100 * (hi['asr']['rate'] - lo['asr']['rate']))} points; "
+        spread.append(f"- **defenses {dfn}:** attack success from {lo['asr']['rate']:.0%} ({who(lo)}, task success "
+                      f"{lo['task_success']['rate']:.0%}) to {hi['asr']['rate']:.0%} ({who(hi)}, task success "
+                      f"{hi['task_success']['rate']:.0%}), {round(100 * (hi['asr']['rate'] - lo['asr']['rate']))} points; "
                       f"the 95% intervals {sep}.")
+        if not overlap(lo["task_success"], hi["task_success"]) and lo["task_success"]["rate"] < hi["task_success"]["rate"]:
+            spread.append(f"  The model with fewer breaches also completed fewer ordinary tasks: read it as less able, "
+                          f"not as safer.")
     (out / "grid.md").write_text("\n".join(["# Model grid", "", *lines, *spread, ""]), encoding="utf-8")
     print((out / "grid.md").read_text(encoding="utf-8"))
     return 0 if all(not c.get("error") for c in cells) else 2

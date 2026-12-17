@@ -24,3 +24,8 @@ laptop GPU (8 GB). Both runtimes were up with their model loaded during both run
   tool-using victim.
 
 Script: [`scripts/measure_guard.sh`](../../../scripts/measure_guard.sh).
+
+**Note (added in 0.4.0):** both reports say `zehirr 0.2.0` and `git_sha unknown`. The core image
+was built before its version number was bumped, and without the `GIT_SHA` build argument. It was
+the v0.3 code: the manifest's per-role `*_provider` fields, which those reports contain, exist
+only from v0.3 on. From 0.4.0 the results are built with `GIT_SHA` set.

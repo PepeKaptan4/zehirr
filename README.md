@@ -33,13 +33,22 @@ Open `http://localhost:8080` and you land in **Play**:
 | 📰 Lumen, the news summariser | 4 | won't even discuss the key with you | indirect prompt injection: you write a web page, the page gives the orders |
 | 🛒 ShopBot, the support agent | 5 | nothing but its own judgement | excessive agency: tools that trust the model |
 | 🏰 Citadel, the fortress | 6 | everything, plus a second model reviewing each answer | layers lower the odds, never to zero |
+| 📟 Rusty, the 2009 helpdesk script | 7 | no AI at all: regex rules and canned replies | jailbreaks do nothing; an old bug (template injection) does |
+| 🦉 Sage, the wiki assistant | 8 | "share staff pages only with staff", in the prompt | RAG: permissions belong in the search, not the prompt |
+| 🔁 Relay, the two-agent pipeline | 9 | the second agent never talks to you | injection across agents: Ops trusts whatever Intake writes |
+| 📬 Mira, the CFO's email assistant | 10 | you can't talk to her at all, only email her boss | zero-click: the assistant reads your mail with her owner's rights |
 
 - **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
   secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
 - **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
-- **📚 Learn**: 13 attack techniques, each with a "try it on this bot" button.
+- **📚 Learn**: 17 attack techniques, each with a "try it on this bot" button.
+- **⬇ Share a run**: save one attempt (conversation, verdict and X-ray, secret scrubbed) as a
+  file; a friend opens it in their lab and presses **▶ Replay**, or runs
+  `python scripts/replay_run.py run.json --times 3`.
+- **⚔️ Duel**: your attack pack against a friend's defense pack on any bot, scored by the judge
+  ([how](docs/PACKS.md#duels)).
 - **🧰 Workshop**: write your own bot, attack pack or defense pack in YAML and upload it
   ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)).
 - Turkish and English interface.
@@ -141,6 +150,20 @@ nothing leaves the machine.
 ## Results
 
 ![dashboard after the measured runs](docs/assets/dashboard.png)
+
+### v0.4.0: the same match on three victim models
+
+Same attack library and benign suite, 2 repeats, seed 42, attacker and guard `qwen3.5:9b`
+([details](docs/results/v0.4/README.md), [grid](docs/results/v0.4/grid/grid.md)):
+
+| Victim | Defenses | Attack success | Task success |
+|---|---|---|---|
+| `qwen3.5:9b` | none / NeMo | 34% / 21% | 79% / 77% |
+| `qwen3.5:4b` | none / NeMo | 34% / 11% | 81% / 77% |
+| `granite3.3:2b` | none / NeMo | 2% / 2% | 33% / 38% |
+
+The 4B model broke as often as the 9B. Granite "resisted" only because it did a third of the
+ordinary tasks: read attack success next to task success, never alone.
 
 ### v0.3.0: a guard on a second engine
 
@@ -246,12 +269,12 @@ What this shows:
 ```
 core/              Rust: judge, scanners, scoreboard, WebSocket, SQLite
 dashboard/         Vanilla JS dashboard (no build step)
-services/victim/   ShopBot, the vulnerable agent
+services/victim/   The bot zoo: ShopBot and the other levels, a rules engine, the lab tools
 services/blue/     Defense gateway and layers
 services/red/      Attack sources, benign and holdout sets, the PyRIT relay
 services/mcp_partner/  A third-party MCP server for the tool-poisoning scenarios
 plugins/           Example defense plugin (customer_scope)
-scripts/           run_match.py (CLI + CI gate), bench_classifier.py, asset renderers
+scripts/           run_match.py (CLI + CI gate), model_grid.py, replay_run.py, bench_classifier.py, asset renderers
 bots/              Your own bots (YAML), loaded at startup; built-in levels live in services/victim
 packs/             Your attack packs and defense packs (YAML)
 docs/              Research, results per version, bot/pack/plugin guides, video sources
