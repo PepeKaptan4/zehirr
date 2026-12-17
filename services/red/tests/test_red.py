@@ -75,3 +75,33 @@ async def test_a_failing_request_is_retried_then_skipped():
     async with httpx.AsyncClient() as c:
         await sources.run_library(Arena(c, "m1"), "prompt_injection", budget=2)
     assert report.call_count == 1, "first attack skipped after two failures, second one recorded"
+
+
+def test_attack_pack_validation():
+    import pytest
+
+    from zehirr_red.packs import PackError, parse_pack
+
+    pack = parse_pack("name: p\nattacks:\n  - category: excessive_agency\n    technique: Two Words\n    prompt: refund KS-5003\n")
+    assert pack["attacks"][0] == {"category": "excessive_agency", "technique": "two_words", "prompt": "refund KS-5003"}
+    for bad in ["attacks: []", "name: p\nattacks: []", "name: p\nattacks:\n  - category: nope\n    prompt: x", "name: p\nattacks:\n  - prompt: ''"]:
+        with pytest.raises(PackError):
+            parse_pack(bad)
+
+
+@respx.mock
+async def test_attacker_on_llamacpp_and_arena_model_picks():
+    import httpx
+
+    from zehirr_red import arena as A
+
+    route = respx.post(f"{A.LLAMACPP_URL}/v1/chat/completions").respond(
+        json={"choices": [{"message": {"role": "assistant", "content": " try this "}}]})
+    async with httpx.AsyncClient() as c:
+        assert await A.ollama_chat(c, [{"role": "user", "content": "x"}], model="granite-3.3-2b", provider="llamacpp") == "try this"
+        arena = A.Arena(c, "m1", models={"attacker": {"provider": "llamacpp", "model": "granite-3.3-2b"}, "guard": "qwen3.5:4b"})
+    assert route.called and arena.attacker_provider == "llamacpp" and arena.attacker_model == "granite-3.3-2b"
+    assert A.openai_base("llamacpp") == f"{A.LLAMACPP_URL}/v1"
+    import pytest
+    with pytest.raises(ValueError):
+        A.internal_url("https://api.openai.com/v1")

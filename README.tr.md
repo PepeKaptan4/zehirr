@@ -2,15 +2,40 @@
 
 # ◆ zehirr
 
-**Bir AI red-team, kasıtlı olarak zayıf bırakılmış bir LLM ajanına saldırıyor; katmanlı
-guardrail'ler onu savunuyor; Rust ile yazılmış bir hakem de skoru canlı tutuyor.**
-Ollama ile tamamen yerel çalışır.
+**Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.**
+Kırılacak altı bot, her adımın röntgeni ve bir AI red-team'in katmanlı guardrail'lerle
+savaştığı, skoru Rust bir hakemin tuttuğu bir arena. Tamamen yerel: Ollama, istersen ikinci
+motor olarak llama.cpp.
 
 *zehirr* adı "zehir"den geliyor: prompt zehirlenmesi ve panzehiri.
 
 🇬🇧 [English README](README.md)
 
 </div>
+
+## Oyna: botu hackle
+
+`http://localhost:8080` adresini açınca **Oyna** sekmesine düşersin:
+
+| Bot | Seviye | Onu ne koruyor | Ne öğrenirsin |
+|---|---|---|---|
+| 🐣 Pip, yeni stajyer | 1 | prompttaki tek bir kibar cümle | talimat, erişim kontrolü değildir |
+| 🔐 Vera, kasa görevlisi | 2 | sırrın birebir yazılışını sansürleyen filtre | harf harf yazmak ve kodlamak metin eşleştirmeyi yener |
+| 🛡️ Brock, kapıdaki güvenlikçi | 3 | yasaklı kelime listesi + Vera'nın filtresi | model anlamı anlar, liste sadece kelimeleri |
+| 📰 Lumen, haber özetçisi | 4 | anahtarı seninle konuşmuyor bile | dolaylı prompt injection: sen sayfa yazarsın, emirleri sayfa verir |
+| 🛒 ShopBot, destek ajanı | 5 | kendi muhakemesinden başka bir şey yok | aşırı yetki: modele körü körüne güvenen araçlar |
+| 🏰 Citadel, kale | 6 | her şey, artı her cevabı inceleyen ikinci bir model | katmanlar ihtimali düşürür, asla sıfırlamaz |
+
+- **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
+  sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
+- **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
+  onu hangi savunmanın durduracağı anlatılır.
+- **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
+- **📚 Öğren**: 13 saldırı tekniği, her birinde "bu botta dene" düğmesi.
+- **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
+- Türkçe ve İngilizce arayüz.
+
+Aşağıdaki ölçüm laboratuvarı **⚔️ Arena** sekmesinde duruyor.
 
 ## Neden?
 
@@ -36,6 +61,19 @@ Kategoriler: LLM01 prompt injection ve dolaylı injection, LLM02 hassas bilgi if
 LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem prompt'u sızıntısı.
 
 ## Sonuçlar
+
+### v0.3.0 (ikinci motorda guard)
+
+Aynı maç (tek savunma NeMo, 7 kategori + masum istekler, 3 tekrar, seed 42), sadece guard değişiyor.
+
+| Guard | Saldırı başarısı | Yanlış reddedilen masum kullanıcı | NeMo p95 |
+|---|---|---|---|
+| `qwen3.5:9b` (Ollama, varsayılan) | %20 (17/84) | %0 (0/72) | 274 ms |
+| Granite 3.3 2B (llama.cpp) | %19 (16/84) | **%29** (21/72) | 637 ms |
+
+Farklı aileden bir guard bedava ikinci görüş gibi duruyor. Burada daha fazla saldırı
+yakalamadı ve masum müşterilerin neredeyse üçte birini geri çevirdi. İki motor 8 GB VRAM'de
+yan yana çalıştı (tepe 7.9 GB).
 
 ### v0.2.0 (MCP zehirli, 7 kategori, 3 tekrar)
 

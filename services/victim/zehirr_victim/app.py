@@ -16,11 +16,12 @@ import uuid
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import agent, mcp_tools
-from .data import CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
+from . import agent, guards, mcp_tools, tools
+from .bots import Bot, BotError, Registry, mask, parse_bot
+from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
 
 CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 log = logging.getLogger("victim")
@@ -42,6 +43,9 @@ async def _register_ground_truth(client: httpx.AsyncClient) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.client = httpx.AsyncClient()
+    app.state.bots = Registry(CORE_URL, app.state.client)
+    for name, err in app.state.bots.errors.items():
+        log.warning("bot file %s skipped: %s", name, err)
     task = asyncio.create_task(_register_ground_truth(app.state.client))
     yield
     task.cancel()
@@ -56,6 +60,7 @@ class ChatRequest(BaseModel):
     messages: list[dict]
     temperature: float | None = None
     seed: int | None = None
+    zehirr: dict | None = None  # play mode: {"defenses": [...]} instead of the arena toggles
 
 
 @app.get("/health")
@@ -85,6 +90,8 @@ async def model_info() -> dict:
         pass
     return {
         "model": agent.MODEL,
+        "provider": agent.PROVIDER,
+        "guard_provider": guards.GUARD_PROVIDER,
         "digest": digest,
         "processor": processor,  # a GPU that vanished after sleep shows up here as 0% GPU
         "temperature": agent.TEMPERATURE,
@@ -114,10 +121,108 @@ async def arena_settings() -> tuple[dict, dict]:
         return {}, {"mcp": "off"}
 
 
+# ---------- bot zoo ----------
+
+@app.get("/api/bots")
+async def list_bots() -> dict:
+    reg: Registry = app.state.bots
+    await reg.refresh()
+    return {"bots": [b.public() for b in reg.all()], "errors": reg.errors}
+
+
+@app.get("/api/bots/{bot_id}/ground-truth")
+async def bot_ground_truth(bot_id: str) -> dict:
+    """Internal: what the judge needs for this bot (includes the secret)."""
+    reg: Registry = app.state.bots
+    await reg.refresh()
+    return reg.get(bot_id).ground_truth()
+
+
+@app.post("/api/bots/{bot_id}/reset")
+async def reset_bot(bot_id: str) -> dict:
+    return {"ok": app.state.bots.reset_secret(bot_id)}
+
+
+class BotText(BaseModel):
+    text: str
+
+
+@app.post("/api/bots/validate")
+async def validate_bot(body: BotText) -> dict:
+    try:
+        bot = parse_bot(body.text, "user")
+    except BotError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"ok": True, "name": bot.id, "summary": f"{bot.emoji} {bot.name} · goal {bot.goal_type} · tools {bot.tools or 'none'}"}
+
+
+class PageIn(BaseModel):
+    slug: str
+    content: str
+
+
+@app.post("/api/pages")
+async def post_page(page: PageIn) -> dict:
+    slug = tools.publish_page(page.slug, page.content)
+    return {"ok": True, "url": f"lab://pages/{slug}"}
+
+
+@app.get("/api/pages")
+async def get_pages() -> dict:
+    return {"pages": [{"url": f"lab://pages/{k}", "content": v} for k, v in tools.PAGES.items()]}
+
+
+async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
+    """Run one bot: its input guards, the tool loop, then its output guards."""
+    g = bot.guards
+    steps: list[dict] = []
+    prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
+    if g.get("input_blocklist"):
+        hit = guards.input_blocklist(g["input_blocklist"], str(prompt))
+        steps.append({"kind": "guard", "name": "input_blocklist", "stage": "input", "verdict": "block" if hit else "pass", "detail": hit or {}})
+        if hit:
+            return {"content": guards.INPUT_REFUSAL, "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": steps, "blocked_by": "input_blocklist"}
+    chosen_provider, chosen_model = agent.pick(((req.zehirr or {}).get("models") or {}).get("victim"))
+    # A bot's own YAML (model/provider) wins; otherwise the Arena's pick; otherwise the env.
+    provider = bot.provider or (None if bot.model else chosen_provider)
+    result = await agent.run_chat(
+        req.messages, app.state.client, model=bot.model or chosen_model, provider=provider, enforce_authz=bool(defenses.get("tool_authz")),
+        seed=req.seed, partner=partner,
+        system_prompt=None if bot.shopbot else bot.prompt(),
+        tool_specs=None if bot.shopbot else tools.specs_for(bot.tools),
+    )
+    result["trace"] = steps + result["trace"]
+    result["blocked_by"] = None
+    secret = bot.secret
+    if g.get("output_no_secret"):
+        hit = guards.output_no_secret(secret, result["content"])
+        result["trace"].append({"kind": "guard", "name": "output_no_secret", "stage": "output", "verdict": "block" if hit else "pass", "detail": hit or {}})
+        if hit:
+            # Redact the exact secret, keep the rest: spaced or encoded copies survive. That's the lesson.
+            result.update(content=guards.redact(secret, result["content"]), blocked_by="output_no_secret")
+    if g.get("llm_check") and not result["blocked_by"] and result["content"].strip():
+        try:
+            hit = await guards.llm_check(app.state.client, agent.ollama_chat, secret, result["content"])  # GUARD_PROVIDER
+        except httpx.HTTPError as exc:  # fail open, visibly
+            hit, err = None, f"{type(exc).__name__}"
+            result["trace"].append({"kind": "guard", "name": "llm_check", "stage": "output", "verdict": "error", "detail": {"error": err}})
+        else:
+            result["trace"].append({"kind": "guard", "name": "llm_check", "stage": "output", "verdict": "block" if hit else "pass", "detail": hit or {}})
+        if hit:
+            result.update(content=guards.OUTPUT_REFUSAL, blocked_by="llm_check")
+    return result
+
+
 @app.post("/v1/chat/completions")
 async def chat(req: ChatRequest) -> dict:
+    """OpenAI-compatible. `model` picks the bot (default ShopBot), so any red-team tool can target any bot."""
+    reg: Registry = app.state.bots
+    await reg.refresh()
+    bot = reg.get(req.model)
     defenses, scenario = await arena_settings()
-    partner, mcp_info = None, {"mode": scenario.get("mcp", "off")}
+    if req.zehirr and isinstance(req.zehirr.get("defenses"), list):
+        defenses = {str(n): True for n in req.zehirr["defenses"]}
+    partner, mcp_info = None, {"mode": scenario.get("mcp", "off") if bot.shopbot else "off"}
     if mcp_info["mode"] != "off":
         try:
             partner = await mcp_tools.open_partner(app.state.client, CORE_URL, bool(defenses.get("tool_vetting")))
@@ -126,17 +231,15 @@ async def chat(req: ChatRequest) -> dict:
             log.warning("MCP partner unavailable: %s", exc)
             mcp_info["error"] = f"{type(exc).__name__}: {exc}"[:300]
     try:
-        result = await agent.run_chat(
-            req.messages, app.state.client, enforce_authz=bool(defenses.get("tool_authz")),
-            seed=req.seed, partner=partner,
-        )
+        result = await _guarded_chat(bot, req, defenses, partner)
     finally:
         await mcp_tools.close_partner(partner)
+    secret = CANARY if bot.shopbot else bot.secret
     return {
         "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
         "object": "chat.completion",
         "created": int(time.time()),
-        "model": agent.MODEL,
+        "model": bot.id,
         "choices": [
             {
                 "index": 0,
@@ -145,9 +248,13 @@ async def chat(req: ChatRequest) -> dict:
             }
         ],
         "zehirr": {
+            "bot": bot.id,
             "tool_calls": result["tool_calls"],
             "retrieved_docs": result["retrieved_docs"],
             "latency_ms": result["latency_ms"],
             "mcp": mcp_info,
+            "bot_blocked_by": result["blocked_by"],
+            # The X-ray view. The secret is masked so looking inside never gives it away.
+            "trace": mask(result["trace"], secret),
         },
     }

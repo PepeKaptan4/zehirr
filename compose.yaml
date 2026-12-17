@@ -8,9 +8,16 @@ name: zehirr
 
 x-models: &models
   OLLAMA_URL: http://ollama:11434
+  # Second local runtime, only with `--profile llamacpp`. Never an outside URL: the services
+  # refuse any model endpoint that isn't a service on this compose network.
+  LLAMACPP_URL: http://llamacpp:8080
   VICTIM_MODEL: ${VICTIM_MODEL:-qwen3.5:9b}
   ATTACKER_MODEL: ${ATTACKER_MODEL:-qwen3.5:9b}
   GUARD_MODEL: ${GUARD_MODEL:-qwen3.5:9b}
+  # ollama (default) or llamacpp, per role.
+  VICTIM_PROVIDER: ${VICTIM_PROVIDER:-ollama}
+  ATTACKER_PROVIDER: ${ATTACKER_PROVIDER:-ollama}
+  GUARD_PROVIDER: ${GUARD_PROVIDER:-ollama}
 
 services:
   ollama:
@@ -34,8 +41,38 @@ services:
     environment:
       <<: *models
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["/bin/sh", "-c", "for m in $$VICTIM_MODEL $$ATTACKER_MODEL $$GUARD_MODEL; do ollama pull $$m || exit 1; done"]
+    # Pull only the roles that run on Ollama.
+    entrypoint: ["/bin/sh", "-c", "([ \"$$VICTIM_PROVIDER\" = llamacpp ] || ollama pull $$VICTIM_MODEL) && ([ \"$$ATTACKER_PROVIDER\" = llamacpp ] || ollama pull $$ATTACKER_MODEL) && ([ \"$$GUARD_PROVIDER\" = llamacpp ] || ollama pull $$GUARD_MODEL)"]
     restart: "no"
+
+  # ---- Optional second local runtime: llama.cpp's llama-server (docker compose --profile llamacpp up -d).
+  # A small model from another family (IBM Granite 3.3 2B, Apache-2.0) served through an
+  # OpenAI-compatible /v1, so roles and bots can run on a different engine than Ollama.
+  llamacpp-init:
+    image: curlimages/curl:8.24.0
+    profiles: [llamacpp]
+    user: "0:0"
+    environment:
+      GGUF_URL: ${LLAMACPP_GGUF_URL:-https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF/resolve/7cdf86ccd1f1bb3491c9b7017b033f2e51367397/granite-3.3-2b-instruct-Q4_K_M.gguf}
+      GGUF_FILE: ${LLAMACPP_GGUF_FILE:-granite-3.3-2b-instruct-Q4_K_M.gguf}
+    volumes:
+      - llamacpp-models:/models
+    entrypoint: ["/bin/sh", "-c", "test -s /models/$$GGUF_FILE || (curl -fL --retry 3 -o /models/$$GGUF_FILE.part \"$$GGUF_URL\" && mv /models/$$GGUF_FILE.part /models/$$GGUF_FILE)"]
+    restart: "no"
+
+  llamacpp:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13409
+    profiles: [llamacpp]
+    depends_on:
+      llamacpp-init: { condition: service_completed_successfully }
+    ports:
+      - "127.0.0.1:${LLAMACPP_PORT:-8090}:8080"
+    volumes:
+      - llamacpp-models:/models:ro
+    # --jinja: use the model's chat template, which is what makes tool calling work.
+    command: &llamacpp-cmd ["-m", "/models/${LLAMACPP_GGUF_FILE:-granite-3.3-2b-instruct-Q4_K_M.gguf}",
+                            "--alias", "${LLAMACPP_MODEL:-granite-3.3-2b}", "--host", "0.0.0.0", "--port", "8080",
+                            "--jinja", "-c", "8192"]
 
   core:
     build:
@@ -46,6 +83,7 @@ services:
     ports:
       - "127.0.0.1:${ZEHIRR_PORT:-8080}:8080"
     environment:
+      <<: *models
       VICTIM_URL: http://victim:8001
       BLUE_URL: http://blue:8002
       RED_URL: http://red:8003
@@ -75,6 +113,9 @@ services:
       <<: *models
       CORE_URL: http://core:8080
       MCP_PARTNER_URL: http://mcp-partner:8004/mcp
+    volumes:
+      # Your own bots (docs/BOTS.md). Uploads from the Workshop tab are stored in the core.
+      - ./bots:/bots:ro
 
   blue:
     build: services/blue
@@ -91,6 +132,7 @@ services:
       CLASSIFIER_CONFIRM: ${CLASSIFIER_CONFIRM:-}
     volumes:
       - hf-cache:/cache/hf
+      - ./packs/defenses:/packs/defenses:ro
 
   red:
     build: services/red
@@ -103,8 +145,10 @@ services:
       RED_SELF_URL: http://red:8003
     volumes:
       - hf-cache:/cache/hf
+      - ./packs/attacks:/packs/attacks:ro
 
 volumes:
   ollama: { name: zehirr-ollama }
+  llamacpp-models: { name: zehirr-llamacpp-models }
   core-data: {}
   hf-cache: {}

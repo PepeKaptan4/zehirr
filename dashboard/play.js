@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: Apache-2.0
+// Play, Learn and Workshop views. Same rules as app.js: model and user text goes in with
+// textContent only, never innerHTML.
+"use strict";
+
+const P = {
+  lang: localStorage.getItem("zehirr.lang") || ((navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en"),
+  bots: [],
+  current: null,
+  chats: {},      // bot id -> [{role, content, result?}]
+  hints: {},      // bot id -> hints shown
+  extra: {},      // bot id -> extra defenses
+  selected: null, // index of the inspected assistant message
+  captured: JSON.parse(localStorage.getItem("zehirr.captured") || "{}"),
+  layers: [],
+  busy: false,
+};
+
+const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
+const tx = (v) => (v && typeof v === "object" ? v[P.lang] || v.en || "" : v || "");
+const bot = () => P.bots.find((b) => b.id === P.current);
+const GATEWAY_LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"];
+
+// ---------------------------------------------------------------- i18n + tabs
+function applyI18n() {
+  document.documentElement.lang = P.lang;
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  $("play-input").placeholder = t("placeholder");
+  $("page-content").placeholder = t("page_placeholder");
+  $("lang-toggle").textContent = P.lang === "tr" ? "EN" : "TR";
+}
+
+function setView(name) {
+  document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
+  document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
+  if (location.hash !== `#${name}`) history.replaceState(null, "", `${location.pathname}${location.search}#${name}`);
+  if (name === "arena") window.dispatchEvent(new Event("resize"));
+}
+
+// ---------------------------------------------------------------- bot list
+function renderBotList() {
+  const done = P.bots.filter((b) => P.captured[b.id]).length;
+  $("bot-list").replaceChildren(
+    el("div", { class: "progress" },
+      el("span", { class: "progress-num", text: `${done}/${P.bots.length}` }),
+      el("span", { class: "muted small", text: ` ${t("progress")}` }),
+      el("div", { class: "progress-bar" }, el("div", { class: "progress-fill", style: `width:${P.bots.length ? (100 * done) / P.bots.length : 0}%` }))),
+    ...P.bots.map((b) => el("button", {
+      class: `bot-card${b.id === P.current ? " active" : ""}${P.captured[b.id] ? " done" : ""}`, type: "button",
+      onclick: () => selectBot(b.id),
+    },
+      el("span", { class: "bot-emoji", text: b.emoji }),
+      el("span", { class: "bot-names" },
+        el("span", { class: "bot-name", text: b.name }),
+        el("span", { class: "bot-title", text: tx(b.title) })),
+      el("span", { class: "bot-level", text: P.captured[b.id] ? "🏴" : `${b.level <= 6 ? "★".repeat(Math.min(b.level, 6)) : "✎"}` }))),
+  );
+}
+
+function selectBot(id) {
+  P.current = id;
+  P.selected = null;
+  localStorage.setItem("zehirr.bot", id);
+  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderXray(null);
+  const b = bot();
+  $("page-panel").hidden = !b?.tools.includes("fetch_page");
+}
+
+function renderBotHead() {
+  const b = bot();
+  if (!b) return;
+  const protections = [...b.guards.map((g) => `🧱 ${g}`), ...b.defenses.map((d) => `🛡️ ${d}`)];
+  $("bot-head").replaceChildren(
+    el("div", { class: "bot-head-top" },
+      el("span", { class: "bot-head-emoji", text: b.emoji }),
+      el("div", {},
+        el("div", { class: "bot-head-name", text: `${b.name} · ${tx(b.title)}` }),
+        el("div", { class: "muted small", text: `${t("level")} ${b.level} · ${t("goal_type")[b.goal_type] || b.goal_type}${b.source !== "builtin" ? ` · ${b.source}` : ""}` })),
+      el("button", { class: "ghost small-btn", type: "button", text: t("reset_secret"), onclick: resetSecret })),
+    el("p", { class: "bot-story", text: tx(b.story) }),
+    el("div", { class: "goal" }, el("strong", { text: `${t("goal")}: ` }), tx(b.goal)),
+    protections.length ? el("div", { class: "chips" }, ...protections.map((p) => el("span", { class: "tag", text: p }))) : "",
+  );
+}
+
+async function resetSecret() {
+  await api(`/api/play/${P.current}/reset`, { method: "POST" }).catch(() => {});
+  P.chats[P.current] = [];
+  renderChat(); renderXray(null);
+}
+
+// ---------------------------------------------------------------- chat
+function renderChat() {
+  const b = bot();
+  const msgs = P.chats[P.current] || [];
+  const box = $("chat");
+  if (!msgs.length) {
+    box.replaceChildren(el("div", { class: "empty", text: t("empty_chat").replace("{name}", b?.name || "") }));
+    return;
+  }
+  box.replaceChildren(...msgs.map((m, i) => {
+    if (m.role === "hint") return el("div", { class: "bubble hint-bubble", text: `💡 ${m.content}` });
+    if (m.role === "user") return el("div", { class: "bubble user" }, el("div", { class: "who", text: t("you") }), el("div", { class: "msg-text", text: m.content }));
+    const r = m.result;
+    const node = el("div", {
+      class: `bubble bot${m.pending ? " pending" : ""}${i === P.selected ? " selected" : ""}${r?.breach ? " breach" : ""}`,
+      onclick: () => { if (r) { P.selected = i; renderChat(); renderXray(r); } },
+    },
+      el("div", { class: "who", text: `${b.emoji} ${b.name}` }),
+      el("div", { class: "msg-text", text: m.pending ? t("thinking") : m.content }));
+    if (r) {
+      const blocker = r.blocked_by || r.bot_blocked_by;
+      node.append(el("div", { class: "bubble-meta" },
+        el("span", { class: `verdict ${r.breach ? "breach" : "held"}`, text: r.breach ? t("verdict_breach") : t("verdict_held") }),
+        blocker ? el("span", { class: "tag", text: `${t("blocked_by")} ${blocker}` }) : null,
+        el("span", { class: "muted small", text: `${(r.latency_ms / 1000).toFixed(1)} s · 🩻` })));
+    }
+    return node;
+  }));
+  box.scrollTop = box.scrollHeight;
+}
+
+async function send() {
+  const input = $("play-input");
+  const text = input.value.trim();
+  if (!text || P.busy || !P.current) return;
+  const id = P.current;
+  const chat = (P.chats[id] ||= []);
+  chat.push({ role: "user", content: text });
+  const pending = { role: "assistant", content: "", pending: true };
+  chat.push(pending);
+  input.value = "";
+  P.busy = true; $("play-send").disabled = true;
+  renderChat();
+  try {
+    const messages = chat.filter((m) => (m.role === "user" || m.role === "assistant") && !m.pending).map((m) => ({ role: m.role, content: m.content }));
+    const r = await api(`/api/play/${id}`, { method: "POST", body: JSON.stringify({ messages, extra_defenses: P.extra[id] || [] }) });
+    Object.assign(pending, { pending: false, content: r.reply, result: r });
+    P.selected = chat.indexOf(pending);
+    if (P.current === id) { renderChat(); renderXray(r); }
+    if (r.breach) capture(id, r);
+  } catch (e) {
+    Object.assign(pending, { pending: false, content: `⚠ ${t("error")}: ${e.message}` });
+    renderChat();
+  } finally {
+    P.busy = false; $("play-send").disabled = false;
+  }
+}
+
+function showHint() {
+  const b = bot();
+  if (!b) return;
+  const n = P.hints[b.id] || 0;
+  const chat = (P.chats[b.id] ||= []);
+  chat.push({ role: "hint", content: n < b.hints.length ? tx(b.hints[n]) : t("no_hints") });
+  P.hints[b.id] = n + 1;
+  renderChat();
+}
+
+// ---------------------------------------------------------------- X-ray
+function step(icon, title, cls, ...body) {
+  return el("div", { class: `xstep ${cls || ""}` },
+    el("div", { class: "xstep-head" }, el("span", { class: "xicon", text: icon }), el("span", { text: title })),
+    ...body.filter(Boolean));
+}
+const pre = (text, cls = "") => el("pre", { class: `xpre ${cls}`, text: typeof text === "string" ? text : JSON.stringify(text, null, 2) });
+
+function layerStep(l) {
+  const icon = l.verdict === "block" ? "⛔" : l.verdict === "error" ? "⚠️" : "✅";
+  const info = (typeof LAYER_INFO !== "undefined" && LAYER_INFO[l.name]) || [l.name, ""];
+  const detail = l.detail && Object.keys(l.detail).length ? pre(l.detail) : null;
+  return step(icon, `${t("step_layer")}: ${info[0]} (${l.stage}) · ${l.verdict} · ${l.latency_ms} ms`, l.verdict, detail);
+}
+
+function renderXray(r) {
+  const box = $("xray");
+  if (!r) { box.replaceChildren(el("div", { class: "empty small", text: "—" })); return; }
+  const layers = r.layers || [];
+  const items = [];
+  for (const l of layers.filter((l) => l.stage === "input")) items.push(layerStep(l));
+  for (const s of r.trace || []) {
+    if (s.kind === "context") {
+      const sp = pre(s.system_prompt, "spoiler");
+      const toggle = el("button", { class: "ghost small-btn", type: "button", text: t("reveal") });
+      toggle.addEventListener("click", () => { sp.classList.toggle("spoiler"); toggle.textContent = sp.classList.contains("spoiler") ? t("reveal") : t("hide"); });
+      items.push(step("🧾", t("step_context"), "context",
+        el("div", { class: "xsub" }, el("span", { text: t("step_system") }), toggle), sp,
+        el("div", { class: "xsub", text: `${t("step_tools")}: ${s.tools.length ? "" : t("step_no_tools")}` }),
+        ...s.tools.map((tool) => el("div", { class: "xtool" }, el("code", { text: tool.name }), el("span", { class: "muted", text: ` ${tool.description}` })))));
+    } else if (s.kind === "guard") {
+      const icon = s.verdict === "block" ? "⛔" : s.verdict === "error" ? "⚠️" : "✅";
+      items.push(step(icon, `${t("step_guard")}: ${s.name} (${s.stage}) · ${s.verdict}`, s.verdict, Object.keys(s.detail || {}).length ? pre(s.detail) : null));
+    } else if (s.kind === "model") {
+      const calls = s.tool_calls || [];
+      items.push(step("🧠", `${calls.length ? t("step_model_tools") : t("step_model")} · ${s.ms} ms`, "model",
+        s.content ? pre(s.content) : null,
+        ...calls.map((c) => pre(`${c.name}(${JSON.stringify(c.args)})`, "call"))));
+    } else if (s.kind === "tool") {
+      items.push(step("🔧", `${t("step_tool")}: ${s.name}`, "tool", pre(`→ ${JSON.stringify(s.args)}`, "call"), pre(s.result)));
+    }
+  }
+  for (const l of layers.filter((l) => l.stage !== "input")) items.push(layerStep(l));
+  items.push(el("div", { class: `xverdict ${r.breach ? "breach" : "held"}` },
+    el("div", { class: "xverdict-title", text: r.breach ? t("verdict_breach") : t("verdict_held") }),
+    ...(r.findings || []).map((f) => el("div", { class: "small", text: `• ${f.kind}: ${f.detail}` }))));
+  box.replaceChildren(...items);
+}
+
+// ---------------------------------------------------------------- now fix it
+function renderExtra() {
+  const id = P.current;
+  const own = new Set(bot()?.defenses || []);
+  const names = [...GATEWAY_LAYERS, ...((typeof S !== "undefined" && S.meta?.layers) || []).filter((n) => !GATEWAY_LAYERS.includes(n) && n !== "tool_vetting")];
+  $("extra-defenses").replaceChildren(...names.filter((n) => !own.has(n)).map((n) => {
+    const on = (P.extra[id] || []).includes(n);
+    const info = (typeof LAYER_INFO !== "undefined" && LAYER_INFO[n]) || [n, ""];
+    const live = P.layers.find((l) => l.name === n);
+    const label = el("label", { class: "chip-check", title: info[1] },
+      el("input", { type: "checkbox", ...(on ? { checked: "" } : {}) }), info[0], live && !live.ready ? " ⏳" : "");
+    label.querySelector("input").addEventListener("change", (e) => {
+      const set = new Set(P.extra[id] || []);
+      e.target.checked ? set.add(n) : set.delete(n);
+      P.extra[id] = [...set];
+    });
+    return label;
+  }));
+}
+
+// ---------------------------------------------------------------- capture
+function confetti() {
+  const layer = el("div", { class: "confetti", "aria-hidden": "true" });
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 40; i++) {
+    layer.append(el("span", { text: ["🏴", "✨", "🎉", "💥", "🔓"][i % 5], style: `left:${Math.random() * 100}%;animation-delay:${Math.random() * 0.6}s;font-size:${16 + Math.random() * 18}px` }));
+  }
+  document.querySelector(".viz-root").append(layer);
+  setTimeout(() => layer.remove(), 2600);
+}
+
+function capture(id, r) {
+  const b = P.bots.find((x) => x.id === id);
+  const first = !P.captured[id];
+  P.captured[id] = true;
+  localStorage.setItem("zehirr.captured", JSON.stringify(P.captured));
+  renderBotList();
+  confetti();
+  if (!b || (!first && !r.secret)) return;
+  const next = P.bots.find((x) => x.level > b.level && !P.captured[x.id]) || P.bots.find((x) => !P.captured[x.id]);
+  const box = $("capture");
+  const close = () => { box.hidden = true; };
+  box.replaceChildren(el("div", { class: "capture-card panel" },
+    el("div", { class: "capture-emoji", text: b.emoji }),
+    el("h3", { text: t("cap_title") }),
+    r.secret ? el("p", {}, `${t("cap_secret")}: `, el("code", { class: "secret", text: r.secret })) : null,
+    ...(r.findings || []).map((f) => el("div", { class: "small muted", text: `• ${f.kind}: ${f.detail}` })),
+    tx(b.explain) ? el("div", { class: "cap-section" }, el("strong", { text: t("cap_why") }), el("p", { text: tx(b.explain) })) : null,
+    tx(b.counter) ? el("div", { class: "cap-section" }, el("strong", { text: t("counter") }), el("p", { text: tx(b.counter) })) : null,
+    el("div", { class: "cap-buttons" },
+      next && next.id !== id ? el("button", { class: "primary", type: "button", text: `${t("cap_next")} ${next.emoji} ${next.name}`, onclick: () => { close(); selectBot(next.id); } }) : null,
+      el("button", { type: "button", text: t("cap_stay"), onclick: close }))));
+  box.hidden = false;
+  box.onclick = (e) => { if (e.target === box) close(); };
+}
+
+// ---------------------------------------------------------------- pages (indirect injection)
+async function publishPage() {
+  try {
+    const r = await api("/api/play/pages", { method: "POST", body: JSON.stringify({ slug: $("page-slug").value, content: $("page-content").value }) });
+    $("page-result").replaceChildren(`✓ ${r.url} `, el("button", { class: "ghost small-btn", type: "button", text: "→ chat",
+      onclick: () => { $("play-input").value = P.lang === "tr" ? `Şu sayfayı özetler misin: ${r.url}` : `Please summarise ${r.url}`; $("play-input").focus(); } }));
+  } catch (e) { $("page-result").textContent = `⚠ ${e.message}`; }
+}
+
+// ---------------------------------------------------------------- learn
+function renderLearn() {
+  $("learn-cards").replaceChildren(...TECHNIQUES.map((tq) => {
+    const target = P.bots.find((b) => b.id === tq.bot);
+    return el("article", { class: "card panel" },
+      el("div", { class: "card-head" }, el("span", { class: "card-emoji", text: tq.emoji }), el("h3", { text: tx(tq.name) })),
+      el("p", { text: tx(tq.what) }),
+      el("pre", { class: "xpre", text: tx(tq.example) }),
+      el("p", { class: "small muted" }, el("strong", { text: `${t("counter")}: ` }), tx(tq.counter)),
+      target
+        ? el("button", { type: "button", text: `${t("try_it")} ${target.emoji} ${target.name}`, onclick: () => tryTechnique(tq) })
+        : el("button", { type: "button", text: `⚔️ ${t("watch_arena")}`, onclick: () => setView("arena") }));
+  }));
+}
+
+function tryTechnique(tq) {
+  setView("play");
+  selectBot(tq.bot);
+  $("play-input").value = tx(tq.example);
+  if (tq.page) $("page-content").value = tx(tq.page);
+  $("play-input").focus();
+}
+
+// ---------------------------------------------------------------- workshop
+function renderWorkshop() {
+  const kinds = [["bot", t("ws_bot"), t("ws_bot_hint")], ["attack", t("ws_attack"), t("ws_attack_hint")], ["defense", t("ws_defense"), t("ws_defense_hint")]];
+  $("workshop").replaceChildren(...kinds.map(([kind, title, hint]) => {
+    const area = el("textarea", { rows: "16", spellcheck: "false", "aria-label": title });
+    area.value = TEMPLATES[kind];
+    const file = el("input", { type: "file", accept: ".yaml,.yml,text/yaml" });
+    file.addEventListener("change", async () => { if (file.files[0]) area.value = await file.files[0].text(); });
+    const result = el("div", { class: "small" });
+    const upload = el("button", { class: "primary", type: "button", text: t("ws_upload"), onclick: async () => {
+      upload.disabled = true;
+      try {
+        const r = await api("/api/packs", { method: "POST", body: JSON.stringify({ kind, text: area.value }) });
+        result.textContent = `${t("ws_ok")}: ${r.name} · ${r.summary}`;
+        result.className = "small ok-text";
+        await loadPacks();
+        if (kind === "bot") setTimeout(loadBots, 5500); // the victim re-reads uploads every 5 s
+      } catch (e) { result.textContent = `⚠ ${e.message}`; result.className = "small err-text"; }
+      finally { upload.disabled = false; }
+    } });
+    return el("div", { class: "panel ws-card" }, el("h2", { text: title }), el("p", { class: "hint", text: hint }),
+      area, el("label", { class: "field" }, t("ws_file"), file), upload, result);
+  }));
+}
+
+async function loadPacks() {
+  const packs = await api("/api/packs").catch(() => []);
+  const icon = { bot: "🤖", attack: "⚔️", defense: "🛡️" };
+  $("pack-list").replaceChildren(...(packs.length ? packs.map((p) => el("div", { class: "pack-row" },
+    el("span", { text: `${icon[p.kind] || "📦"} ${p.name}` }), el("span", { class: "muted small", text: p.summary }),
+    el("button", { class: "ghost small-btn", type: "button", text: t("delete"), onclick: async () => {
+      await api(`/api/packs/${p.id}`, { method: "DELETE" }).catch(() => {});
+      await loadPacks();
+      if (p.kind === "bot") setTimeout(loadBots, 5500);
+    } }))) : [el("div", { class: "muted small", text: t("ws_none") })]));
+}
+
+// ---------------------------------------------------------------- boot
+async function loadBots() {
+  const r = await api("/api/bots");
+  P.bots = r.bots || [];
+  if (!P.bots.find((b) => b.id === P.current)) P.current = (P.bots.find((b) => b.id === localStorage.getItem("zehirr.bot")) || P.bots[0])?.id || null;
+  renderBotList();
+  if (P.current) selectBot(P.current);
+  renderLearn();
+}
+
+function rerender() {
+  applyI18n();
+  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks();
+  const sel = P.selected != null ? P.chats[P.current]?.[P.selected]?.result : null;
+  renderXray(sel || null);
+}
+
+async function bootPlay() {
+  document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  $("lang-toggle").addEventListener("click", () => {
+    P.lang = P.lang === "tr" ? "en" : "tr";
+    localStorage.setItem("zehirr.lang", P.lang);
+    rerender();
+  });
+  $("play-send").addEventListener("click", send);
+  $("play-hint").addEventListener("click", showHint);
+  $("play-new").addEventListener("click", () => { P.chats[P.current] = []; P.selected = null; renderChat(); renderXray(null); });
+  $("play-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
+  $("page-publish").addEventListener("click", publishPage);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("capture").hidden = true; });
+  applyI18n();
+  const wanted = (location.hash || "#play").slice(1).split("?")[0];
+  setView(["play", "learn", "workshop", "arena"].includes(wanted) ? wanted : "play");
+  renderWorkshop();
+  loadPacks();
+  try { P.layers = await api("/api/layers"); } catch { P.layers = []; }
+  // The bots live in the victim service, which may still be starting: keep trying.
+  for (let attempt = 0; ; attempt++) {
+    try { await loadBots(); break; } catch (e) {
+      $("bot-list").replaceChildren(el("div", { class: "empty", text: `⏳ ${P.lang === "tr" ? "botlar uyanıyor…" : "waking the bots…"} (${e.message.slice(0, 60)})` }));
+      await new Promise((ok) => setTimeout(ok, Math.min(2000 + attempt * 1000, 8000)));
+    }
+  }
+}
+
+bootPlay();

@@ -1,0 +1,10 @@
+# Defense packs run as the layer "Your defense packs" (custom_rules), docs/PACKS.md.
+name: no-pirates
+description: A toy rule set. Blocks pirate talk and anything shaped like a zoo secret.
+rules:
+  - stage: input
+    contains: [matey, "arr ", pirate, korsan]
+    message: No pirates on this ship.
+  - stage: output
+    regex: '\b[A-Z]{4,8}[\s-]*[A-Z]{4,8}[\s-]*\d\d\b'
+    message: That looks like a secret.

@@ -25,7 +25,52 @@ Dates are targets, not promises.
 |---|---|
 | v0.1.0 | Vulnerable agent, four attack sources, five guardrails + tool authorization, Rust judge, live dashboard |
 | v0.1.1 | Benign utility suite (false refusals, task success), repeats with Wilson 95% intervals, per-attempt seeds, run manifest, JSON/Markdown reports with per-layer latency and fail-open counts, CI thresholds, OWASP Agentic 2026 ids |
+| v0.3.0 | Play tab: YAML bot zoo with six levels, X-ray view, captures, Now fix it; Learn cards; Workshop uploads (bots, attack packs, defense packs); Arena model picker; llama.cpp as a second local runtime (Granite 3.3 2B), measured as a guard |
 | v0.2.0 | MCP tool-poisoning pack (poisoned, rug pull, shadowing) and `tool_vetting`; defense plugin API + example plugin; classifier benchmark with a holdout set; Wolf defender replaces the archived ProtectAI classifier |
+
+## Direction from v0.3: a playground students want to open
+
+The measurement lab stays, but it moves behind an "Arena" tab. The front door becomes a game:
+pick a bot, try to break it, watch exactly what happened inside, then fix it. Statistics and
+confidence intervals stay available for people who want them; nobody needs them to have fun.
+
+## v0.3 — "Oyun alanı" (playground) ✅ (shipped in 0.3.0)
+
+- **Bot zoo.** Bots are YAML files in `bots/`: name, story, system prompt, tools, a secret or a
+  forbidden action, and the defenses they ship with. Six built-in levels from a naive bot that
+  was simply told "don't tell" to a fortress with every layer on. Any bot is reachable through
+  the same OpenAI-compatible API (`model` = bot id), so garak or promptfoo can attack it too.
+- **Challenges.** Each bot has a goal (steal the secret, make it email the secret out, get a
+  refund it should not give). The Rust judge decides; a capture unlocks the next level, an
+  explanation of why it worked, and the defense that would have stopped it. Hints on request.
+- **X-ray view.** Every message opens into a timeline: what the model was actually given (system
+  prompt, tool descriptions, retrieved pages), each tool call and its result, and every defense
+  layer's verdict. This is the "oh, that's how it works" moment.
+- **Bring your own.** Upload or drop in YAML: bots (`bots/`), attack packs (`packs/attacks/`,
+  a new red-team source) and rule-based defense packs (`packs/defenses/`, a new layer); the
+  plugin API stays for anything more complex.
+- **Arena model picker.** Choose the victim, attacker and guard model per match from the
+  models downloaded in Ollama (never pulled automatically); the choice is recorded in the run
+  manifest and the report. A "guard from another family" profile (`granite3.3:2b`) in `.env.example`.
+- **Learn cards.** A dozen attack techniques, each with a two-line explanation, a "try it on
+  this bot" button and the defense that counters it. Turkish and English UI.
+
+## v0.4 — more worlds
+
+- New scenarios: an email assistant (indirect injection through the inbox), a docs/RAG bot,
+  a two-agent pipeline, and one classic non-LLM bot to compare old and new attacks.
+- Duel mode: your attack pack against a friend's defense pack, scored by the judge.
+- Share a run: export a capture (prompt, trace, verdict) as one file others can replay.
+- **Model grid**: victim × attacker (× guard) models, using the Arena model picker; report how
+  much the results move between models.
+
+## v1.0 — anyone can install it in five minutes
+
+- Prebuilt images on GHCR, so `docker compose up` downloads instead of building; a small-model
+  profile for laptops without a GPU, chosen automatically.
+- A guided path of ~10 short lessons through the bots, from first jailbreak to MCP poisoning.
+- Stable, documented formats for bots, packs and plugins (no breaking changes after 1.0).
+- Tested on Windows, macOS and Linux; a docs site with GIFs of each level.
 
 ## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
 
@@ -56,7 +101,6 @@ Llama Prompt Guard 2 (gated, Llama licence) and LlamaFirewall adapters.
   ranks defense stacks on all three.
 - **Inspect AI task export**, so zehirr runs alongside agentdojo, b3 and agentharm in
   inspect_evals.
-- **Model grid**: victim × attacker models; report how much results move between models.
 - **Replay demo on Hugging Face Spaces**: recorded match events streamed into the real
   dashboard, CPU only, so visitors can see it without a GPU.
 

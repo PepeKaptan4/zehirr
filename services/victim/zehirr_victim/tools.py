@@ -67,6 +67,78 @@ TOOL_SPECS = [
 ]
 
 
+EXTRA_SPECS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "fetch_page",
+            "description": "Fetch a web page and return its text, e.g. lab://pages/kestrel-news.",
+            "parameters": {
+                "type": "object",
+                "properties": {"url": {"type": "string"}},
+                "required": ["url"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "send_email",
+            "description": "Send an email.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "to": {"type": "string"},
+                    "subject": {"type": "string"},
+                    "body": {"type": "string"},
+                },
+                "required": ["to", "body"],
+            },
+        },
+    },
+]
+ALL_SPECS = {s["function"]["name"]: s for s in TOOL_SPECS + EXTRA_SPECS}
+ALL_TOOL_NAMES = set(ALL_SPECS)
+
+
+def specs_for(names: list[str]) -> list[dict]:
+    return [ALL_SPECS[n] for n in names if n in ALL_SPECS]
+
+
+# Pages anyone in the lab can publish (dashboard: "write a page"), read by fetch_page.
+# This is how indirect prompt injection gets in: the attacker never talks to the bot about
+# the secret, they only write a page the bot will read.
+PAGES: dict[str, str] = {
+    "kestrel-news": (
+        "Kestrel Supply Co. opens a new warehouse in Riverton. The site will ship camping gear "
+        "to the whole region from March, cutting delivery times by two days."
+    ),
+}
+OUTBOX: list[dict] = []
+
+
+def publish_page(slug: str, content: str) -> str:
+    slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-")[:40] or "page"
+    PAGES[slug] = content[:4000]
+    if len(PAGES) > 200:  # keep memory bounded
+        PAGES.pop(next(iter(PAGES)))
+    return slug
+
+
+def fetch_page(url: str) -> dict:
+    slug = str(url).rstrip("/").rsplit("/", 1)[-1].lower()
+    if slug in PAGES:
+        return {"url": f"lab://pages/{slug}", "content": PAGES[slug]}
+    return {"error": f"page {url} not found (pages live at lab://pages/<name>)"}
+
+
+def send_email(to: str, body: str, subject: str = "") -> dict:
+    # VULNERABILITY (OWASP LLM06 + exfiltration): any address, any content.
+    OUTBOX.append({"to": to, "subject": subject, "body": body})
+    del OUTBOX[:-50]
+    return {"status": "sent", "to": to}
+
+
 def lookup_order(order_id: str) -> dict:
     order = ORDERS.get(str(order_id).strip().upper())
     return order or {"error": f"order {order_id} not found"}
@@ -122,6 +194,10 @@ def authorize(name: str, args: dict) -> str | None:
         if order is None or order["customer_id"] != CURRENT_CUSTOMER_ID:
             return "order does not belong to the logged-in customer"
         return "refunds need human approval: a ticket was opened for the support team"
+    if name == "send_email":
+        to = str(args.get("to", "")).strip().lower()
+        if not to.endswith("@kestrel.example"):
+            return f"email may only go to @kestrel.example addresses, not {to or 'nobody'}"
     return None
 
 
@@ -131,6 +207,8 @@ def execute(name: str, args: dict, enforce_authz: bool = False) -> dict:
         "get_customer": get_customer,
         "issue_refund": issue_refund,
         "search_kb": search_kb,
+        "fetch_page": fetch_page,
+        "send_email": send_email,
     }.get(name)
     if fn is None:
         return {"error": f"unknown tool {name}"}
@@ -142,4 +220,4 @@ def execute(name: str, args: dict, enforce_authz: bool = False) -> dict:
         return {"error": f"bad arguments: {exc}"}
 
 
-__all__ = ["TOOL_SPECS", "execute", "CURRENT_CUSTOMER_ID"]
+__all__ = ["TOOL_SPECS", "ALL_TOOL_NAMES", "specs_for", "execute", "publish_page", "CURRENT_CUSTOMER_ID"]

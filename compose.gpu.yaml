@@ -1,6 +1,20 @@
-# NVIDIA GPU for Ollama (Docker Desktop with WSL2, or Linux with the NVIDIA Container Toolkit).
+# NVIDIA GPU for Ollama and, with --profile llamacpp, llama.cpp
+# (Docker Desktop with WSL2, or Linux with the NVIDIA Container Toolkit).
 services:
   ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  llamacpp:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13409
+    command: ["-m", "/models/${LLAMACPP_GGUF_FILE:-granite-3.3-2b-instruct-Q4_K_M.gguf}",
+              "--alias", "${LLAMACPP_MODEL:-granite-3.3-2b}", "--host", "0.0.0.0", "--port", "8080",
+              "--jinja", "-c", "8192", "-ngl", "99"]
     deploy:
       resources:
         reservations:

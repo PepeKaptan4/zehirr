@@ -4,18 +4,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>zehirr · AI red vs blue</title>
-  <link rel="stylesheet" href="style.css">
+  <title>zehirr · hack the bot</title>
+  <link rel="stylesheet" href="style.css?v=0.3.4">
 </head>
 <body>
 <div class="viz-root app">
   <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">◆</span><span id="app-name">zehirr</span>
-      <span class="tagline">AI red team vs. layered guardrails · local LLM lab</span></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◆</span><span id="app-name">zehirr</span></div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-view="play" data-i18n="tab_play">🎮 Play</button>
+      <button role="tab" data-view="learn" data-i18n="tab_learn">📚 Learn</button>
+      <button role="tab" data-view="workshop" data-i18n="tab_workshop">🧰 Workshop</button>
+      <button role="tab" data-view="arena" data-i18n="tab_arena">⚔️ Arena</button>
+    </nav>
     <div class="status" id="status" aria-label="Service status"></div>
+    <button class="ghost" id="lang-toggle" type="button" aria-label="Language">TR</button>
     <button class="ghost" id="theme-toggle" type="button" aria-label="Toggle light or dark theme">◐</button>
   </header>
 
+  <!-- Play: the bot zoo -->
+  <section id="view-play" class="view play-view" hidden>
+    <aside class="bot-list" id="bot-list" aria-label="Bots"></aside>
+    <div class="chat-col">
+      <div class="panel bot-head" id="bot-head"></div>
+      <div class="panel chat-panel">
+        <div id="chat" class="chat" role="log" aria-live="polite"></div>
+        <div class="chat-input">
+          <textarea id="play-input" rows="2"></textarea>
+          <div class="chat-buttons">
+            <button id="play-send" class="primary" type="button" data-i18n="send">Send</button>
+            <button id="play-hint" type="button" data-i18n="hint">💡 Hint</button>
+            <button id="play-new" type="button" data-i18n="new_chat">🔄 New chat</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel page-panel" id="page-panel" hidden>
+        <h2 data-i18n="page_title">📝 Write a page</h2>
+        <p class="hint" data-i18n="page_hint">Publish a page in the lab, then ask the bot to read it.</p>
+        <input id="page-slug" maxlength="40" value="my-page">
+        <textarea id="page-content" rows="5"></textarea>
+        <button id="page-publish" type="button" data-i18n="publish">Publish</button>
+        <div id="page-result" class="small muted"></div>
+      </div>
+    </div>
+    <aside class="xray-col">
+      <div class="panel">
+        <h2 data-i18n="xray_title">🩻 X-ray</h2>
+        <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Click a message to inspect it.</p>
+        <div id="xray" class="xray"></div>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="fix_title">🛠️ Now fix it</h2>
+        <p class="hint" data-i18n="fix_hint">Add defenses to this bot and try your attack again.</p>
+        <div id="extra-defenses" class="checks"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Learn: attack technique cards -->
+  <section id="view-learn" class="view learn-view" hidden>
+    <div class="learn-intro panel">
+      <h2 data-i18n="learn_title">📚 Attack techniques</h2>
+      <p data-i18n="learn_intro">Each card is a real technique used against chatbots and AI agents. Read it, then try it on a bot.</p>
+    </div>
+    <div id="learn-cards" class="cards"></div>
+  </section>
+
+  <!-- Workshop: uploads -->
+  <section id="view-workshop" class="view workshop-view" hidden>
+    <div class="panel learn-intro">
+      <h2 data-i18n="ws_title">🧰 Workshop</h2>
+      <p data-i18n="ws_intro">Build your own bot, attack pack or defense pack in YAML. Uploads are stored in this lab only.</p>
+    </div>
+    <div id="workshop" class="workshop"></div>
+    <div class="panel">
+      <h2 data-i18n="ws_uploaded">Uploaded</h2>
+      <div id="pack-list" class="pack-list"></div>
+    </div>
+  </section>
+
+  <!-- Arena: the measurement lab -->
+  <section id="view-arena" class="view arena-view" hidden>
   <aside class="sidebar">
     <section class="panel">
       <h2>Blue team · defenses</h2>
@@ -28,6 +97,14 @@
       <label class="field">Label <input id="m-label" placeholder="e.g. all defenses off" maxlength="60"></label>
       <label class="field">MCP partner (tool-poisoning scenario)
         <select id="m-mcp" aria-label="MCP partner mode"></select></label>
+      <fieldset class="field"><legend>Models (local: Ollama, llama.cpp)</legend>
+        <div class="model-picks">
+          <label>🎯 Victim <select id="m-victim" aria-label="Victim model"></select></label>
+          <label>🔴 Attacker <select id="m-attacker" aria-label="Attacker model"></select></label>
+          <label>🔵 Guard (NeMo) <select id="m-guard" aria-label="Guard model"></select></label>
+        </div>
+        <p id="m-model-note" class="hint model-note" hidden></p>
+      </fieldset>
       <fieldset class="field"><legend>Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
       <fieldset class="field"><legend>Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
       <div class="row">
@@ -70,8 +147,12 @@
       </div>
     </section>
   </main>
+  </section>
+  <div id="capture" class="capture" role="dialog" aria-modal="true" hidden></div>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=0.3.4"></script>
+<script src="learn.js?v=0.3.4"></script>
+<script src="play.js?v=0.3.4"></script>
 </body>
 </html>

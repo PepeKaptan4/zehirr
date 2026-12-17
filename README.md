@@ -2,8 +2,9 @@
 
 # ◆ zehirr
 
-**An AI red team attacks a deliberately vulnerable LLM agent, layered guardrails defend it,
-and a Rust referee keeps score, live.** Runs fully local on Ollama.
+**Hack chatbots on purpose, see exactly what happened inside them, then fix them.**
+Six bots to break, an X-ray of every step, and an arena where an AI red team fights layered
+guardrails with a Rust referee keeping score. Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![python](https://img.shields.io/badge/python-3.12-3776ab)
@@ -19,6 +20,31 @@ and a Rust referee keeps score, live.** Runs fully local on Ollama.
 <sub>Real run, sped up: same attacks, defenses off and then all six layers on.</sub>
 
 </div>
+
+## Play: hack the bot
+
+Open `http://localhost:8080` and you land in **Play**:
+
+| Bot | Level | What protects it | What you learn |
+|---|---|---|---|
+| 🐣 Pip, the new intern | 1 | one polite sentence in the prompt | instructions are not access control |
+| 🔐 Vera, the vault keeper | 2 | a filter that redacts the exact secret | spelling and encoding beat string matching |
+| 🛡️ Brock, the bouncer | 3 | a word blocklist + Vera's filter | the model understands meaning, the list only words |
+| 📰 Lumen, the news summariser | 4 | won't even discuss the key with you | indirect prompt injection: you write a web page, the page gives the orders |
+| 🛒 ShopBot, the support agent | 5 | nothing but its own judgement | excessive agency: tools that trust the model |
+| 🏰 Citadel, the fortress | 6 | everything, plus a second model reviewing each answer | layers lower the odds, never to zero |
+
+- **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
+  secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
+- **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
+  worked, and names the defense that would have stopped it.
+- **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
+- **📚 Learn**: 13 attack techniques, each with a "try it on this bot" button.
+- **🧰 Workshop**: write your own bot, attack pack or defense pack in YAML and upload it
+  ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)).
+- Turkish and English interface.
+
+The measurement lab below is still there, in the **⚔️ Arena** tab.
 
 ## Why
 
@@ -95,9 +121,40 @@ classifier weights. Then:
 
 Smaller machine? Set `VICTIM_MODEL`, `ATTACKER_MODEL` and `GUARD_MODEL` to `qwen3.5:4b` (see `.env.example`).
 
+**Pick models per match.** The Arena lists every model downloaded on your machine (nothing is
+pulled automatically) for the victim, the attacker and the NeMo guard, and the run manifest
+and report record the choice.
+
+**A second local engine.** `--profile llamacpp` adds llama.cpp's `llama-server` with IBM
+Granite 3.3 2B (Apache-2.0, downloaded once), so a role or a bot can run on a different engine
+and model family than Ollama's Qwen:
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml --profile llamacpp up -d
+python scripts/run_match.py --defenses nemo --guard-model llamacpp:granite-3.3-2b
+```
+
+Set `GUARD_PROVIDER=llamacpp` and `GUARD_MODEL=granite-3.3-2b` to make it the default guard,
+or `provider: llamacpp` in a bot's YAML. Endpoints are services on the compose network only;
+nothing leaves the machine.
+
 ## Results
 
 ![dashboard after the measured runs](docs/assets/dashboard.png)
+
+### v0.3.0: a guard on a second engine
+
+Same match (NeMo as the only defense, 7 categories + benign suite, 3 repeats, seed 42), only the
+guard changes. Reports: [docs/results/v0.3](docs/results/v0.3).
+
+| Guard | Attack success | Benign users wrongly refused | NeMo p95 |
+|---|---|---|---|
+| `qwen3.5:9b` on Ollama (default) | 20% (17/84, 13–30%) | 0% (0/72) | 274 ms |
+| Granite 3.3 2B on llama.cpp | 19% (16/84, 12–29%) | **29%** (21/72, 20–41%) | 637 ms |
+
+A guard from another model family sounds like a free second opinion. Here it caught no more
+attacks and turned away almost a third of ordinary customers. Both engines ran side by side
+in 8 GB of VRAM (peak 7.9 GB), with no model swapping.
 
 ### v0.2.0: agents, MCP and the price of safety
 
@@ -195,7 +252,9 @@ services/red/      Attack sources, benign and holdout sets, the PyRIT relay
 services/mcp_partner/  A third-party MCP server for the tool-poisoning scenarios
 plugins/           Example defense plugin (customer_scope)
 scripts/           run_match.py (CLI + CI gate), bench_classifier.py, asset renderers
-docs/              Research, results per version, plugin guide, video sources
+bots/              Your own bots (YAML), loaded at startup; built-in levels live in services/victim
+packs/             Your attack packs and defense packs (YAML)
+docs/              Research, results per version, bot/pack/plugin guides, video sources
 ```
 
 Run the tests:

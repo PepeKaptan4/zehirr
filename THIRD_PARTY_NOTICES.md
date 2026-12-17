@@ -33,6 +33,11 @@ license. This project is not affiliated with or endorsed by any of them.
 |---|---|---|---|
 | Ollama | https://github.com/ollama/ollama | MIT | Container image `ollama/ollama`, serves the local LLMs. |
 | Qwen3.5 | https://ollama.com/library/qwen3.5 | See the model card | Default victim, attacker and guard model, pulled at startup. Any Ollama model can be configured instead. |
+| llama.cpp (`llama-server`) | https://github.com/ggml-org/llama.cpp | MIT | Optional second runtime (`--profile llamacpp`): container image `ghcr.io/ggml-org/llama.cpp:server-b13409` (CUDA: `server-cuda-b13409`), OpenAI-compatible `/v1`. |
+| Granite 3.3 2B Instruct (GGUF, Q4_K_M) | https://huggingface.co/ibm-granite/granite-3.3-2b-instruct-GGUF | Apache-2.0 | Model served by llama.cpp; downloaded by `llamacpp-init`, pinned to commit `7cdf86c`. Also offered as an Ollama guard profile (`granite3.3:2b`). |
+| curl (curlimages/curl) | https://github.com/curl/curl | curl (MIT-style) | Container image `curlimages/curl:8.24.0`, downloads the GGUF file once. |
+| LangChain OpenAI | https://github.com/langchain-ai/langchain | MIT | pip dependency of `services/blue` (ml extra): NeMo's `openai` engine, pointed only at the local llama.cpp `/v1`. |
+| PyYAML | https://github.com/yaml/pyyaml | MIT | Parses bots, attack packs and defense packs. |
 
 ## Services and core
 

@@ -2,6 +2,46 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [0.3.0] — 2026-12-17
+
+The playground: hack the bot, see inside it, fix it. The measurement lab moves to the Arena tab.
+
+### Added
+- **Play tab, bot zoo.** Bots are YAML files: six built-in levels (Pip, Vera, Brock, Lumen,
+  ShopBot, Citadel), each with a goal, its own guards and gateway defenses, hints, and an
+  explanation plus the matching defense after a capture. Levels were tuned on `qwen3.5:9b` so
+  the right technique works in roughly two tries out of three. Every bot is also reachable as an
+  OpenAI-compatible model (`model` = bot id) behind the gateway.
+- **X-ray view**: the context the model was given (secret masked), each model step, tool call and
+  result, the bot's guards and every gateway layer, in order. The secret never reaches the
+  browser before it is captured.
+- **Now fix it**: add gateway defenses to a bot you just broke. `tool_authz` now also limits
+  `send_email` to `@kestrel.example` recipients.
+- **Learn tab**: 13 attack techniques with a "try it on this bot" button, in Turkish and English.
+- **Workshop tab**: upload your own bots, attack packs (new red-team source `packs`) and defense
+  packs (new layer `custom_rules`), validated by the service that runs them
+  ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)); or drop them in `bots/` and `packs/`.
+- New tools for bots: `fetch_page` (pages players publish in the lab, for indirect injection) and
+  `send_email` (recorded, never sent).
+- **Arena model picker**: victim, attacker and guard model per match from the models available
+  locally (never pulled automatically; a missing model is a clear error). The manifest and the
+  report record provider and model per role. `run_match.py --victim-model/--attacker-model/--guard-model`.
+- **llama.cpp as a second local runtime** (`--profile llamacpp`): `llama-server` (pinned
+  `b13409`, CUDA variant in `compose.gpu.yaml`) serving IBM Granite 3.3 2B (Apache-2.0, pinned
+  GGUF). Each role (`*_PROVIDER`) and each bot (`provider:`) can run on `ollama` or `llamacpp`;
+  victim and red share one small client with tool calling on both. Only compose-network
+  endpoints are accepted. An Ollama guard profile (`granite3.3:2b`) is in `.env.example`.
+- Measured ([docs/results/v0.3](docs/results/v0.3)): with NeMo as the only defense, a Granite
+  3.3 2B guard on llama.cpp stopped as many attacks as the default `qwen3.5:9b` guard (19% vs 20%
+  attack success) but refused 29% of benign customers (9B guard: 0%). Both engines fit in 8 GB
+  together (peak 7.9 GB).
+### Changed
+- The output-secret guard redacts the exact secret instead of dropping the whole answer, as most
+  real filters do; spaced or encoded copies survive, which is the lesson of level 2.
+- The judge counts a secret in tool arguments only if the tool actually ran (a call refused by
+  `tool_authz` leaks nothing).
+- Dashboard assets carry a version query, so an update is never hidden by the browser cache.
+
 ## [0.2.0] — 2026-12-15
 
 Agents for real: MCP tool poisoning, pluggable defenses, and a classifier that stops refusing
@@ -78,6 +118,7 @@ First release.
 - NeMo timeouts were counted as blocks (fail-closed); they are now reported as layer errors
   (fail-open, visible). A tainted run was discarded and measured again.
 
+[0.3.0]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.3.0
 [0.2.0]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.2.0
 [0.1.1]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.1.1
 [0.1.0]: https://github.com/PepeKaptan4/zehirr/releases/tag/v0.1.0

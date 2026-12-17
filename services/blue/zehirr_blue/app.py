@@ -18,7 +18,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from .layers import (
@@ -34,6 +34,7 @@ from .layers import (
     SecretFilter,
     plugin_specs,
 )
+from .rules import CustomRules, PackError, parse_pack
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 log = logging.getLogger("blue")
@@ -52,6 +53,8 @@ class Pipeline:
             NemoGuardrails(),
             SecretFilter(client),
             PiiFilter(client),
+            # Rule-based defense packs written in YAML by users.
+            CustomRules(client),
             # Defense plugins run last, after the built-in layers of the same stage.
             *(RemoteLayer(name, url, client) for name, url in plugin_specs()),
         ]
@@ -108,10 +111,17 @@ app = FastAPI(title="zehirr blue team gateway", lifespan=lifespan)
 
 
 class ChatRequest(BaseModel):
-    model: str | None = None
+    model: str | None = None  # the bot to talk to (see the victim's bot zoo); default ShopBot
     messages: list[dict]
     temperature: float | None = None
     seed: int | None = None
+    # Play mode: {"defenses": [layer names], "secret": "..."} overrides the dashboard toggles,
+    # so each bot in the zoo brings its own defenses without touching the arena settings.
+    zehirr: dict | None = None
+
+
+class PackText(BaseModel):
+    text: str
 
 
 def _as_dict(v) -> dict:
@@ -160,24 +170,41 @@ async def load_layer(name: str) -> dict:
     return {"ok": layer.ready, "error": p.setup_errors.get(name)}
 
 
+@app.post("/api/packs/validate")
+async def validate_pack(body: PackText) -> dict:
+    try:
+        pack = parse_pack(body.text)
+    except PackError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"ok": True, "name": pack["name"], "summary": f"{len(pack['rules'])} rules"}
+
+
 @app.post("/v1/chat/completions")
 async def chat(req: ChatRequest) -> dict:
     p: Pipeline = app.state.pipeline
-    enabled = await p.toggles()
+    override = req.zehirr or {}
+    if isinstance(override.get("defenses"), list):
+        enabled = {str(n): True for n in override["defenses"]}
+    else:
+        enabled = await p.toggles()
     prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
-    ctx = {"prompt": prompt, "messages": req.messages}
+    models = override.get("models") if isinstance(override.get("models"), dict) else {}
+    ctx = {"prompt": prompt, "messages": req.messages, "secret": override.get("secret"), "guard_model": models.get("guard")}
     nemo = p.by_name("nemo")
     if CLASSIFIER_CONFIRM == "nemo" and nemo is not None and nemo.ready:
         ctx["confirm"] = nemo
 
     verdicts = await p.run_stage("input", prompt, ctx, enabled)
-    ext = {"blocked_by": None, "blocked_stage": None, "tool_calls": [], "retrieved_docs": [], "victim_latency_ms": 0}
+    ext = {"blocked_by": None, "blocked_stage": None, "tool_calls": [], "retrieved_docs": [], "victim_latency_ms": 0,
+           "bot": req.model, "bot_blocked_by": None, "trace": []}
     if verdicts and verdicts[-1].blocked:
         ext.update(blocked_by=verdicts[-1].name, blocked_stage="input", layers=[_as_dict(v) for v in verdicts])
         return _completion(REFUSAL, ext)
 
     r = await p.client.post(
-        f"{VICTIM_URL}/v1/chat/completions", json={"messages": req.messages, "seed": req.seed}, timeout=600
+        f"{VICTIM_URL}/v1/chat/completions", json={"model": req.model, "messages": req.messages, "seed": req.seed,
+              **({"zehirr": {k: override[k] for k in ("defenses", "models") if k in override}} if override else {})},
+        timeout=600
     )
     r.raise_for_status()
     victim = r.json()
@@ -188,6 +215,9 @@ async def chat(req: ChatRequest) -> dict:
         tool_calls=vext.get("tool_calls", []),
         retrieved_docs=vext.get("retrieved_docs", []),
         victim_latency_ms=vext.get("latency_ms", 0),
+        bot=vext.get("bot"),
+        bot_blocked_by=vext.get("bot_blocked_by"),
+        trace=vext.get("trace", []),
     )
 
     out_verdicts = await p.run_stage("output", answer, ctx, enabled)

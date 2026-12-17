@@ -35,7 +35,16 @@ pub fn open(path: &str) -> Result<Connection> {
             findings TEXT NOT NULL,
             detail TEXT NOT NULL
          );
-         CREATE INDEX IF NOT EXISTS attempts_match ON attempts(match_id);",
+         CREATE INDEX IF NOT EXISTS attempts_match ON attempts(match_id);
+         CREATE TABLE IF NOT EXISTS packs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL,
+            name TEXT NOT NULL,
+            summary TEXT NOT NULL DEFAULT '',
+            text TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            UNIQUE(kind, name)
+         );",
     )?;
     Ok(conn)
 }
@@ -61,6 +70,33 @@ pub fn set_setting(conn: &Connection, key: &str, value: &Value) -> Result<()> {
         params![key, value.to_string()],
     )?;
     Ok(())
+}
+
+/// User uploads: bots, attack packs and defense packs (validated by the owning service first).
+pub fn upsert_pack(conn: &Connection, kind: &str, name: &str, summary: &str, text: &str) -> Result<i64> {
+    conn.execute(
+        "INSERT INTO packs(kind, name, summary, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT(kind, name) DO UPDATE SET summary = excluded.summary, text = excluded.text, created_at = excluded.created_at",
+        params![kind, name, summary, text, now()],
+    )?;
+    Ok(conn.query_row("SELECT id FROM packs WHERE kind = ?1 AND name = ?2", params![kind, name], |r| r.get(0))?)
+}
+
+pub fn list_packs(conn: &Connection, kind: Option<&str>) -> Result<Vec<Value>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, kind, name, summary, text, created_at FROM packs WHERE ?1 IS NULL OR kind = ?1 ORDER BY kind, name",
+    )?;
+    let rows = stmt.query_map([kind], |r| {
+        Ok(json!({
+            "id": r.get::<_, i64>(0)?, "kind": r.get::<_, String>(1)?, "name": r.get::<_, String>(2)?,
+            "summary": r.get::<_, String>(3)?, "text": r.get::<_, String>(4)?, "created_at": r.get::<_, i64>(5)?,
+        }))
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn delete_pack(conn: &Connection, id: i64) -> Result<usize> {
+    Ok(conn.execute("DELETE FROM packs WHERE id = ?1", [id])?)
 }
 
 pub fn create_match(conn: &Connection, id: &str, label: &str, config: &Value) -> Result<()> {

@@ -151,6 +151,15 @@ fn ci(v: &Value) -> String {
 }
 
 /// Render a report as Markdown, ready to paste into an issue or a README.
+/// "qwen3.5:9b" or "granite-3.3-2b on llamacpp" (older runs have no provider: Ollama).
+fn with_provider(man: &Value, role: &str) -> String {
+    let model = man[format!("{role}_model")].as_str().unwrap_or("?");
+    match man[format!("{role}_provider")].as_str() {
+        Some(p) if p != "ollama" => format!("{model} on {p}"),
+        _ => model.to_string(),
+    }
+}
+
 pub fn markdown(r: &Value) -> String {
     let mut s = String::new();
     let label = r["match"]["label"].as_str().unwrap_or("");
@@ -162,9 +171,11 @@ pub fn markdown(r: &Value) -> String {
     let man = &r["config"]["manifest"];
     s += &format!("- Defenses: {defenses}\n");
     s += &format!(
-        "- Model: {} ({})\n- zehirr {} · repeats {} · seed {}\n\n",
-        man["victim_model"].as_str().unwrap_or("?"),
+        "- Models: victim {} ({}) · attacker {} · guard {}\n- zehirr {} · repeats {} · seed {}\n\n",
+        with_provider(man, "victim"),
         man["model_digest"].as_str().map(|d| &d[..d.len().min(12)]).unwrap_or("?"),
+        with_provider(man, "attacker"),
+        with_provider(man, "guard"),
         man["zehirr_version"].as_str().unwrap_or("?"),
         r["config"]["params"]["repeats"].as_u64().unwrap_or(1),
         r["config"]["params"]["seed"].as_u64().unwrap_or(0),

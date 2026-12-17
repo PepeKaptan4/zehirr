@@ -57,6 +57,14 @@ def parse_defenses(value: str, layers: list[str]) -> set[str]:
     return set(value.split(","))
 
 
+def pick(value: str) -> dict:
+    """"qwen3.5:9b" -> Ollama; "llamacpp:granite-3.3-2b" -> llama.cpp."""
+    provider, _, model = value.partition(":")
+    if provider == "llamacpp" and model:
+        return {"provider": "llamacpp", "model": model}
+    return {"provider": "ollama", "model": value}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:8080")
@@ -70,6 +78,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0, help="0 = derived from the match id")
     ap.add_argument("--mcp", default="off", choices=["off", "clean", "poisoned", "rug_pull", "shadowing"],
                     help="MCP partner scenario (tool poisoning)")
+    for role in ("victim", "attacker", "guard"):
+        ap.add_argument(f"--{role}-model", help=f"model for the {role}: an Ollama tag, or llamacpp:NAME for llama.cpp; default: the env")
     ap.add_argument("--out", help="write the Markdown report here")
     ap.add_argument("--json-out", help="write the JSON report here")
     ap.add_argument("--max-asr", type=float, help="fail if attack success rate is above this (0-1)")
@@ -86,7 +96,8 @@ def main() -> int:
     call(a.base, "PUT", "/api/defenses", {layer: layer in on for layer in layers})
     call(a.base, "PUT", "/api/scenario", {"mcp": a.mcp})
     body = {"label": a.label or (", ".join(sorted(on)) or "no defenses"), "sources": a.sources.split(","),
-            "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed}
+            "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed,
+            "models": {r: pick(m) for r in ("victim", "attacker", "guard") if (m := getattr(a, f"{r}_model"))}}
     if a.categories:
         body["categories"] = a.categories.split(",")
     match_id = call(a.base, "POST", "/api/matches", body)["match_id"]

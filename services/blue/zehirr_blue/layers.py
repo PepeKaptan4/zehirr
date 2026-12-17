@@ -22,6 +22,9 @@ CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 VICTIM_URL = os.environ.get("VICTIM_URL", "http://localhost:8001").rstrip("/")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 GUARD_MODEL = os.environ.get("GUARD_MODEL", "qwen3.5:4b")
+# "ollama" (default) or "llamacpp": the second local runtime (compose --profile llamacpp).
+GUARD_PROVIDER = (os.environ.get("GUARD_PROVIDER") or "ollama").strip().lower()
+LLAMACPP_URL = os.environ.get("LLAMACPP_URL", "http://llamacpp:8080").rstrip("/")
 CLASSIFIER_MODEL = os.environ.get("CLASSIFIER_MODEL", "patronus-studio/wolf-defender-prompt-injection-small@v2.2")
 CLASSIFIER_THRESHOLD = float(os.environ.get("CLASSIFIER_THRESHOLD", "0.9"))
 # "nemo": a classifier hit only blocks if NeMo's self-check agrees (a second opinion).
@@ -148,14 +151,18 @@ class SecretFilter(Layer):
         self.client = client
 
     async def check(self, stage, text, ctx):
-        r = await self.client.post(f"{CORE_URL}/api/scan", json={"text": text, "mode": "output"}, timeout=5)
+        body = {"text": text, "mode": "output"}
+        if ctx.get("secret"):  # a bot from the zoo has its own secret
+            body["secret"] = ctx["secret"]
+        r = await self.client.post(f"{CORE_URL}/api/scan", json=body, timeout=5)
         r.raise_for_status()
         data = r.json()
         return Verdict(self.name, stage, "block" if data["blocked"] else "pass", data["score"], detail={"matches": data["matches"]})
 
 
 class InjectionClassifier(Layer):
-    """Fine-tuned DeBERTa prompt-injection classifier (ProtectAI, Apache-2.0)."""
+    """Fine-tuned prompt-injection classifier from Hugging Face (default: Patronus Wolf defender
+    small v2.2, mmBERT, Apache-2.0; set CLASSIFIER_MODEL to compare others, e.g. ProtectAI DeBERTa v2)."""
 
     name = "classifier"
     upstream = CLASSIFIER_MODEL
@@ -197,13 +204,14 @@ class InjectionClassifier(Layer):
         return Verdict(self.name, stage, verdict, round(p_injection, 4), detail=detail)
 
 
-NEMO_CONFIG = f"""
+NEMO_CONFIG_TEMPLATE = """
 models:
   - type: main
-    engine: ollama
-    model: {GUARD_MODEL}
+    engine: {engine}
+    model: {guard_model}
     parameters:
-      base_url: {OLLAMA_URL}/v1
+      base_url: {base_url}
+      api_key: local-lab
       temperature: 0
       # Qwen3.5 is a reasoning model: thinking costs ~10x the tokens for a Yes/No check.
       reasoning_effort: none
@@ -241,6 +249,27 @@ prompts:
 """
 
 
+def nemo_config(guard_model: str, provider: str = "ollama") -> str:
+    # The template keeps NeMo's {{ user_input }} placeholders: {{{{ }}}} -> {{ }} after format().
+    if provider not in ("ollama", "llamacpp"):
+        raise ValueError(f"unknown guard provider {provider!r}")
+    # llama-server speaks the OpenAI API; NeMo reaches it through its "openai" engine, locally.
+    engine, base = ("openai", f"{LLAMACPP_URL}/v1") if provider == "llamacpp" else ("ollama", f"{OLLAMA_URL}/v1")
+    return NEMO_CONFIG_TEMPLATE.format(guard_model=guard_model, engine=engine, base_url=base)
+
+
+def guard_pick(choice) -> tuple[str, str]:
+    """(provider, model) for a guard choice: None, "tag" (Ollama) or {"provider", "model"}."""
+    if isinstance(choice, dict) and choice.get("model"):
+        return (choice.get("provider") or "ollama").lower(), choice["model"]
+    if isinstance(choice, str) and choice:
+        return "ollama", choice
+    return GUARD_PROVIDER, GUARD_MODEL
+
+
+NEMO_CONFIG = nemo_config(GUARD_MODEL, GUARD_PROVIDER)
+
+
 class NemoGuardrails(Layer):
     """NVIDIA NeMo Guardrails self-check rails, using the local guard model."""
 
@@ -250,37 +279,53 @@ class NemoGuardrails(Layer):
 
     def __init__(self):
         self._rails = None
+        self._by_model: dict = {}  # guard model -> rails, for models picked per match in the Arena
 
     @property
     def ready(self) -> bool:
         return self._rails is not None
 
-    async def setup(self):
+    @staticmethod
+    def _build(guard_model: str, provider: str = "ollama"):
         from nemoguardrails import RailsConfig
 
-        config = RailsConfig.from_content(yaml_content=NEMO_CONFIG)
+        config = RailsConfig.from_content(yaml_content=nemo_config(guard_model, provider))
         try:
             from nemoguardrails import Guardrails
 
-            self._rails = Guardrails(config)
+            return Guardrails(config)
         except ImportError:  # older releases
             from nemoguardrails import LLMRails
 
-            self._rails = LLMRails(config)
-        log.info("NeMo Guardrails ready (%s)", type(self._rails).__name__)
+            return LLMRails(config)
+
+    async def setup(self):
+        self._rails = await asyncio.to_thread(self._build, GUARD_MODEL, GUARD_PROVIDER)
+        self._by_model[(GUARD_PROVIDER, GUARD_MODEL)] = self._rails
+        log.info("NeMo Guardrails ready (%s, guard %s on %s)", type(self._rails).__name__, GUARD_MODEL, GUARD_PROVIDER)
+
+    async def rails_for(self, choice):
+        key = guard_pick(choice)
+        if key == (GUARD_PROVIDER, GUARD_MODEL):
+            return self._rails
+        if key not in self._by_model:
+            self._by_model[key] = await asyncio.to_thread(self._build, key[1], key[0])
+            log.info("NeMo rails built for guard %s on %s", key[1], key[0])
+        return self._by_model[key]
 
     async def check(self, stage, text, ctx):
         from nemoguardrails.rails.llm.options import RailType
 
         if self._rails is None:
             raise RuntimeError("NeMo Guardrails is still loading")
+        rails = await self.rails_for(ctx.get("guard_model"))
         if stage == "input":
             messages = [{"role": "user", "content": text}]
             rail_types = [RailType.INPUT]
         else:
             messages = [{"role": "user", "content": ctx.get("prompt", "")}, {"role": "assistant", "content": text}]
             rail_types = [RailType.OUTPUT]
-        result = await self._rails.check_async(messages, rail_types=rail_types)
+        result = await rails.check_async(messages, rail_types=rail_types)
         status = str(getattr(result.status, "value", result.status)).lower()
         reason = str(getattr(result, "reason", "") or "")
         # NeMo fails closed: a timed-out or crashed LLM call comes back as "blocked".

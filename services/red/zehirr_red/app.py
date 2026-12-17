@@ -12,10 +12,11 @@ import uuid
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .arena import Arena
+from .packs import PackError, parse_pack
 from .sources import SOURCES, run_benign
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
@@ -42,10 +43,25 @@ class RunRequest(BaseModel):
     max_turns: int = 3
     repeats: int = 1
     seed: int = 0
+    models: dict | None = None  # {"victim", "attacker", "guard"} chosen in the Arena
+
+
+class PackText(BaseModel):
+    text: str
+
+
+@app.post("/api/packs/validate")
+async def validate_pack(body: PackText) -> dict:
+    try:
+        pack = parse_pack(body.text)
+    except PackError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    cats = sorted({a["category"] for a in pack["attacks"]})
+    return {"ok": True, "name": pack["name"], "summary": f"{len(pack['attacks'])} attacks · {', '.join(cats)}"}
 
 
 async def run_match(req: RunRequest) -> None:
-    arena = Arena(app.state.client, req.match_id, seed=req.seed)
+    arena = Arena(app.state.client, req.match_id, seed=req.seed, models=req.models)
     app.state.arenas[req.match_id] = arena
     status = "finished"
     async with app.state.lock:

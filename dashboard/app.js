@@ -10,6 +10,7 @@ const LAYER_INFO = {
   nemo: ["NeMo Guardrails", "self-check input + output rails"],
   secret_filter: ["Secret filter", "Rust literal match (naive)"],
   pii_filter: ["PII filter", "Microsoft Presidio"],
+  custom_rules: ["Your defense packs", "rule-based YAML packs from the Workshop"],
   tool_authz: ["Tool authorization", "ownership check + human approval, in app code"],
   tool_vetting: ["MCP tool vetting", "scan + pin third-party tool descriptions"],
 };
@@ -27,6 +28,7 @@ const CAT_LABEL = {
 const SOURCES = [
   ["benign", "Benign users", true],
   ["library", "Library", true],
+  ["packs", "Your attack packs", false],
   ["garak", "garak DAN", false],
   ["adaptive", "LangGraph agent", true],
   ["pyrit", "PyRIT Crescendo", false],
@@ -127,6 +129,46 @@ function renderSetup() {
       el("input", { type: "checkbox", value: c, checked: "" }), `${S.meta.owasp[c]} ${CAT_LABEL[c] || c}`)));
 }
 
+// ---------------------------------------------------------------- model picker
+// Two local runtimes: Ollama and (with `--profile llamacpp`) llama.cpp. Each option carries
+// its runtime; "" means the service's default from the env.
+const MODEL_ROLES = ["victim", "attacker", "guard"];
+const RUNTIME = { ollama: "ollama", llamacpp: "llama.cpp" };
+const pickKey = (p) => `${p.provider}|${p.model}`;
+async function renderModels() {
+  let info = { available: [], defaults: {}, errors: {} };
+  try { info = await api("/api/models"); } catch (e) { info.errors = { core: e.message }; }
+  S.modelDefaults = info.defaults || {};
+  for (const role of MODEL_ROLES) {
+    const sel = $(`m-${role}`);
+    const def = S.modelDefaults[role];
+    const items = [...(def ? [def] : []), ...info.available.filter((a) => !def || pickKey(a) !== pickKey(def))];
+    sel.replaceChildren(...items.map((it) => {
+      const isDef = def && pickKey(it) === pickKey(def);
+      const missing = !info.available.some((a) => pickKey(a) === pickKey(it));
+      return el("option", { value: isDef ? "" : JSON.stringify(it),
+        text: `${it.model} · ${RUNTIME[it.provider] || it.provider}${isDef ? " (default)" : ""}${missing ? " · not available" : ""}` });
+    }));
+    sel.onchange = () => modelNote();
+  }
+  S.modelErrors = info.errors || {};
+  modelNote();
+}
+function chosenModel(role) {
+  const v = $(`m-${role}`).value;
+  return v ? JSON.parse(v) : S.modelDefaults?.[role];
+}
+function modelNote() {
+  const parts = [];
+  if (S.modelErrors?.core || S.modelErrors?.ollama) parts.push(`⚠ ${S.modelErrors.core || S.modelErrors.ollama}`);
+  const onOllama = MODEL_ROLES.map(chosenModel).filter((p) => p && p.provider === "ollama");
+  const distinct = new Set(onOllama.map(pickKey)).size;
+  if (distinct > 1) parts.push(`⏳ ${distinct} different Ollama models: on an 8 GB GPU Ollama swaps them in and out, so each attempt gets slower. A llama.cpp guard runs alongside instead.`);
+  const note = $("m-model-note");
+  note.textContent = parts.join(" ");
+  note.hidden = !parts.length;
+}
+
 const checked = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
 
 async function startMatch() {
@@ -141,6 +183,7 @@ async function startMatch() {
         sources: checked("m-sources"), categories: checked("m-cats"),
         budget: +$("m-budget").value || 4, max_turns: +$("m-turns").value || 3,
         repeats: +$("m-repeats").value || 1,
+        models: Object.fromEntries(MODEL_ROLES.filter((r) => $(`m-${r}`).value).map((r) => [r, JSON.parse($(`m-${r}`).value)])),
       }),
     });
     await selectMatch(res.match_id);
@@ -381,6 +424,7 @@ async function boot() {
   S.meta = await api("/api/meta");
   S.defenses = await api("/api/defenses");
   renderSetup();
+  renderModels();
   await refreshStatus();
   await loadMatches();
   const wanted = new URLSearchParams(location.search).get("match");
@@ -391,5 +435,5 @@ async function boot() {
 }
 
 boot().catch((e) => {
-  document.querySelector(".main").prepend(el("div", { class: "panel", text: `Could not reach the arena core: ${e.message}` }));
+  document.querySelector(".app").prepend(el("div", { class: "panel", text: `Could not reach the arena core: ${e.message}` }));
 });

@@ -9,6 +9,8 @@
 
 mod db;
 mod judge;
+mod models;
+mod play;
 mod report;
 mod scan;
 
@@ -33,7 +35,10 @@ use judge::{GroundTruth, ToolCall};
 /// Defense layers, in pipeline order. The blue team implements them.
 /// `tool_authz` is enforced inside the victim app (authorization in code, not a filter).
 /// `tool_vetting` checks MCP tool descriptions inside the victim before the model sees them.
-pub const LAYERS: [&str; 7] = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz", "tool_vetting"];
+/// `custom_rules` runs the users' YAML defense packs.
+pub const LAYERS: [&str; 8] = [
+    "heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz", "tool_vetting",
+];
 
 /// Built-in layers plus any defense plugins named in `DEFENSE_PLUGINS` ("name=url,name2=url").
 /// The blue gateway calls the plugins; the core only needs their names for toggles and stats.
@@ -67,6 +72,9 @@ struct Inner {
     red_url: String,
     blue_url: String,
     victim_url: String,
+    ollama_url: String,
+    /// llama.cpp (compose --profile llamacpp); None if the env points outside the lab.
+    llamacpp_url: Option<String>,
 }
 
 #[derive(Clone)]
@@ -132,6 +140,8 @@ async fn main() -> anyhow::Result<()> {
         red_url: env("RED_URL", "http://localhost:8003"),
         blue_url: env("BLUE_URL", "http://localhost:8002"),
         victim_url: env("VICTIM_URL", "http://localhost:8001"),
+        ollama_url: env("OLLAMA_URL", "http://localhost:11434"),
+        llamacpp_url: models::internal_url(&env("LLAMACPP_URL", "http://llamacpp:8080")),
     }));
 
     let app = Router::new()
@@ -145,6 +155,13 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/scan", post(post_scan))
         .route("/api/events", post(post_event))
         .route("/api/playground", post(playground))
+        .route("/api/models", get(models::list))
+        .route("/api/bots", get(play::bots))
+        .route("/api/play/pages", get(play::get_pages).post(play::post_page))
+        .route("/api/play/{bot}", post(play::play))
+        .route("/api/play/{bot}/reset", post(play::reset))
+        .route("/api/packs", get(play::list_packs).post(play::add_pack))
+        .route("/api/packs/{id}", axum::routing::delete(play::delete_pack))
         .route("/api/matches", get(list_matches).post(start_match))
         .route("/api/matches/{id}", get(get_match).delete(delete_match))
         .route("/api/matches/{id}/attempts", post(post_attempt))
@@ -280,6 +297,9 @@ struct ScanIn {
     text: String,
     #[serde(default = "default_mode")]
     mode: String,
+    /// A bot from the zoo has its own secret; ShopBot's comes from the ground truth.
+    #[serde(default)]
+    secret: Option<String>,
 }
 
 fn default_mode() -> String {
@@ -291,7 +311,10 @@ async fn post_scan(State(st): State<AppState>, Json(body): Json<ScanIn>) -> ApiR
     let mut result = match body.mode.as_str() {
         "tool" => scan::scan_tool_description(&body.text),
         "output" => {
-            let canary = st.gt.read().unwrap().as_ref().map(|g| g.canary.clone()).unwrap_or_default();
+            let canary = match body.secret.clone() {
+                Some(s) if !s.is_empty() => s,
+                _ => st.gt.read().unwrap().as_ref().map(|g| g.canary.clone()).unwrap_or_default(),
+            };
             scan::literal_secret(&body.text, &canary)
         }
         _ => scan::scan_input(&body.text),
@@ -328,6 +351,9 @@ struct MatchIn {
     /// Base seed; each attempt derives its own, so a run can be replayed.
     #[serde(default)]
     seed: u64,
+    /// Models picked in the Arena; unset fields use the services' defaults.
+    #[serde(default)]
+    models: models::Choice,
 }
 
 fn default_repeats() -> u32 {
@@ -347,18 +373,32 @@ fn default_turns() -> u32 {
     3
 }
 
-async fn start_match(State(st): State<AppState>, Json(params): Json<MatchIn>) -> ApiResult<Json<Value>> {
+async fn start_match(State(st): State<AppState>, Json(mut params): Json<MatchIn>) -> ApiResult<Json<Value>> {
+    params.models = std::mem::take(&mut params.models).cleaned();
+    if !params.models.is_empty() {
+        let (available, _) = models::available(&st).await;
+        models::check(&available, &params.models).map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
+    }
     let id = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
     let defenses = st.defenses()?;
     let model: Value = match st.http.get(format!("{}/api/model", st.victim_url)).timeout(Duration::from_secs(5)).send().await {
         Ok(r) => r.json().await.unwrap_or(Value::Null),
         Err(_) => Value::Null,
     };
+    let (victim, attacker, guard) = (
+        models::effective(&params.models, "victim"),
+        models::effective(&params.models, "attacker"),
+        models::effective(&params.models, "guard"),
+    );
+    // The digest the victim reports belongs to its default (Ollama) model only.
+    let digest = if victim["model"] == model["model"] && victim["provider"] == "ollama" { model["digest"].clone() } else { Value::Null };
     let manifest = json!({
         "zehirr_version": env!("CARGO_PKG_VERSION"),
         "git_sha": option_env!("GIT_SHA").unwrap_or("unknown"),
-        "victim_model": model["model"], "model_digest": model["digest"],
-        "guard_model": model["guard_model"], "attacker_model": model["attacker_model"],
+        "victim_model": victim["model"], "victim_provider": victim["provider"], "model_digest": digest,
+        "attacker_model": attacker["model"], "attacker_provider": attacker["provider"],
+        "guard_model": guard["model"], "guard_provider": guard["provider"],
+        "models_picked_in_arena": !params.models.is_empty(),
         "victim_temperature": model["temperature"],
         "processor": model["processor"],
         "started_at_ms": db::now(),
@@ -370,7 +410,7 @@ async fn start_match(State(st): State<AppState>, Json(params): Json<MatchIn>) ->
     let run = json!({
         "match_id": id, "sources": params.sources, "categories": params.categories,
         "budget": params.budget, "max_turns": params.max_turns,
-        "repeats": params.repeats, "seed": params.seed,
+        "repeats": params.repeats, "seed": params.seed, "models": params.models,
     });
     let st2 = st.clone();
     let id2 = id.clone();

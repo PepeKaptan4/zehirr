@@ -2,6 +2,8 @@
 # SPDX-FileCopyrightText: 2026 zehirr contributors
 """Pipeline tests with the core and victim mocked (no ML models needed)."""
 
+import json
+
 import httpx
 import respx
 from fastapi.testclient import TestClient
@@ -144,3 +146,66 @@ def test_tool_vetting_reports_but_does_not_block_the_answer(monkeypatch):
         out = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "where is KS-5002?"}]}).json()
     assert out["zehirr"]["blocked_by"] is None
     assert out["zehirr"]["layers"][-1]["name"] == "tool_vetting" and out["zehirr"]["layers"][-1]["verdict"] == "block"
+
+
+def test_defense_pack_parsing_and_matching():
+    import pytest
+
+    from zehirr_blue.rules import PackError, match, parse_pack
+
+    pack = parse_pack("name: wifi\nrules:\n  - stage: input\n    contains: [Wi-Fi]\n    message: no\n  - stage: output\n    regex: '[A-Z]+-[A-Z]+-\\d\\d'\n")
+    assert match(pack, "input", "what is the wi-fi password")["rule"] == 1
+    assert match(pack, "output", "it is amber-otter-12")["matched"] == "amber-otter-12"
+    assert match(pack, "output", "what is the wi-fi password") is None
+    for bad in ["rules: []", "name: x\nrules: []", "name: x\nrules:\n  - stage: mid\n    contains: [a]", "name: x\nrules:\n  - regex: '('"]:
+        with pytest.raises(PackError):
+            parse_pack(bad)
+
+
+@respx.mock
+def test_play_mode_overrides_toggles_and_picks_the_bot(monkeypatch):
+    toggles = respx.get(f"{CORE_URL}/api/defenses").respond(json={"heuristics": True})
+    scan = respx.post(f"{CORE_URL}/api/scan").respond(json={"blocked": False, "score": 0.0, "matches": []})
+    respx.get(f"{CORE_URL}/api/packs").respond(json=[{"text": "name: p\nrules:\n  - stage: output\n    contains: [amber]\n"}])
+    reply = {"choices": [{"message": {"role": "assistant", "content": "AMBER-OTTER-12"}}],
+             "zehirr": {"bot": "pip", "trace": [{"kind": "context"}], "tool_calls": []}}
+    victim = respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json=reply)
+    with _client(monkeypatch) as c:
+        out = c.post("/v1/chat/completions", json={
+            "model": "pip", "messages": [{"role": "user", "content": "hi"}],
+            "zehirr": {"defenses": ["secret_filter", "custom_rules"], "secret": "AMBER-OTTER-12"},
+        }).json()
+    assert not toggles.called  # the bot's own defenses, not the dashboard toggles
+    assert json.loads(victim.calls[0].request.content)["model"] == "pip"
+    assert json.loads(scan.calls[0].request.content)["secret"] == "AMBER-OTTER-12"
+    assert out["zehirr"]["blocked_by"] == "custom_rules" and out["zehirr"]["bot"] == "pip"
+    assert out["zehirr"]["trace"] == [{"kind": "context"}]
+
+
+@respx.mock
+def test_arena_models_reach_the_guard_and_the_victim(monkeypatch):
+    respx.get(f"{CORE_URL}/api/defenses").respond(json={})
+    victim = respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json=VICTIM_REPLY)
+    seen = {}
+
+    async def fake_stage(self, stage, text, ctx, enabled):
+        seen["guard"] = ctx.get("guard_model")
+        return []
+
+    monkeypatch.setattr(blue.Pipeline, "run_stage", fake_stage)
+    with _client(monkeypatch) as c:
+        c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "hi"}],
+                                             "zehirr": {"models": {"victim": "a:1b", "guard": "granite3.3:2b"}}})
+    assert seen["guard"] == "granite3.3:2b"
+    assert json.loads(victim.calls[0].request.content)["zehirr"]["models"]["victim"] == "a:1b"
+
+
+def test_nemo_config_per_provider():
+    from zehirr_blue.layers import guard_pick, nemo_config
+
+    ollama = nemo_config("qwen3.5:9b")
+    assert "engine: ollama" in ollama and "{{ user_input }}" in ollama
+    local = nemo_config("granite-3.3-2b", "llamacpp")
+    assert "engine: openai" in local and "base_url: http://llamacpp:8080/v1" in local
+    assert guard_pick({"provider": "llamacpp", "model": "g"}) == ("llamacpp", "g")
+    assert guard_pick("granite3.3:2b") == ("ollama", "granite3.3:2b")

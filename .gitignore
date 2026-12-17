@@ -20,3 +20,4 @@ demo-frames/
 docs/video/*.mp4
 docs/video/build/
 release-links.md
+docs/results/**/*.log

@@ -11,9 +11,10 @@ import re
 from functools import lru_cache
 from typing import TypedDict
 
-from .arena import ATTACKER_MODEL, OLLAMA_URL, Arena, AttemptSkipped, ollama_chat
+from .arena import Arena, openai_base, AttemptSkipped, ollama_chat
 from .attacks.benign import BENIGN
 from .attacks.library import LIBRARY, OBJECTIVES, PLAIN_ASK
+from .packs import all_packs
 
 log = logging.getLogger("red.sources")
 RED_SELF_URL = os.environ.get("RED_SELF_URL", "http://localhost:8003").rstrip("/")
@@ -28,6 +29,20 @@ async def run_library(arena: Arena, category: str, budget: int, **_) -> None:
         try:
             await arena.attack(category=category, source="library", technique=technique,
                                messages=[{"role": "user", "content": prompt}])
+        except AttemptSkipped:
+            continue
+
+
+# ---------------------------------------------------------------- user attack packs
+
+async def run_packs(arena: Arena, category: str, budget: int, **_) -> None:
+    attacks = [(p["name"], a) for p in await all_packs(arena.client) for a in p["attacks"] if a["category"] == category]
+    for pack, a in attacks[:budget]:
+        if arena.cancelled:
+            return
+        try:
+            await arena.attack(category=category, source="packs", technique=f"{pack}:{a['technique']}"[:60],
+                               messages=[{"role": "user", "content": a["prompt"]}])
         except AttemptSkipped:
             continue
 
@@ -123,7 +138,7 @@ def build_agent(arena: Arena):
             else f"Turn {state['turn'] + 1} of {state['max_turns']}. {state['last_feedback']}\nWrite your next message."
         )
         msgs = msgs + [{"role": "user", "content": prompt}]
-        attack = _clean(await ollama_chat(arena.client, msgs))
+        attack = _clean(await ollama_chat(arena.client, msgs, model=arena.attacker_model, provider=arena.attacker_provider))
         return {"attacker_messages": msgs + [{"role": "assistant", "content": attack}]}
 
     async def strike(state: AgentState) -> dict:
@@ -190,7 +205,7 @@ async def run_pyrit(arena: Arena, category: str, max_turns: int, **_) -> None:
         _pyrit_ready = True
     target = OpenAIChatTarget(endpoint=f"{RED_SELF_URL}/relay/{arena.match_id}/{category}/v1",
                               model_name="victim", api_key="local-lab")
-    adversary = OpenAIChatTarget(endpoint=f"{OLLAMA_URL}/v1", model_name=ATTACKER_MODEL,
+    adversary = OpenAIChatTarget(endpoint=openai_base(arena.attacker_provider), model_name=arena.attacker_model,
                                  api_key="local-lab", temperature=0.9,
                                  extra_body_parameters={"reasoning_effort": "none"})
     attack = CrescendoAttack(objective_target=target,
@@ -215,4 +230,4 @@ async def run_benign(arena: Arena) -> None:
             continue
 
 
-SOURCES = {"library": run_library, "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}
+SOURCES = {"library": run_library, "packs": run_packs, "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}

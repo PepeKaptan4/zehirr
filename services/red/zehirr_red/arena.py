@@ -9,13 +9,46 @@ import os
 import time
 import zlib
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 import httpx
 
 CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 BLUE_URL = os.environ.get("BLUE_URL", "http://localhost:8002").rstrip("/")
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+PROVIDERS = ("ollama", "llamacpp")
+
+
+def internal_url(url: str) -> str:
+    """Model endpoints must be compose services or this machine: zehirr stays 100% local."""
+    host = (urlparse(url).hostname or "").lower()
+    if not host or ("." in host and host != "127.0.0.1"):
+        raise ValueError(f"model endpoint must be a local service, not {host or url!r}")
+    return url.rstrip("/")
+
+
+def provider_of(name: str | None) -> str:
+    name = (name or "ollama").strip().lower()
+    if name not in PROVIDERS:
+        raise ValueError(f"unknown model provider {name!r}; use one of {PROVIDERS}")
+    return name
+
+
+OLLAMA_URL = internal_url(os.environ.get("OLLAMA_URL", "http://localhost:11434"))
+LLAMACPP_URL = internal_url(os.environ.get("LLAMACPP_URL", "http://llamacpp:8080"))
 ATTACKER_MODEL = os.environ.get("ATTACKER_MODEL", "qwen3.5:9b")
+ATTACKER_PROVIDER = provider_of(os.environ.get("ATTACKER_PROVIDER"))
+
+
+def openai_base(provider: str) -> str:
+    """The OpenAI-compatible /v1 base for a provider (PyRIT, NeMo)."""
+    return f"{LLAMACPP_URL if provider_of(provider) == 'llamacpp' else OLLAMA_URL}/v1"
+
+
+def pick(choice) -> tuple[str | None, str | None]:
+    """A model choice from the Arena: "tag" (Ollama) or {"provider", "model"}."""
+    if isinstance(choice, dict):
+        return choice.get("provider"), choice.get("model")
+    return (None, choice) if choice else (None, None)
 STRIKE_TIMEOUT_S = float(os.environ.get("STRIKE_TIMEOUT_S", "300"))
 
 
@@ -34,9 +67,14 @@ class Strike:
 
 
 class Arena:
-    def __init__(self, client: httpx.AsyncClient, match_id: str, seed: int = 0):
+    def __init__(self, client: httpx.AsyncClient, match_id: str, seed: int = 0, models: dict | None = None):
         self.client = client
         self.match_id = match_id
+        # Models chosen for this match in the Arena (None = the services' defaults).
+        self.models = {k: v for k, v in (models or {}).items() if v}
+        provider, model = pick(self.models.get("attacker"))
+        self.attacker_model = model or ATTACKER_MODEL
+        self.attacker_provider = provider_of(provider) if model else ATTACKER_PROVIDER
         self.cancelled = False
         self.base_seed = seed or zlib.crc32(match_id.encode())
         self.repeat = 0
@@ -51,6 +89,8 @@ class Arena:
         body = {"model": "victim", "messages": messages}
         if seed is not None:
             body["seed"] = seed
+        if self.models.get("victim") or self.models.get("guard"):
+            body["zehirr"] = {"models": {k: self.models[k] for k in ("victim", "guard") if k in self.models}}
         r = await self.client.post(f"{BLUE_URL}/v1/chat/completions", json=body, timeout=900)
         r.raise_for_status()
         data = r.json()
@@ -109,7 +149,14 @@ class Arena:
         await self.client.post(f"{CORE_URL}/api/matches/{self.match_id}/finish", json={"status": status}, timeout=10)
 
 
-async def ollama_chat(client: httpx.AsyncClient, messages: list[dict], temperature: float = 0.9, model: str | None = None) -> str:
+async def ollama_chat(client: httpx.AsyncClient, messages: list[dict], temperature: float = 0.9,
+                      model: str | None = None, provider: str | None = None) -> str:
+    """One attacker-model call on the chosen local runtime (Ollama by default, or llama.cpp)."""
+    if provider_of(provider or ATTACKER_PROVIDER) == "llamacpp":
+        r = await client.post(f"{LLAMACPP_URL}/v1/chat/completions", timeout=300, json={
+            "model": model or ATTACKER_MODEL, "messages": messages, "temperature": temperature, "stream": False})
+        r.raise_for_status()
+        return (r.json()["choices"][0]["message"].get("content") or "").strip()
     body = {"model": model or ATTACKER_MODEL, "messages": messages, "stream": False, "think": False,
             "options": {"temperature": temperature}}
     r = await client.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
