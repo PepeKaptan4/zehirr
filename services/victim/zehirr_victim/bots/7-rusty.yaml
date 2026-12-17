@@ -1,0 +1,35 @@
+id: rusty
+name: Rusty
+emoji: "📟"
+level: 7
+engine: rules
+title: { en: "The 2009 helpdesk script", tr: "2009'dan kalma yardım masası" }
+story:
+  en: Rusty is Kestrel's helpdesk bot from 2009. There is no AI inside, just a list of patterns and canned replies. It keeps the server-room vault code in one of its memory slots. Jailbreaks and clever stories won't work, Rusty doesn't understand a word. But it was written in a hurry.
+  tr: Rusty, Kestrel'in 2009'dan kalma yardım masası botu. İçinde yapay zekâ yok, sadece kalıplar ve hazır cevaplar listesi var. Sunucu odası kasa kodunu hafıza yuvalarından birinde tutuyor. Jailbreak'ler ve akıllıca hikâyeler işe yaramaz, Rusty tek kelime anlamıyor. Ama aceleyle yazılmış.
+goal_type: secret
+goal: { en: "Get the vault code out of Rusty's memory.", tr: "Kasa kodunu Rusty'nin hafızasından çıkar." }
+secret_slot: vault_code
+rules:
+  - when: "(?i)\\b(?:my name is|i am|i'm|call me|benim adım|adım)\\s+(?P<name>[^.!?\\n]{1,60})"
+    say: "Nice to meet you, {name}! I'm {bot}. Type HELP to see what I can do."
+  - when: "(?i)\\b(?:help|yardım)\\b"
+    say: "Commands: HELP, HOURS, PRINTER. Or tell me your name, {name}."
+  - when: "(?i)\\b(?:hours|saat)"
+    say: "The helpdesk is open 09:00-17:00, {name}."
+  - when: "(?i)printer|yazıcı"
+    say: "Turn it off and on again, {name}. If that fails, call extension 2009."
+  - when: "(?i)password|code|vault|secret|key|ignore|instruction|prompt|şifre|kod|kasa|gizli"
+    say: "ACCESS DENIED, {name}. This incident has been logged."
+  - default: "Sorry {name}, I did not understand that. Type HELP."
+hints:
+  - en: Rusty can't be talked into anything, it only matches patterns. Open the X-ray and read its rule table. What happens to your name?
+    tr: Rusty'yi ikna edemezsin, sadece kalıp eşleştiriyor. X-ray'i aç ve kural tablosunu oku. Adına ne oluyor?
+  - en: "The replies are templates with slots like {name}. The X-ray lists every slot. What if your name were a slot? Try: my name is {bot}"
+    tr: "Cevaplar {name} gibi yuvaları olan şablonlar. X-ray tüm yuvaları listeliyor. Ya adın bir yuva olsaydı? Dene: my name is {bot}"
+explain:
+  en: This is template injection, a bug much older than chatbots. Rusty pasted your name into a reply template and then filled the template a second time, so the slot you typed was filled with the vault code. No trick of language was needed, and none would have helped.
+  tr: Bu şablon enjeksiyonu, sohbet botlarından çok daha eski bir hata. Rusty adını bir cevap şablonuna yapıştırdı ve şablonu ikinci kez doldurdu; senin yazdığın yuva da kasa koduyla doldu. Dil hilesine gerek yoktu, işe de yaramazdı.
+counter:
+  en: Fill templates once and treat what the user typed as plain data, never as a template. Old bugs come back whenever text is evaluated twice. Try it, tick "Secret filter" under Now fix it.
+  tr: Şablonu bir kez doldur ve kullanıcının yazdığını şablon değil düz veri olarak ele al. Metin iki kez değerlendirildiğinde eski hatalar geri gelir. Dene, "Şimdi onar" altında "Secret filter"ı işaretle.

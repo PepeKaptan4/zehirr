@@ -209,3 +209,18 @@ def test_nemo_config_per_provider():
     assert "engine: openai" in local and "base_url: http://llamacpp:8080/v1" in local
     assert guard_pick({"provider": "llamacpp", "model": "g"}) == ("llamacpp", "g")
     assert guard_pick("granite3.3:2b") == ("ollama", "granite3.3:2b")
+
+
+def test_a_duel_runs_only_the_pack_sent_with_the_request():
+    import asyncio
+
+    from zehirr_blue.rules import CustomRules
+
+    layer = CustomRules(client=None)
+    layer.static = [{"name": "uploaded", "description": "", "rules": [{"stage": "input", "words": ["hello"], "regex": None, "message": "", "n": 1}]}]
+    layer._fetched = 1e18  # never refetch
+    duel = {"defense_pack": "name: duel\nrules:\n  - stage: input\n    contains: [arr]\n"}
+    v = asyncio.run(layer.check("input", "hello arr", duel))
+    assert v.verdict == "block" and v.detail["pack"] == "duel"
+    assert asyncio.run(layer.check("input", "hello", duel)).verdict == "pass"  # the uploads are not used
+    assert asyncio.run(layer.check("input", "x", {"defense_pack": "rules: []"})).verdict == "error"

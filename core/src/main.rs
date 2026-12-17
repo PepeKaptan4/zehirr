@@ -162,6 +162,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/play/{bot}/reset", post(play::reset))
         .route("/api/packs", get(play::list_packs).post(play::add_pack))
         .route("/api/packs/{id}", axum::routing::delete(play::delete_pack))
+        .route("/api/duel", post(play::duel))
         .route("/api/matches", get(list_matches).post(start_match))
         .route("/api/matches/{id}", get(get_match).delete(delete_match))
         .route("/api/matches/{id}/attempts", post(post_attempt))

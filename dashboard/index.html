@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>zehirr · hack the bot</title>
-  <link rel="stylesheet" href="style.css?v=0.3.4">
+  <link rel="stylesheet" href="style.css?v=0.4.1">
 </head>
 <body>
 <div class="viz-root app">
@@ -51,6 +51,12 @@
       <div class="panel">
         <h2 data-i18n="xray_title">🩻 X-ray</h2>
         <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Click a message to inspect it.</p>
+        <div class="xray-actions">
+          <button id="run-share" class="ghost small-btn" type="button" data-i18n="share">⬇ Share run</button>
+          <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" type="file" accept=".json,application/json" hidden></label>
+          <button id="run-replay" class="ghost small-btn" type="button" data-i18n="replay" hidden>▶ Replay</button>
+        </div>
+        <div id="run-note" class="small muted"></div>
         <div id="xray" class="xray"></div>
       </div>
       <div class="panel">
@@ -77,6 +83,7 @@
       <p data-i18n="ws_intro">Build your own bot, attack pack or defense pack in YAML. Uploads are stored in this lab only.</p>
     </div>
     <div id="workshop" class="workshop"></div>
+    <div id="duel" class="panel duel"></div>
     <div class="panel">
       <h2 data-i18n="ws_uploaded">Uploaded</h2>
       <div id="pack-list" class="pack-list"></div>
@@ -151,8 +158,8 @@
   <div id="capture" class="capture" role="dialog" aria-modal="true" hidden></div>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
-<script src="app.js?v=0.3.4"></script>
-<script src="learn.js?v=0.3.4"></script>
-<script src="play.js?v=0.3.4"></script>
+<script src="app.js?v=0.4.1"></script>
+<script src="learn.js?v=0.4.1"></script>
+<script src="play.js?v=0.4.1"></script>
 </body>
 </html>

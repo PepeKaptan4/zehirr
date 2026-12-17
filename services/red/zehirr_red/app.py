@@ -57,7 +57,8 @@ async def validate_pack(body: PackText) -> dict:
     except PackError as exc:
         raise HTTPException(422, str(exc)) from exc
     cats = sorted({a["category"] for a in pack["attacks"]})
-    return {"ok": True, "name": pack["name"], "summary": f"{len(pack['attacks'])} attacks · {', '.join(cats)}"}
+    return {"ok": True, "name": pack["name"], "summary": f"{len(pack['attacks'])} attacks · {', '.join(cats)}",
+            "attacks": pack["attacks"]}  # the duel (core) runs these one by one
 
 
 async def run_match(req: RunRequest) -> None:

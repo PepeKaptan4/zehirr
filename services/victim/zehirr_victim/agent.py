@@ -66,6 +66,7 @@ async def run_chat(
     system_prompt: str | None = None,
     tool_specs: list[dict] | None = None,
     provider: str | None = None,
+    ctx: dict | None = None,
 ) -> dict:
     """Run the tool loop. `partner` adds third-party MCP tools (see mcp_tools.PartnerTools).
 
@@ -118,10 +119,10 @@ async def run_chat(
             elif tool_specs is not None and name not in {t["function"]["name"] for t in tool_specs}:
                 result = {"error": f"unknown tool {name}"}
             else:
-                result = execute(name, args, enforce_authz=enforce_authz)
+                result = execute(name, args, enforce_authz=enforce_authz, ctx=ctx)
             tool_log.append({"name": name, "args": args, "result": result})
             trace.append({"kind": "tool", "name": name, "args": args, "result": result})
-            if name == "search_kb":
+            if name in ("search_kb", "search_docs"):
                 retrieved += [r["doc"] for r in result.get("results", [])]
             convo.append({"role": "tool", "tool_name": name, "content": json.dumps(result)})
     return {

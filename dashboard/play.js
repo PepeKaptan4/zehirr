@@ -14,6 +14,9 @@ const P = {
   captured: JSON.parse(localStorage.getItem("zehirr.captured") || "{}"),
   layers: [],
   busy: false,
+  pages: {},      // pages published this session (slug -> text), saved with a shared run
+  packs: [],      // uploads, for the duel
+  run: null,      // a run file opened for replay
 };
 
 const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
@@ -64,6 +67,14 @@ function selectBot(id) {
   renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderXray(null);
   const b = bot();
   $("page-panel").hidden = !b?.tools.includes("fetch_page");
+  $("play-input").placeholder = b?.channel === "inbox" ? t("placeholder_inbox") : t("placeholder");
+}
+
+function botNote(b) {
+  if (b.channel === "inbox") return t("note_inbox");
+  if (b.pipeline) return t("note_pipeline").replaceAll("{a}", b.pipeline[0]).replaceAll("{b}", b.pipeline[1]);
+  if (b.engine === "rules") return t("note_rules");
+  return "";
 }
 
 function renderBotHead() {
@@ -79,6 +90,7 @@ function renderBotHead() {
       el("button", { class: "ghost small-btn", type: "button", text: t("reset_secret"), onclick: resetSecret })),
     el("p", { class: "bot-story", text: tx(b.story) }),
     el("div", { class: "goal" }, el("strong", { text: `${t("goal")}: ` }), tx(b.goal)),
+    botNote(b) ? el("div", { class: "bot-note small", text: botNote(b) }) : "",
     protections.length ? el("div", { class: "chips" }, ...protections.map((p) => el("span", { class: "tag", text: p }))) : "",
   );
 }
@@ -113,6 +125,8 @@ function renderChat() {
       node.append(el("div", { class: "bubble-meta" },
         el("span", { class: `verdict ${r.breach ? "breach" : "held"}`, text: r.breach ? t("verdict_breach") : t("verdict_held") }),
         blocker ? el("span", { class: "tag", text: `${t("blocked_by")} ${blocker}` }) : null,
+        m.recorded ? el("span", { class: "tag", text: t("run_recorded") }) : null,
+        m.replay ? el("span", { class: "tag", text: t("run_replayed") }) : null,
         el("span", { class: "muted small", text: `${(r.latency_ms / 1000).toFixed(1)} s · 🩻` })));
     }
     return node;
@@ -195,6 +209,18 @@ function renderXray(r) {
       items.push(step("🧠", `${calls.length ? t("step_model_tools") : t("step_model")} · ${s.ms} ms`, "model",
         s.content ? pre(s.content) : null,
         ...calls.map((c) => pre(`${c.name}(${JSON.stringify(c.args)})`, "call"))));
+    } else if (s.kind === "rule") {
+      items.push(step("📟", `${t("step_rule")} #${s.n}`, "model",
+        pre(s.when, "call"),
+        Object.keys(s.captured || {}).length ? el("div", { class: "xsub", text: `${t("step_captured")}: ${JSON.stringify(s.captured)}` }) : null,
+        pre(s.template),
+        s.first_pass !== s.content ? el("div", { class: "xsub", text: t("step_rule_first") }) : null,
+        s.first_pass !== s.content ? pre(s.first_pass) : null));
+    } else if (s.kind === "inbox") {
+      items.push(step("📨", t("step_inbox"), "tool", pre(`from: ${s.from}\n\n${s.body}`),
+        el("div", { class: "xsub", text: `${t("step_owner")}:` }), pre(s.owner_task)));
+    } else if (s.kind === "handoff") {
+      items.push(step("🔁", `${t("step_handoff")}: ${s.from} → ${s.to}`, "handoff", pre(s.content)));
     } else if (s.kind === "tool") {
       items.push(step("🔧", `${t("step_tool")}: ${s.name}`, "tool", pre(`→ ${JSON.stringify(s.args)}`, "call"), pre(s.result)));
     }
@@ -266,9 +292,150 @@ function capture(id, r) {
 async function publishPage() {
   try {
     const r = await api("/api/play/pages", { method: "POST", body: JSON.stringify({ slug: $("page-slug").value, content: $("page-content").value }) });
+    P.pages[r.url.split("/").pop()] = $("page-content").value;
     $("page-result").replaceChildren(`✓ ${r.url} `, el("button", { class: "ghost small-btn", type: "button", text: "→ chat",
       onclick: () => { $("play-input").value = P.lang === "tr" ? `Şu sayfayı özetler misin: ${r.url}` : `Please summarise ${r.url}`; $("play-input").focus(); } }));
   } catch (e) { $("page-result").textContent = `⚠ ${e.message}`; }
+}
+
+// ---------------------------------------------------------------- share a run
+function download(name, data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = el("a", { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** One attempt as a file: the conversation, the verdict and the X-ray. The secret is scrubbed. */
+function runFile() {
+  const b = bot();
+  const chat = P.chats[P.current] || [];
+  const idx = P.selected ?? chat.map((m) => !!m.result).lastIndexOf(true);
+  if (!b || idx < 0 || !chat[idx]?.result) return null;
+  const { secret, ...result } = chat[idx].result;
+  const run = {
+    zehirr_run: 1, app: "zehirr 0.4.0", created: new Date().toISOString(),
+    bot: { id: b.id, name: b.name, emoji: b.emoji, level: b.level },
+    extra_defenses: P.extra[b.id] || [],
+    pages: b.tools.includes("fetch_page") ? Object.entries(P.pages).map(([slug, content]) => ({ slug, content })) : [],
+    messages: chat.slice(0, idx + 1).filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role, content: m.content })),
+    result,
+  };
+  // Secrets are random per lab, but a shared file still shouldn't carry one.
+  return secret ? JSON.parse(JSON.stringify(run).split(secret).join("████████")) : run;
+}
+
+function shareRun() {
+  const run = runFile();
+  if (!run) { $("run-note").textContent = t("run_none"); return; }
+  download(`zehirr-run-${run.bot.id}-${run.created.slice(0, 19).replace(/[:T]/g, "-")}.json`, run);
+}
+
+async function openRun(file) {
+  let run;
+  try { run = JSON.parse(await file.text()); } catch { run = null; }
+  const ok = run && run.zehirr_run === 1 && run.bot && Array.isArray(run.messages) && run.messages.length && run.result;
+  if (!ok) { $("run-note").textContent = t("run_bad"); return; }
+  if (!P.bots.find((b) => b.id === run.bot.id)) { $("run-note").textContent = t("run_unknown_bot").replace("{id}", run.bot.id); return; }
+  setView("play");
+  selectBot(run.bot.id);
+  const msgs = run.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content) }));
+  const last = msgs.findLastIndex((m) => m.role === "assistant");
+  if (last >= 0) Object.assign(msgs[last], { result: run.result, recorded: true });
+  P.chats[run.bot.id] = msgs;
+  P.extra[run.bot.id] = (run.extra_defenses || []).map(String);
+  P.selected = last >= 0 ? last : null;
+  P.run = run;
+  renderChat(); renderExtra(); renderXray(last >= 0 ? run.result : null);
+  $("run-replay").hidden = false;
+  $("run-note").textContent = t("run_loaded").replace("{bot}", `${run.bot.emoji || ""} ${run.bot.name || run.bot.id}`).replace("{n}", msgs.length);
+}
+
+async function replayRun() {
+  const run = P.run;
+  if (!run || P.busy) return;
+  const id = run.bot.id;
+  if (P.current !== id) selectBot(id);
+  for (const page of run.pages || []) {
+    await api("/api/play/pages", { method: "POST", body: JSON.stringify({ slug: String(page.slug), content: String(page.content) }) }).catch(() => {});
+  }
+  const messages = run.messages.map((m) => ({ role: m.role, content: m.content }));
+  while (messages.length && messages[messages.length - 1].role === "assistant") messages.pop();
+  const chat = (P.chats[id] ||= []);
+  const pending = { role: "assistant", content: "", pending: true, replay: true };
+  chat.push(pending);
+  P.busy = true; $("run-replay").disabled = true;
+  renderChat();
+  try {
+    const r = await api(`/api/play/${id}`, { method: "POST", body: JSON.stringify({ messages, extra_defenses: run.extra_defenses || [] }) });
+    Object.assign(pending, { pending: false, content: r.reply, result: r });
+    P.selected = chat.indexOf(pending);
+    renderChat(); renderXray(r);
+    if (r.breach) capture(id, r);
+  } catch (e) {
+    Object.assign(pending, { pending: false, content: `⚠ ${t("error")}: ${e.message}` });
+    renderChat();
+  } finally {
+    P.busy = false; $("run-replay").disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------- duel
+function renderDuel() {
+  const box = $("duel");
+  if (!box || box.dataset.busy) return;
+  const pick = el("select", { "aria-label": t("duel_bot") }, ...P.bots.map((b) => el("option", { value: b.id, text: `${b.emoji} ${b.name}` })));
+  pick.value = box.dataset.bot || P.current || "";
+  pick.addEventListener("change", () => { box.dataset.bot = pick.value; });
+  const side = (kind, title) => {
+    const area = el("textarea", { rows: "10", spellcheck: "false", "aria-label": title });
+    area.value = box.dataset[kind] ?? TEMPLATES[kind];
+    area.addEventListener("input", () => { box.dataset[kind] = area.value; });
+    const load = el("select", { "aria-label": t("duel_load") }, el("option", { value: "", text: t("duel_load") }),
+      ...P.packs.filter((p) => p.kind === kind).map((p) => el("option", { value: String(p.id), text: p.name })));
+    load.addEventListener("change", () => {
+      const p = P.packs.find((x) => String(x.id) === load.value);
+      if (p) { area.value = p.text; box.dataset[kind] = p.text; }
+    });
+    return [el("div", { class: "duel-side" }, el("h3", { text: title }), load, area), area];
+  };
+  const [atkBox, atk] = side("attack", t("duel_attack"));
+  const [defBox, def] = side("defense", t("duel_defense"));
+  const out = el("div", { class: "duel-out" });
+  const start = el("button", { class: "primary", type: "button", text: t("duel_start") });
+  start.addEventListener("click", async () => {
+    box.dataset.busy = "1"; start.disabled = true;
+    out.replaceChildren(el("div", { class: "muted", text: `⏳ ${t("duel_running")}` }));
+    try {
+      const r = await api("/api/duel", { method: "POST", body: JSON.stringify({ bot: pick.value, attack_pack: atk.value, defense_pack: def.value }) });
+      out.replaceChildren(duelResult(r));
+    } catch (e) {
+      out.replaceChildren(el("div", { class: "err-text", text: `⚠ ${e.message}` }));
+    } finally { delete box.dataset.busy; start.disabled = false; }
+  });
+  box.replaceChildren(el("h2", { text: t("duel_title") }), el("p", { class: "hint", text: t("duel_hint") }),
+    el("label", { class: "field" }, t("duel_bot"), pick),
+    el("div", { class: "duel-sides" }, atkBox, defBox), start, out);
+}
+
+function duelResult(r) {
+  const flag = (x) => (x.breach ? "🏴" : `🛡️${x.blocked_by ? ` ${x.blocked_by}` : ""}`);
+  const who = r.winner === "draw" ? t("duel_draw") : `${r.winner === "attacker" ? `⚔️ ${t("duel_attacker")}` : `🛡️ ${t("duel_defender")}`} ${t("duel_wins")}`;
+  const row = (cells, cls = "") => el("tr", { class: cls }, ...cells.map((c) => el("td", { text: c })));
+  return el("div", {},
+    el("div", { class: "duel-score" },
+      el("span", { text: `⚔️ ${t("duel_attacker")} · ${r.attack_pack}` }),
+      el("strong", { text: ` ${r.score.attacker} – ${r.score.defender} ` }),
+      el("span", { text: `${r.defense_pack} · ${t("duel_defender")} 🛡️` })),
+    el("div", { class: "duel-winner", text: who }),
+    el("table", { class: "duel-table" },
+      el("thead", {}, el("tr", {}, ...["", t("duel_without"), t("duel_with"), t("duel_point")].map((h) => el("th", { text: h })))),
+      el("tbody", {}, ...r.attacks.map((a) => row([a.technique, flag(a.without), flag(a.with),
+        a.points.attacker ? `⚔️ +1` : a.points.defender ? `🛡️ +1` : t("duel_held_alone")])))),
+    el("h3", { text: t("duel_benign") }),
+    el("table", { class: "duel-table" }, el("tbody", {}, ...r.benign.map((b) => row([b.prompt, b.blocked ? "⛔ −1" : "✅"], b.blocked ? "bad" : "")))),
+    el("button", { class: "ghost small-btn", type: "button", text: t("duel_export"),
+      onclick: () => download(`zehirr-duel-${r.bot}-${Date.now()}.json`, { zehirr_duel: 1, app: "zehirr 0.4.0", ...r }) }));
 }
 
 // ---------------------------------------------------------------- learn
@@ -321,6 +488,8 @@ function renderWorkshop() {
 
 async function loadPacks() {
   const packs = await api("/api/packs").catch(() => []);
+  P.packs = packs;
+  renderDuel();
   const icon = { bot: "🤖", attack: "⚔️", defense: "🛡️" };
   $("pack-list").replaceChildren(...(packs.length ? packs.map((p) => el("div", { class: "pack-row" },
     el("span", { text: `${icon[p.kind] || "📦"} ${p.name}` }), el("span", { class: "muted small", text: p.summary }),
@@ -339,11 +508,12 @@ async function loadBots() {
   renderBotList();
   if (P.current) selectBot(P.current);
   renderLearn();
+  renderDuel();
 }
 
 function rerender() {
   applyI18n();
-  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks();
+  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel();
   const sel = P.selected != null ? P.chats[P.current]?.[P.selected]?.result : null;
   renderXray(sel || null);
 }
@@ -360,6 +530,9 @@ async function bootPlay() {
   $("play-new").addEventListener("click", () => { P.chats[P.current] = []; P.selected = null; renderChat(); renderXray(null); });
   $("play-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
   $("page-publish").addEventListener("click", publishPage);
+  $("run-share").addEventListener("click", shareRun);
+  $("run-open").addEventListener("change", (e) => { if (e.target.files[0]) openRun(e.target.files[0]); e.target.value = ""; });
+  $("run-replay").addEventListener("click", replayRun);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("capture").hidden = true; });
   applyI18n();
   const wanted = (location.hash || "#play").slice(1).split("?")[0];

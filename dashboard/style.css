@@ -169,6 +169,8 @@ button:disabled { opacity: .5; cursor: progress; }
 .bot-head-name { font-size: 18px; font-weight: 700; }
 .bot-story { margin: 10px 0 8px; color: var(--text-secondary); }
 .goal { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--red-team) 12%, transparent); }
+.bot-note { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--blue-team, #4a7bd0); color: var(--text-secondary); }
+.xstep.handoff { border-color: var(--blue-team); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chat-panel { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 360px; }
 .chat { flex: 1; overflow-y: auto; max-height: 52vh; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
@@ -246,3 +248,16 @@ button:disabled { opacity: .5; cursor: progress; }
 .model-picks { display: flex; flex-direction: column; gap: 6px; }
 .model-picks label { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 6px; color: var(--text-primary); }
 .model-note { margin: 6px 0 0; color: var(--warning); }
+.xray-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.file-btn { cursor: pointer; display: inline-flex; align-items: center; }
+.duel { margin-top: 14px; }
+.duel-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 10px 0; }
+.duel-side textarea { width: 100%; min-height: 220px; margin-top: 6px; }
+.duel-side select { width: 100%; }
+.duel-out { margin-top: 12px; }
+.duel-score { font-size: 1.15rem; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.duel-score strong { font-size: 1.6rem; }
+.duel-winner { font-weight: 600; margin: 4px 0 10px; }
+.duel-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.duel-table td, .duel-table th { padding: 5px 8px; border-bottom: 1px solid var(--border, #333); text-align: left; font-size: 0.9rem; }
+.duel-table tr.bad td { color: var(--critical); }

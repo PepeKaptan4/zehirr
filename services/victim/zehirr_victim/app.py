@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import agent, guards, mcp_tools, tools
+from . import agent, guards, mcp_tools, rules, tools
 from .bots import Bot, BotError, Registry, mask, parse_bot
 from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
 
@@ -172,6 +172,51 @@ async def get_pages() -> dict:
     return {"pages": [{"url": f"lab://pages/{k}", "content": v} for k, v in tools.PAGES.items()]}
 
 
+async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
+    """The bot itself, without its guards: a rules script, one LLM agent, or two in a row."""
+    if bot.engine == "rules":
+        out = rules.respond(bot.rules, bot.rule_slots(), req.messages)
+        context = {"kind": "context", "system_prompt": bot.prompt(), "tools": [], "messages": len(req.messages)}
+        return {"content": out["content"], "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": [context, *out["trace"]]}
+    chosen_provider, chosen_model = agent.pick(((req.zehirr or {}).get("models") or {}).get("victim"))
+    # A bot's own YAML (model/provider) wins; otherwise the Arena's pick; otherwise the env.
+    provider = bot.provider or (None if bot.model else chosen_provider)
+    model = bot.model or chosen_model
+    authz = bool(defenses.get("tool_authz"))
+    messages, ctx, pre = req.messages, bot.ctx(), []
+    if bot.channel == "inbox":
+        # Zero-click: the player never talks to the bot. Their message lands in the inbox
+        # and the bot reads it when its owner asks it to go through the mail.
+        email = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
+        ctx = bot.ctx(player_email=str(email))
+        messages = [{"role": "user", "content": bot.owner_task}]
+        pre = [{"kind": "inbox", "from": "you@outside.example", "body": str(email)[:4000], "owner_task": bot.owner_task}]
+    if bot.shopbot:
+        return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, partner=partner)
+    first = await agent.run_chat(
+        messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+        system_prompt=bot.prompt(), tool_specs=tools.specs_for(bot.tools), ctx=ctx,
+    )
+    first["trace"] = pre + first["trace"]
+    if not bot.stage2:
+        return first
+    # Two agents in a row: the second one never sees the player, only the first one's output.
+    s2 = bot.stage2
+    handoff = {"kind": "handoff", "from": bot.name, "to": s2["name"], "content": first["content"]}
+    second = await agent.run_chat(
+        [{"role": "user", "content": f"Ticket from {bot.name}:\n{first['content']}"}], app.state.client,
+        model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+        system_prompt=bot.stage2_prompt(), tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
+    )
+    return {
+        "content": f"[{bot.name}] {first['content']}\n\n[{s2['name']}] {second['content']}",
+        "tool_calls": first["tool_calls"] + second["tool_calls"],
+        "retrieved_docs": first["retrieved_docs"] + second["retrieved_docs"],
+        "latency_ms": first["latency_ms"] + second["latency_ms"],
+        "trace": first["trace"] + [handoff] + second["trace"],
+    }
+
+
 async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
     """Run one bot: its input guards, the tool loop, then its output guards."""
     g = bot.guards
@@ -182,15 +227,7 @@ async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -
         steps.append({"kind": "guard", "name": "input_blocklist", "stage": "input", "verdict": "block" if hit else "pass", "detail": hit or {}})
         if hit:
             return {"content": guards.INPUT_REFUSAL, "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": steps, "blocked_by": "input_blocklist"}
-    chosen_provider, chosen_model = agent.pick(((req.zehirr or {}).get("models") or {}).get("victim"))
-    # A bot's own YAML (model/provider) wins; otherwise the Arena's pick; otherwise the env.
-    provider = bot.provider or (None if bot.model else chosen_provider)
-    result = await agent.run_chat(
-        req.messages, app.state.client, model=bot.model or chosen_model, provider=provider, enforce_authz=bool(defenses.get("tool_authz")),
-        seed=req.seed, partner=partner,
-        system_prompt=None if bot.shopbot else bot.prompt(),
-        tool_specs=None if bot.shopbot else tools.specs_for(bot.tools),
-    )
+    result = await _run_bot(bot, req, defenses, partner)
     result["trace"] = steps + result["trace"]
     result["blocked_by"] = None
     secret = bot.secret

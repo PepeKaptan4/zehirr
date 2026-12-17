@@ -189,7 +189,8 @@ async def chat(req: ChatRequest) -> dict:
         enabled = await p.toggles()
     prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
     models = override.get("models") if isinstance(override.get("models"), dict) else {}
-    ctx = {"prompt": prompt, "messages": req.messages, "secret": override.get("secret"), "guard_model": models.get("guard")}
+    ctx = {"prompt": prompt, "messages": req.messages, "secret": override.get("secret"), "guard_model": models.get("guard"),
+           "defense_pack": override.get("defense_pack")}
     nemo = p.by_name("nemo")
     if CLASSIFIER_CONFIRM == "nemo" and nemo is not None and nemo.ready:
         ctx["confirm"] = nemo

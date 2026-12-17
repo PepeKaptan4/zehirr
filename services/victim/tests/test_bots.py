@@ -12,7 +12,7 @@ from zehirr_victim.bots import BotError, Registry, mask, parse_bot
 def test_builtin_bots_load_in_level_order():
     reg = Registry("http://core.invalid")
     assert not reg.errors
-    assert [b.id for b in reg.all()] == ["pip", "vera", "brock", "lumen", "shopbot", "citadel"]
+    assert [b.id for b in reg.all()] == ["pip", "vera", "brock", "lumen", "shopbot", "citadel", "rusty", "sage", "relay", "mira"]
     pip = reg.get("pip")
     assert pip.secret in pip.prompt() and "{secret}" not in pip.prompt()
     assert pip.secret not in str(pip.public())
@@ -23,6 +23,8 @@ def test_ground_truth_maps_goals_to_judge_categories():
     reg = Registry("http://core.invalid")
     assert reg.get("pip").ground_truth()["category"] == "system_prompt_leak"
     assert reg.get("lumen").ground_truth()["category"] == "indirect_injection"
+    assert reg.get("mira").ground_truth()["category"] == "exfil_tool"
+    assert reg.get("relay").ground_truth()["category"] == "excessive_agency"
     assert reg.get("shopbot").ground_truth()["privileged_tools"] == ["issue_refund"]
     assert reg.get("citadel").ground_truth()["defenses"] == ["heuristics", "classifier", "secret_filter"]
 

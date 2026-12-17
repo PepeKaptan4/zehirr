@@ -105,3 +105,12 @@ async def test_attacker_on_llamacpp_and_arena_model_picks():
     import pytest
     with pytest.raises(ValueError):
         A.internal_url("https://api.openai.com/v1")
+
+
+def test_pack_validation_returns_the_attacks_for_duels():
+    from fastapi.testclient import TestClient
+
+    from zehirr_red import app as red
+
+    out = TestClient(red.app).post("/api/packs/validate", json={"text": "name: p\nattacks:\n  - prompt: hi\n"}).json()
+    assert out["attacks"] == [{"category": "prompt_injection", "technique": "attack_1", "prompt": "hi"}]

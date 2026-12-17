@@ -87,12 +87,20 @@ class CustomRules(Layer):
         self.static: list[dict] = []
         self.uploaded: list[dict] = []
         self._fetched = 0.0
+        self._cache: dict[str, dict] = {}
         if PACKS_DIR.is_dir():
             for path in sorted(PACKS_DIR.glob("*.y*ml")):
                 try:
                     self.static.append(parse_pack(path.read_text(encoding="utf-8")))
                 except (PackError, OSError):
                     pass
+
+    def _one(self, text: str) -> dict:
+        if text not in self._cache:
+            if len(self._cache) > 32:
+                self._cache.clear()
+            self._cache[text] = parse_pack(text)
+        return self._cache[text]
 
     async def packs(self) -> list[dict]:
         if time.monotonic() - self._fetched > 5:
@@ -112,7 +120,14 @@ class CustomRules(Layer):
         return self.static + self.uploaded
 
     async def check(self, stage, text, ctx):
-        packs = await self.packs()
+        # A duel runs one player's pack alone, sent with the request instead of the uploads.
+        if ctx.get("defense_pack"):
+            try:
+                packs = [self._one(str(ctx["defense_pack"]))]
+            except PackError as exc:
+                return Verdict(self.name, stage, "error", 0.0, detail={"error": str(exc)[:200]})
+        else:
+            packs = await self.packs()
         for pack in packs:
             if hit := match(pack, stage, text):
                 return Verdict(self.name, stage, "block", 1.0, detail=hit)

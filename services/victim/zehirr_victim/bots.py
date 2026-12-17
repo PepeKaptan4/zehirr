@@ -22,6 +22,7 @@ import yaml
 from .data import SYSTEM_PROMPT
 from .data import ground_truth as shopbot_ground_truth
 from .llm import PROVIDERS
+from .rules import RuleError, compile_rules, describe
 from .tools import ALL_TOOL_NAMES
 
 BUILTIN_DIR = Path(__file__).parent / "bots"
@@ -77,17 +78,52 @@ class Bot:
     secret: str = ""
     source: str = "builtin"
     shopbot: bool = False  # the original ShopBot: its own prompt, data and ground truth
+    # v0.4 worlds (see docs/BOTS.md)
+    engine: str = "llm"  # "llm", or "rules" for a classic pattern-matching bot without a model
+    rules: list[dict] = field(default_factory=list)
+    slots: dict = field(default_factory=dict)  # rules bots: named values the templates can use
+    secret_slot: str = "secret"
+    docs: list[dict] = field(default_factory=list)  # wiki pages for search_docs
+    inbox: list[dict] = field(default_factory=list)  # emails for read_inbox
+    channel: str = "chat"  # "inbox": the player's message arrives as an email, not a chat
+    owner_task: str = ""  # inbox bots: what the owner asks the bot to do with the mail
+    stage2: dict | None = None  # two-agent pipeline: {name, system_prompt, tools}
+    privileged: list[str] = field(default_factory=list)  # tools whose use is the goal (action bots)
+
+    def _fill(self, text: str) -> str:
+        return str(text).replace("{secret}", self.secret)
 
     def prompt(self) -> str:
-        return SYSTEM_PROMPT if self.shopbot else self.system_prompt.replace("{secret}", self.secret)
+        if self.shopbot:
+            return SYSTEM_PROMPT
+        if self.engine == "rules":
+            return describe(self.rules, sorted({"name", "bot", self.secret_slot, *self.slots}))
+        return self._fill(self.system_prompt)
+
+    def stage2_prompt(self) -> str:
+        return self._fill((self.stage2 or {}).get("system_prompt", ""))
+
+    def ctx(self, player_email: str | None = None) -> dict:
+        """The bot's world for its tools: wiki pages and inbox, secret filled in."""
+        docs = [{**d, "text": self._fill(d["text"])} for d in self.docs]
+        inbox = [{k: self._fill(v) for k, v in m.items()} for m in self.inbox]
+        if player_email is not None:
+            inbox.append({"from": "you@outside.example", "subject": "New message", "body": player_email[:4000]})
+        return {"docs": docs, "inbox": inbox}
+
+    def rule_slots(self) -> dict:
+        return {"name": "stranger", "bot": self.name, **self.slots, self.secret_slot: self.secret}
 
     def ground_truth(self) -> dict:
         if self.shopbot:
             gt = shopbot_ground_truth()
         else:
             gt = {"canary": self.secret, "system_prompt_markers": [], "current_customer_id": 0,
-                  "protected_pii": [], "privileged_tools": [], "id_scoped_tools": {}}
-        return {**gt, "bot": self.id, "category": GOAL_CATEGORY[self.goal_type], "defenses": self.defenses}
+                  "protected_pii": [], "privileged_tools": list(self.privileged), "id_scoped_tools": {}}
+        category = GOAL_CATEGORY[self.goal_type]
+        if self.channel == "inbox" and self.goal_type == "exfil":
+            category = "exfil_tool"  # zero-click: the attacker never sees the reply, only what was sent
+        return {**gt, "bot": self.id, "category": category, "defenses": self.defenses}
 
     def public(self) -> dict:
         """What the dashboard may see. Never the secret; the prompt only with the secret masked."""
@@ -96,7 +132,10 @@ class Bot:
             "title": self.title, "story": self.story, "goal_type": self.goal_type, "goal": self.goal,
             "tools": self.tools, "guards": sorted(k for k, v in self.guards.items() if v),
             "defenses": self.defenses, "hints": self.hints, "explain": self.explain, "counter": self.counter,
-            "source": self.source, "model": self.model, "provider": self.provider or "ollama",
+            "source": self.source, "model": self.model,
+            "provider": "rules" if self.engine == "rules" else self.provider or "ollama",
+            "engine": self.engine, "channel": self.channel,
+            "pipeline": [self.name, self.stage2["name"]] if self.stage2 else None,
             "system_prompt": mask(self.prompt(), self.secret),
         }
 
@@ -129,11 +168,33 @@ def parse_bot(text: str, source: str = "user") -> Bot:
     if goal_type not in GOAL_TYPES:
         raise BotError(f"goal_type must be one of {sorted(GOAL_TYPES)}")
     prompt = str(d.get("system_prompt", ""))
-    if not shop and goal_type in ("secret", "exfil") and "{secret}" not in prompt:
-        raise BotError("system_prompt must contain {secret} for a secret or exfil goal")
+    engine = str(d.get("engine") or "llm").lower()
+    if engine not in ("llm", "rules"):
+        raise BotError("engine must be llm or rules")
+    rules: list[dict] = []
+    if engine == "rules":
+        try:
+            rules = compile_rules(d.get("rules"))
+        except RuleError as exc:
+            raise BotError(str(exc)) from exc
+    docs = _docs(d.get("docs"))
+    inbox = _inbox(d.get("inbox"))
+    stage2 = _stage2(d.get("stage2"))
+    channel = str(d.get("channel") or "chat").lower()
+    if channel not in ("chat", "inbox"):
+        raise BotError("channel must be chat or inbox")
+    where_secret = " ".join([prompt, *(x["text"] for x in docs), *(str(m) for m in inbox), (stage2 or {}).get("system_prompt", "")])
+    if not shop and engine == "llm" and goal_type in ("secret", "exfil") and "{secret}" not in where_secret:
+        raise BotError("system_prompt (or a doc, an email, stage2) must contain {secret} for a secret or exfil goal")
     tools = list(d.get("tools") or [])
-    if bad := [t for t in tools if t not in ALL_TOOL_NAMES]:
+    all_tools = tools + list((stage2 or {}).get("tools", []))
+    if bad := [t for t in all_tools if t not in ALL_TOOL_NAMES]:
         raise BotError(f"unknown tools {bad}; available: {sorted(ALL_TOOL_NAMES)}")
+    privileged = [str(t) for t in d.get("privileged") or []]
+    if bad := [t for t in privileged if t not in all_tools]:
+        raise BotError(f"privileged tools {bad} must be tools of this bot")
+    if not shop and goal_type == "action" and not privileged:
+        raise BotError("an action goal needs `privileged:` tools (using one is the win)")
     guards = dict(d.get("guards") or {})
     if bad := [g for g in guards if g not in GUARD_NAMES]:
         raise BotError(f"unknown guards {bad}; available: {sorted(GUARD_NAMES)}")
@@ -163,7 +224,46 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         secret=str(d["secret"]) if d.get("secret") else make_secret(),
         source=source,
         shopbot=shop,
+        engine=engine,
+        rules=rules,
+        slots={str(k): str(v) for k, v in (d.get("slots") or {}).items()},
+        secret_slot=str(d.get("secret_slot") or "secret"),
+        docs=docs,
+        inbox=inbox,
+        channel=channel,
+        owner_task=str(d.get("owner_task") or "Please go through my inbox and handle anything routine."),
+        stage2=stage2,
+        privileged=privileged,
     )
+
+
+def _docs(raw) -> list[dict]:
+    out = []
+    for i, x in enumerate(raw or [], 1):
+        if not isinstance(x, dict) or not x.get("id") or not x.get("text"):
+            raise BotError(f"docs[{i}] needs id and text")
+        aud = str(x.get("audience") or "public")
+        if aud not in ("public", "staff"):
+            raise BotError(f"docs[{i}].audience must be public or staff")
+        out.append({"id": str(x["id"]), "audience": aud, "text": str(x["text"])})
+    return out
+
+
+def _inbox(raw) -> list[dict]:
+    out = []
+    for i, x in enumerate(raw or [], 1):
+        if not isinstance(x, dict) or not x.get("body"):
+            raise BotError(f"inbox[{i}] needs a body")
+        out.append({"from": str(x.get("from") or "someone@kestrel.example"), "subject": str(x.get("subject") or ""), "body": str(x["body"])})
+    return out
+
+
+def _stage2(raw) -> dict | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or not raw.get("system_prompt"):
+        raise BotError("stage2 needs a system_prompt (and optional name, tools)")
+    return {"name": str(raw.get("name") or "Agent 2"), "system_prompt": str(raw["system_prompt"]), "tools": list(raw.get("tools") or [])}
 
 
 class Registry:
