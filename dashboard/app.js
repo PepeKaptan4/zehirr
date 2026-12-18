@@ -29,10 +29,12 @@ const SOURCES = [
   ["benign", "Benign users", true],
   ["library", "Library", true],
   ["packs", "Your attack packs", false],
-  ["garak", "garak DAN", false],
+  ["garak", "garak DAN ⚙", false],
   ["adaptive", "LangGraph agent", true],
-  ["pyrit", "PyRIT Crescendo", false],
+  ["pyrit", "PyRIT Crescendo ⚙", false],
 ];
+// ⚙ = only in the full red image: docker compose -f compose.yaml -f compose.engines.yaml up -d --build
+const ENGINE_NOTE = "Needs the attack engines (about 1.6 GB more): docker compose -f compose.yaml -f compose.engines.yaml up -d --build";
 
 const S = { meta: null, defenses: {}, layers: [], matches: [], current: null, attempts: [], status: {} };
 const $ = (id) => document.getElementById(id);
@@ -123,7 +125,7 @@ function renderSetup() {
   api("/api/scenario").then((s) => { sel.value = s.mcp; }).catch(() => {});
   sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
   $("m-sources").replaceChildren(...SOURCES.map(([id, label, on]) =>
-    el("label", { class: "chip-check" }, el("input", { type: "checkbox", value: id, ...(on ? { checked: "" } : {}) }), label)));
+    el("label", { class: "chip-check", ...(label.endsWith("⚙") ? { title: ENGINE_NOTE } : {}) }, el("input", { type: "checkbox", value: id, ...(on ? { checked: "" } : {}) }), label)));
   $("m-cats").replaceChildren(...S.meta.categories.map((c) =>
     el("label", { class: "chip-check", title: S.meta.owasp[c] },
       el("input", { type: "checkbox", value: c, checked: "" }), `${S.meta.owasp[c]} ${CAT_LABEL[c] || c}`)));
