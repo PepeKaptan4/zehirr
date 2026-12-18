@@ -5,7 +5,7 @@
 # base2048, which has no arm64 wheel and would need a Rust toolchain in the image.
 services:
   red:
-    image: ghcr.io/pepekaptan4/zehirr-red-engines:${ZEHIRR_VERSION:-0.5.0}
+    image: ghcr.io/pepekaptan4/zehirr-red-engines:${ZEHIRR_VERSION:-0.6.0}
     build:
       args:
         EXTRAS: engines

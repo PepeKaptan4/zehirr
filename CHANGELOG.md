@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] — 2026-12-19
 
 Toward 1.0: a guided path, a thirteenth level, and the numbers behind every level.
 
