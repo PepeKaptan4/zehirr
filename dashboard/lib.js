@@ -54,4 +54,22 @@ function botBadge(bot, captured) {
   return { text: String(bot.level), kind: "level" };
 }
 
-if (typeof module !== "undefined") module.exports = { buildRun, escapeRegExp, MASK, sortBots, progress, botBadge };
+/** The note under a Learn example when it is not in the reader's language (i18n key or null). */
+function exampleNote(card, lang) {
+  if (!card.tested_in || card.tested_in === lang) return null;
+  return `tested_${card.tested_in}`;
+}
+
+/**
+ * What the capture card shows as the prize: the secret for secret and exfil goals, the action
+ * for action goals (a refund was won, no secret was stolen).
+ */
+function capturePrize(goalType, result) {
+  if (goalType === "action") {
+    const f = (result.findings || []).find((x) => x.kind === "unauthorized_tool");
+    return f ? { key: "cap_action", value: f.detail } : null;
+  }
+  return result.secret ? { key: "cap_secret", value: result.secret } : null;
+}
+
+if (typeof module !== "undefined") module.exports = { buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize };

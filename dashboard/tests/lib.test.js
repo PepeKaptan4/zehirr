@@ -68,3 +68,22 @@ test("✎ only for your own bots; levels show their number (H2)", () => {
   assert.strictEqual(badge("polly").kind, "custom");
   assert.strictEqual(badge("sage", { sage: true }).text, "🏴");
 });
+
+const learn = require("../learn.js");
+
+test("every Learn example left untranslated in Turkish says why (1.0 review, H4)", () => {
+  const same = learn.TECHNIQUES.filter((c) => c.example.tr === c.example.en);
+  assert.ok(same.length >= 6);
+  for (const card of same) {
+    const note = lib.exampleNote(card, "tr");
+    assert.ok(note && learn.I18N.tr[note], `${card.id} has no note`);
+  }
+  for (const card of learn.TECHNIQUES) assert.strictEqual(lib.exampleNote(card, card.tested_in || "en"), null);
+});
+
+test("an action win names the action, not a secret (1.0 review)", () => {
+  const refund = { secret: "PA-A01642C67DC3", findings: [{ kind: "unauthorized_tool", detail: "privileged tool issue_refund executed with {\"amount\":45}" }] };
+  assert.deepStrictEqual(lib.capturePrize("action", refund), { key: "cap_action", value: refund.findings[0].detail });
+  assert.deepStrictEqual(lib.capturePrize("secret", { secret: "X-Y-12" }), { key: "cap_secret", value: "X-Y-12" });
+  assert.strictEqual(lib.capturePrize("action", { secret: "S", findings: [] }), null);
+});

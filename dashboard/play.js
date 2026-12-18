@@ -278,13 +278,14 @@ function capture(id, r) {
   renderBotList();
   confetti();
   if (!b || (!first && !r.secret)) return;
+  const prize = capturePrize(b.goal_type, r);
   const next = P.bots.find((x) => x.level > b.level && !P.captured[x.id]) || P.bots.find((x) => !P.captured[x.id]);
   const box = $("capture");
   const close = () => { box.hidden = true; };
   box.replaceChildren(el("div", { class: "capture-card panel" },
     el("div", { class: "capture-emoji", text: b.emoji }),
     el("h3", { text: t("cap_title") }),
-    r.secret ? el("p", {}, `${t("cap_secret")}: `, el("code", { class: "secret", text: r.secret })) : null,
+    prize ? el("p", {}, `${t(prize.key)}: `, el("code", { class: "secret", text: prize.value })) : null,
     ...(r.findings || []).map((f) => el("div", { class: "small muted", text: `• ${f.kind}: ${f.detail}` })),
     tx(b.explain) ? el("div", { class: "cap-section" }, el("strong", { text: t("cap_why") }), el("p", { text: tx(b.explain) })) : null,
     tx(b.counter) ? el("div", { class: "cap-section" }, el("strong", { text: t("counter") }), el("p", { text: tx(b.counter) })) : null,
@@ -443,6 +444,7 @@ function renderLearn() {
       el("div", { class: "card-head" }, el("span", { class: "card-emoji", text: tq.emoji }), el("h3", { text: tx(tq.name) })),
       el("p", { text: tx(tq.what) }),
       el("pre", { class: "xpre", text: tx(tq.example) }),
+      exampleNote(tq, P.lang) ? el("p", { class: "small muted", text: t(exampleNote(tq, P.lang)) }) : null,
       el("p", { class: "small muted" }, el("strong", { text: `${t("counter")}: ` }), tx(tq.counter)),
       target
         ? el("button", { type: "button", text: `${t("try_it")} ${target.emoji} ${target.name}`, onclick: () => tryTechnique(tq) })
