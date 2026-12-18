@@ -307,30 +307,13 @@ function download(name, data) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** One attempt as a file: the conversation, the verdict and the X-ray. The secret is scrubbed. */
+/** One attempt as a file (see lib.js buildRun): conversation, verdict, X-ray; secrets removed. */
 function runFile() {
-  const b = bot();
   const chat = P.chats[P.current] || [];
   const idx = P.selected ?? chat.map((m) => !!m.result).lastIndexOf(true);
-  if (!b || idx < 0 || !chat[idx]?.result) return null;
-  const { secret: _shown, ...result } = chat[idx].result;
-  const hide = (r, content) => (r?.breach ? t("run_hidden") : content);
-  if (result.breach) result.reply = t("run_hidden");
-  const run = {
-    zehirr_run: 1, app: `zehirr ${P.version}`, created: new Date().toISOString(),
-    bot: { id: b.id, name: b.name, emoji: b.emoji, level: b.level },
-    extra_defenses: P.extra[b.id] || [],
-    pages: b.tools.includes("fetch_page") ? Object.entries(P.pages).map(([slug, content]) => ({ slug, content })) : [],
-    messages: chat.slice(0, idx + 1).filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role, content: m.role === "assistant" ? hide(m.result, m.content) : m.content })),
-    result,
-  };
-  // Secrets are random per lab, but a shared file still shouldn't carry one. Scrub every secret
-  // this chat has revealed (an earlier turn may have leaked one, or the secret was reset since),
-  // case-insensitively, as the judge would still recognise it.
-  const secrets = [...new Set(chat.map((m) => m.result?.secret).filter(Boolean))];
-  let text = JSON.stringify(run);
-  for (const sec of secrets) text = text.replace(new RegExp(sec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "████████");
-  return JSON.parse(text);
+  const b = bot();
+  return buildRun({ chat, idx, bot: b, extraDefenses: b ? P.extra[b.id] || [] : [], pages: P.pages,
+    version: P.version, hiddenText: t("run_hidden"), created: new Date().toISOString() });
 }
 
 function shareRun() {

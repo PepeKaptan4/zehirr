@@ -55,6 +55,17 @@ jobs:
       - run: cargo test --locked
       - run: cargo clippy --locked -- -D warnings
 
+  dashboard:
+    name: dashboard (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test dashboard/tests
+      - run: for f in dashboard/*.js; do node --check "$f"; done
+
   compose:
     name: compose config
     runs-on: ubuntu-latest
