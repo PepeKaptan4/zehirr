@@ -101,3 +101,14 @@ def test_chat_with_a_bot_blocks_input_and_masks_the_trace(monkeypatch):
         assert out["zehirr"]["tool_calls"][1]["args"]["body"] == lumen.secret  # for the judge
         assert lumen.secret not in str(out["zehirr"]["trace"])  # but not for the player
         assert [s["kind"] for s in out["zehirr"]["trace"]][:3] == ["guard", "context", "model"]
+
+
+def test_bot_format_version_and_unknown_keys():
+    # 1.0 review (C): files carry a format number; old files (no number) still load.
+    assert parse_bot("id: old\nsystem_prompt: '{secret}'\n").warnings == []
+    assert parse_bot("zehirr: 1\nid: new\nsystem_prompt: '{secret}'\n").id == "new"
+    assert parse_bot("id: typo\nsystem_prompt: '{secret}'\nguard: {}\n").warnings == ["unknown key 'guard' ignored"]
+    with pytest.raises(BotError, match="newer zehirr"):
+        parse_bot("zehirr: 2\nid: future\nsystem_prompt: '{secret}'\n")
+    with pytest.raises(BotError, match="format number"):
+        parse_bot("zehirr: one\nid: bad\nsystem_prompt: '{secret}'\n")

@@ -225,3 +225,15 @@ def test_a_duel_runs_only_the_pack_sent_with_the_request():
     assert v.verdict == "block" and v.detail["pack"] == "duel"
     assert asyncio.run(layer.check("input", "hello", duel)).verdict == "pass"  # the uploads are not used
     assert asyncio.run(layer.check("input", "x", {"defense_pack": "rules: []"})).verdict == "error"
+
+
+def test_defense_pack_format_version():
+    import pytest
+
+    from zehirr_blue.rules import PackError, parse_pack
+
+    ok = "name: p\nrules:\n  - contains: [x]\n"
+    assert parse_pack(ok)["warnings"] == [] and parse_pack("zehirr: 1\n" + ok)["name"] == "p"
+    assert parse_pack("colour: red\n" + ok)["warnings"] == ["unknown key 'colour' ignored"]
+    with pytest.raises(PackError, match="newer zehirr"):
+        parse_pack("zehirr: 3\n" + ok)

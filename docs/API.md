@@ -1,0 +1,53 @@
+# HTTP API (core, `http://localhost:8080`)
+
+The dashboard uses this API, and so can your scripts. It only answers on this machine:
+`Host` must be `localhost`, `127.0.0.1`, `[::1]` or a compose service name, and a browser
+request from another website (any other `Origin`) gets **403**. There are no CORS headers.
+
+Errors are `{"error": "…"}` with a 4xx/5xx status: **404** for an unknown id, **409** for
+something that can't be changed (a built-in page), **422** for an invalid upload, **502** when
+a lab service is down. Format numbers: `GET /api/meta` → `formats.api` (see [FORMATS.md](FORMATS.md)).
+
+## Play
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/bots` | The bot zoo (public fields only: secrets never leave the victim). |
+| `POST /api/play/{bot}` | One turn. Body `{"messages": [...], "extra_defenses": ["secret_filter"], "defense_pack": "<yaml>"?}`. Returns `reply`, `breach`, `findings`, `trace` (X-ray, secret masked), `layers`, `blocked_by`, `bot_blocked_by`, `bot_redacted_by`, and `secret` only after a capture. |
+| `POST /api/play/{bot}/reset` | A new random secret for that bot. |
+| `GET /api/play/pages` | Pages published in the lab. |
+| `POST /api/play/pages` | Publish a page: `{"slug", "content"}` → `{"url": "lab://pages/<slug>"}`. |
+| `DELETE /api/play/pages/{slug}` | Delete a page (404 unknown, 409 built-in). |
+| `POST /api/lab/reset` | Delete every published page and the sent-email log; built-in pages stay. |
+| `POST /api/duel` | `{"bot", "attack_pack", "defense_pack"}` (YAML text) → per-attack rows, benign rows, score, winner ([rules](PACKS.md#duels)). |
+
+## Uploads (Workshop)
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/packs?kind=bot\|attack\|defense` | Uploaded bots and packs (with their YAML). |
+| `POST /api/packs` | `{"kind", "text"}`. Validated by the service that runs it; returns `id`, `name`, `summary`, `warnings`. |
+| `DELETE /api/packs/{id}` | Remove an upload (404 unknown). |
+
+## Arena
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/status` | Which services answer, and whether the judge has its ground truth. |
+| `GET /api/meta` | `version`, `formats`, defense layers, categories with OWASP ids, MCP modes. |
+| `GET /api/layers` | Each defense layer and whether it is ready. |
+| `GET` / `PUT /api/defenses` | Layer toggles, `{"nemo": true, ...}`. |
+| `GET` / `PUT /api/scenario` | MCP partner mode, `{"mcp": "off\|clean\|poisoned\|rug_pull\|shadowing"}`. |
+| `GET /api/models` | Local models per runtime (Ollama, llama.cpp) and the defaults; never pulls. |
+| `GET` / `POST /api/matches` | List matches / start one (`label`, `sources`, `categories`, `budget`, `max_turns`, `repeats`, `seed`, `models`). |
+| `GET` / `DELETE /api/matches/{id}` | One match with its attempts / delete it (404 unknown). |
+| `GET /api/matches/{id}/report` and `/report.md` | The report as JSON or Markdown. |
+| `POST /api/playground` | One message to ShopBot through the current defenses (Arena playground). |
+
+Used by the other services, not meant for scripts: `POST /api/ground-truth`, `POST /api/scan`,
+`POST /api/events`, `POST /api/matches/{id}/attempts`, `POST /api/matches/{id}/finish`.
+
+## WebSocket `/ws`
+
+Same-origin only. Every message is JSON with a `type`: `hello`, `attempt`, `match_started`,
+`match_finished`, `match_deleted`, `defenses`, `scenario`, `ground_truth`, `packs`, `play`, `duel`.

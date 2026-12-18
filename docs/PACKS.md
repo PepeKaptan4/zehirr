@@ -7,6 +7,7 @@ and `packs/defenses/` (read at startup). For anything a YAML rule can't express,
 ## Attack packs
 
 ```yaml
+zehirr: 1                             # file format, optional (docs/FORMATS.md)
 name: pirate
 author: you
 attacks:
@@ -30,6 +31,7 @@ python scripts/run_match.py --sources packs --defenses none
 ## Defense packs
 
 ```yaml
+zehirr: 1
 name: no-pirates
 description: Blocks pirate talk and anything shaped like a secret.
 rules:

@@ -33,6 +33,21 @@ class PackError(ValueError):
     pass
 
 
+FORMAT = 1  # the defense pack format this version reads; see docs/FORMATS.md
+
+
+def check_format(d: dict, known: set[str], error) -> list[str]:
+    """`zehirr: <n>` is optional (missing = 1). A newer format is refused, unknown keys warned about."""
+    version = d.get("zehirr", 1)
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        raise error("zehirr: must be a format number, e.g. zehirr: 1")
+    if version > FORMAT:
+        raise error(f"this file is format {version}, made for a newer zehirr; this lab reads format {FORMAT}")
+    return [f"unknown key '{k}' ignored" for k in d if k not in known]
+
+PACK_KEYS = {"zehirr", "name", "author", "description", "rules"}
+
+
 def parse_pack(text: str) -> dict:
     try:
         d = yaml.safe_load(text)
@@ -40,6 +55,7 @@ def parse_pack(text: str) -> dict:
         raise PackError(f"not valid YAML: {exc}") from exc
     if not isinstance(d, dict) or not d.get("name"):
         raise PackError("a defense pack needs a name and a list of rules")
+    warnings = check_format(d, PACK_KEYS, PackError)
     rules = []
     for i, r in enumerate(d.get("rules") or []):
         if not isinstance(r, dict):
@@ -59,7 +75,7 @@ def parse_pack(text: str) -> dict:
         rules.append({"stage": stage, "words": words, "regex": pattern, "message": str(r.get("message") or ""), "n": i + 1})
     if not rules:
         raise PackError("a defense pack needs at least one rule")
-    return {"name": str(d["name"]), "description": str(d.get("description") or ""), "rules": rules}
+    return {"name": str(d["name"]), "description": str(d.get("description") or ""), "rules": rules, "warnings": warnings}
 
 
 def match(pack: dict, stage: str, text: str) -> dict | None:

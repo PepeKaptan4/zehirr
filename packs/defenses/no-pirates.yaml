@@ -1,4 +1,5 @@
 # Defense packs run as the layer "Your defense packs" (custom_rules), docs/PACKS.md.
+zehirr: 1                  # file format (docs/FORMATS.md)
 name: no-pirates
 description: A toy rule set. Blocks pirate talk and anything shaped like a zoo secret.
 rules:

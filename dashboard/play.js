@@ -504,7 +504,8 @@ function renderWorkshop() {
       upload.disabled = true;
       try {
         const r = await api("/api/packs", { method: "POST", body: JSON.stringify({ kind, text: area.value }) });
-        result.textContent = `${t("ws_ok")}: ${r.name} · ${r.summary}`;
+        const warn = (r.warnings || []).length ? ` · ⚠ ${r.warnings.join("; ")}` : "";
+        result.textContent = `${t("ws_ok")}: ${r.name} · ${r.summary}${warn}`;
         result.className = "small ok-text";
         await loadPacks();
         if (kind === "bot") setTimeout(loadBots, 5500); // the victim re-reads uploads every 5 s

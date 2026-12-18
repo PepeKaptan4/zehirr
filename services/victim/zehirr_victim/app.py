@@ -153,7 +153,8 @@ async def validate_bot(body: BotText) -> dict:
         bot = parse_bot(body.text, "user")
     except BotError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return {"ok": True, "name": bot.id, "summary": f"{bot.emoji} {bot.name} · goal {bot.goal_type} · tools {bot.tools or 'none'}"}
+    return {"ok": True, "name": bot.id, "summary": f"{bot.emoji} {bot.name} · goal {bot.goal_type} · tools {bot.tools or 'none'}",
+            "warnings": bot.warnings}
 
 
 class PageIn(BaseModel):

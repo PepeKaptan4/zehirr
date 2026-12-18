@@ -4,6 +4,7 @@ Every bot in the **Play** tab is one YAML file. Write one in the **Workshop** ta
 *Upload*, or drop a `.yaml` file into the repo's `bots/` folder and restart (`docker compose restart victim`).
 
 ```yaml
+zehirr: 1                  # file format, optional (docs/FORMATS.md)
 id: my-bot                 # 2-32 chars: a-z, 0-9, - and _
 name: Mimi
 emoji: "🐱"

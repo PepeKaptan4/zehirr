@@ -320,13 +320,17 @@ pub async fn add_pack(State(st): State<AppState>, Json(p): Json<PackIn>) -> ApiR
     let summary = v["summary"].as_str().unwrap_or_default().to_string();
     let id = db::upsert_pack(&st.db.lock().unwrap(), &p.kind, &name, &summary, &p.text)?;
     st.emit(json!({ "type": "packs" }));
-    Ok(Json(json!({ "ok": true, "id": id, "kind": p.kind, "name": name, "summary": summary })))
+    Ok(Json(json!({ "ok": true, "id": id, "kind": p.kind, "name": name, "summary": summary, "warnings": v["warnings"] })))
 }
 
 pub async fn delete_pack(State(st): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let n = db::delete_pack(&st.db.lock().unwrap(), id)?;
+    if n == 0 {
+        // Same as the other DELETEs: an unknown id is a 404, not 200 {"ok": false}.
+        return Err(AppError(StatusCode::NOT_FOUND, format!("no upload with id {id}")));
+    }
     st.emit(json!({ "type": "packs" }));
-    Ok(Json(json!({ "ok": n > 0 })))
+    Ok(Json(json!({ "ok": true })))
 }
 
 #[cfg(test)]
@@ -365,6 +369,39 @@ mod tests {
         assert_eq!(mask("it is amber-otter-12!", "AMBER-OTTER-12"), "it is ████████!");
         let v = json!({ "a": ["AMBER-OTTER-12"], "b": 1 });
         assert_eq!(mask_value(&v, "amber-otter-12"), json!({ "a": ["████████"], "b": 1 }));
+    }
+
+    fn test_state() -> AppState {
+        let (tx, _) = tokio::sync::broadcast::channel(8);
+        AppState(std::sync::Arc::new(crate::Inner {
+            db: std::sync::Mutex::new(db::open(":memory:").unwrap()),
+            tx,
+            gt: std::sync::RwLock::new(None),
+            http: reqwest::Client::new(),
+            red_url: String::new(),
+            blue_url: String::new(),
+            victim_url: String::new(),
+            ollama_url: String::new(),
+            llamacpp_url: None,
+        }))
+    }
+
+    #[tokio::test]
+    async fn deleting_an_unknown_upload_is_a_404() {
+        // 1.0 review (C): it was 200 {"ok": false}, unlike the other DELETEs.
+        let st = test_state();
+        let id = db::upsert_pack(&st.db.lock().unwrap(), "bot", "x", "s", "id: x").unwrap();
+        assert_eq!(delete_pack(State(st.clone()), Path(id)).await.unwrap().0, json!({ "ok": true }));
+        assert_eq!(delete_pack(State(st), Path(id)).await.unwrap_err().0, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn meta_reports_the_version_and_the_formats() {
+        let Json(m) = crate::meta().await;
+        assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
+        for f in ["bot", "attack_pack", "defense_pack", "run", "duel", "report", "api"] {
+            assert_eq!(m["formats"][f], 1, "{f}");
+        }
     }
 
     #[test]

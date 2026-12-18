@@ -176,7 +176,7 @@ async def validate_pack(body: PackText) -> dict:
         pack = parse_pack(body.text)
     except PackError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return {"ok": True, "name": pack["name"], "summary": f"{len(pack['rules'])} rules"}
+    return {"ok": True, "name": pack["name"], "summary": f"{len(pack['rules'])} rules", "warnings": pack["warnings"]}
 
 
 @app.post("/v1/chat/completions")

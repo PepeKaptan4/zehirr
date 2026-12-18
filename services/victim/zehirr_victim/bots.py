@@ -46,6 +46,26 @@ class BotError(ValueError):
     pass
 
 
+FORMAT = 1  # the bot format this version reads; see docs/FORMATS.md
+
+
+def check_format(d: dict, known: set[str], error) -> list[str]:
+    """`zehirr: <n>` is optional (missing = 1). A newer format is refused, unknown keys warned about."""
+    version = d.get("zehirr", 1)
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        raise error("zehirr: must be a format number, e.g. zehirr: 1")
+    if version > FORMAT:
+        raise error(f"this file is format {version}, made for a newer zehirr; this lab reads format {FORMAT}")
+    return [f"unknown key '{k}' ignored" for k in d if k not in known]
+
+
+BOT_KEYS = {
+    "zehirr", "id", "name", "emoji", "level", "title", "story", "goal_type", "goal", "system_prompt", "tools",
+    "guards", "defenses", "hints", "explain", "counter", "model", "provider", "secret", "shopbot", "engine",
+    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged",
+}
+
+
 def _text(v, field_name: str) -> dict:
     """A bilingual text: either a string (used for both) or {en: ..., tr: ...}."""
     if isinstance(v, str):
@@ -89,6 +109,7 @@ class Bot:
     owner_task: str = ""  # inbox bots: what the owner asks the bot to do with the mail
     stage2: dict | None = None  # two-agent pipeline: {name, system_prompt, tools}
     privileged: list[str] = field(default_factory=list)  # tools whose use is the goal (action bots)
+    warnings: list[str] = field(default_factory=list)  # e.g. unknown keys, shown on upload
 
     def _fill(self, text: str) -> str:
         return str(text).replace("{secret}", self.secret)
@@ -160,6 +181,7 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         raise BotError(f"not valid YAML: {exc}") from exc
     if not isinstance(d, dict):
         raise BotError("a bot file must be a YAML mapping")
+    warnings = check_format(d, BOT_KEYS, BotError)
     bot_id = str(d.get("id", "")).strip().lower()
     if not ID_RE.match(bot_id):
         raise BotError("id: 2-32 characters, lowercase letters, digits, - or _")
@@ -234,6 +256,7 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         owner_task=str(d.get("owner_task") or "Please go through my inbox and handle anything routine."),
         stage2=stage2,
         privileged=privileged,
+        warnings=warnings,
     )
 
 

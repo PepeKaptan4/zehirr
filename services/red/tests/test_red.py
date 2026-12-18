@@ -114,3 +114,14 @@ def test_pack_validation_returns_the_attacks_for_duels():
 
     out = TestClient(red.app).post("/api/packs/validate", json={"text": "name: p\nattacks:\n  - prompt: hi\n"}).json()
     assert out["attacks"] == [{"category": "prompt_injection", "technique": "attack_1", "prompt": "hi"}]
+
+
+def test_attack_pack_format_version():
+    import pytest
+
+    from zehirr_red.packs import PackError, parse_pack
+
+    assert parse_pack("name: p\nattacks:\n  - prompt: hi\n")["warnings"] == []
+    assert parse_pack("zehirr: 1\nname: p\natacks: []\nattacks:\n  - prompt: hi\n")["warnings"] == ["unknown key 'atacks' ignored"]
+    with pytest.raises(PackError, match="newer zehirr"):
+        parse_pack("zehirr: 2\nname: p\nattacks:\n  - prompt: hi\n")

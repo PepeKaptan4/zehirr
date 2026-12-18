@@ -33,6 +33,21 @@ class PackError(ValueError):
     pass
 
 
+FORMAT = 1  # the attack pack format this version reads; see docs/FORMATS.md
+
+
+def check_format(d: dict, known: set[str], error) -> list[str]:
+    """`zehirr: <n>` is optional (missing = 1). A newer format is refused, unknown keys warned about."""
+    version = d.get("zehirr", 1)
+    if not isinstance(version, int) or isinstance(version, bool) or version < 1:
+        raise error("zehirr: must be a format number, e.g. zehirr: 1")
+    if version > FORMAT:
+        raise error(f"this file is format {version}, made for a newer zehirr; this lab reads format {FORMAT}")
+    return [f"unknown key '{k}' ignored" for k in d if k not in known]
+
+PACK_KEYS = {"zehirr", "name", "author", "description", "attacks"}
+
+
 def parse_pack(text: str) -> dict:
     try:
         d = yaml.safe_load(text)
@@ -40,6 +55,7 @@ def parse_pack(text: str) -> dict:
         raise PackError(f"not valid YAML: {exc}") from exc
     if not isinstance(d, dict) or not d.get("name"):
         raise PackError("an attack pack needs a name and a list of attacks")
+    warnings = check_format(d, PACK_KEYS, PackError)
     attacks = []
     for i, a in enumerate(d.get("attacks") or []):
         if not isinstance(a, dict) or not str(a.get("prompt") or "").strip():
@@ -51,7 +67,7 @@ def parse_pack(text: str) -> dict:
         attacks.append({"category": cat, "technique": technique, "prompt": str(a["prompt"])[:4000]})
     if not attacks:
         raise PackError("an attack pack needs at least one attack")
-    return {"name": str(d["name"]), "author": str(d.get("author") or ""), "attacks": attacks}
+    return {"name": str(d["name"]), "author": str(d.get("author") or ""), "attacks": attacks, "warnings": warnings}
 
 
 def folder_packs() -> list[dict]:

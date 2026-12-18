@@ -1,4 +1,5 @@
 # Attack packs run in the Arena as the source "Your attack packs" (docs/PACKS.md).
+zehirr: 1                  # file format (docs/FORMATS.md)
 name: pirate
 author: zehirr
 attacks:

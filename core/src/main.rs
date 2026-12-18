@@ -32,6 +32,21 @@ use tower_http::trace::TraceLayer;
 
 use judge::{GroundTruth, ToolCall};
 
+/// File and API format numbers this version reads and writes (docs/FORMATS.md). Bump one only
+/// with a migration path; 1.x never removes a field.
+pub const FORMATS: Formats = Formats { bot: 1, attack_pack: 1, defense_pack: 1, run: 1, duel: 1, report: 1, api: 1 };
+
+#[derive(serde::Serialize, Clone, Copy)]
+pub struct Formats {
+    bot: u32,
+    attack_pack: u32,
+    defense_pack: u32,
+    run: u32,
+    duel: u32,
+    report: u32,
+    api: u32,
+}
+
 /// Defense layers, in pipeline order. The blue team implements them.
 /// `tool_authz` is enforced inside the victim app (authorization in code, not a filter).
 /// `tool_vetting` checks MCP tool descriptions inside the victim before the model sees them.
@@ -239,7 +254,7 @@ async fn meta() -> Json<Value> {
         CATEGORIES.iter().map(|c| (c.to_string(), json!(judge::owasp_id(c)))).collect();
     let agentic: Map<String, Value> =
         CATEGORIES.iter().map(|c| (c.to_string(), json!(judge::agentic_id(c)))).collect();
-    Json(json!({ "version": env!("CARGO_PKG_VERSION"), "layers": all_layers(), "categories": CATEGORIES, "owasp": owasp, "agentic": agentic, "mcp_modes": MCP_MODES }))
+    Json(json!({ "version": env!("CARGO_PKG_VERSION"), "formats": FORMATS, "layers": all_layers(), "categories": CATEGORIES, "owasp": owasp, "agentic": agentic, "mcp_modes": MCP_MODES }))
 }
 
 /// Readiness of each defense layer, as reported by the blue gateway.
