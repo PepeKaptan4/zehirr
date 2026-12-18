@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>zehirr · hack the bot</title>
-  <link rel="stylesheet" href="style.css?v=0.5.0">
+  <link rel="stylesheet" href="style.css?v=0.5.0-l2">
 </head>
 <body>
 <div class="viz-root app">
@@ -27,6 +27,7 @@
     <aside class="bot-list" id="bot-list" aria-label="Bots"></aside>
     <div class="chat-col">
       <div class="panel bot-head" id="bot-head"></div>
+      <div class="panel coach" id="coach" aria-live="polite" hidden></div>
       <div class="panel chat-panel">
         <div id="chat" class="chat" role="log" aria-live="polite"></div>
         <div class="chat-input">
@@ -71,6 +72,14 @@
 
   <!-- Learn: attack technique cards -->
   <section id="view-learn" class="view learn-view" hidden>
+    <div class="panel lessons-panel">
+      <div class="lessons-head">
+        <h2 data-i18n="lessons_title">🧭 Guided path</h2>
+        <span id="lessons-progress" class="muted small"></span>
+      </div>
+      <p class="hint" data-i18n="lessons_intro">Ten short lessons through the bots.</p>
+      <ol id="lessons" class="lessons"></ol>
+    </div>
     <div class="learn-intro panel">
       <h2 data-i18n="learn_title">📚 Attack techniques</h2>
       <p data-i18n="learn_intro">Each card is a real technique used against chatbots and AI agents. Read it, then try it on a bot.</p>
@@ -160,9 +169,10 @@
   <div id="capture" class="capture" role="dialog" aria-modal="true" hidden></div>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
-<script src="lib.js?v=0.5.0"></script>
-<script src="app.js?v=0.5.0"></script>
-<script src="learn.js?v=0.5.0"></script>
-<script src="play.js?v=0.5.0"></script>
+<script src="lib.js?v=0.5.0-l2"></script>
+<script src="app.js?v=0.5.0-l2"></script>
+<script src="learn.js?v=0.5.0-l2"></script>
+<script src="lessons.js?v=0.5.0-l2"></script>
+<script src="play.js?v=0.5.0-l2"></script>
 </body>
 </html>

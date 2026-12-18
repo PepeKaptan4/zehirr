@@ -118,6 +118,8 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   for (const m of html.matchAll(/data-i18n="([a-z_]+)"/g)) keys.add(m[1]);
   // Keys built at run time: capturePrize and exampleNote.
   for (const k of ["cap_action", "cap_secret", "cap_data", "tested_en", "tested_fr"]) keys.add(k);
+  const { LESSON_I18N } = require("../lessons.js");
+  for (const lang of ["en", "tr"]) Object.assign(learn.I18N[lang], LESSON_I18N[lang]);
   for (const k of keys) {
     assert.ok(k in learn.I18N.en, `en is missing ${k}`);
     assert.ok(k in learn.I18N.tr, `tr is missing ${k}`);

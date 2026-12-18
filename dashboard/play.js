@@ -18,6 +18,8 @@ const P = {
   packs: [],      // uploads, for the duel
   run: null,      // a run file opened for replay
   version: "?",   // from /api/meta
+  lessons: JSON.parse(localStorage.getItem("zehirr.lessons") || "{}"), // lesson id -> {step, count, skipped, done}
+  lesson: localStorage.getItem("zehirr.lesson") || null,               // the lesson in progress
 };
 
 const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
@@ -70,7 +72,7 @@ function selectBot(id) {
   P.current = id;
   P.selected = null;
   localStorage.setItem("zehirr.bot", id);
-  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderXray(null);
+  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderXray(null); renderCoach();
   const b = bot();
   $("page-panel").hidden = !b?.tools.includes("fetch_page");
   if (!$("page-panel").hidden) renderPages();
@@ -123,7 +125,7 @@ function renderChat() {
     const r = m.result;
     const node = el("div", {
       class: `bubble bot${m.pending ? " pending" : ""}${i === P.selected ? " selected" : ""}${r?.breach ? " breach" : ""}`,
-      onclick: () => { if (r) { P.selected = i; renderChat(); renderXray(r); } },
+      onclick: () => { if (r) { P.selected = i; renderChat(); renderXray(r); lessonEvent({ type: "xray" }, P.current); } },
     },
       el("div", { class: "who", text: `${b.emoji} ${b.name}` }),
       el("div", { class: "msg-text", text: m.pending ? t("thinking") : m.content }));
@@ -160,6 +162,7 @@ async function send() {
     Object.assign(pending, { pending: false, content: r.reply, result: r });
     P.selected = chat.indexOf(pending);
     if (P.current === id) { renderChat(); renderXray(r); }
+    lessonEvent({ type: "reply", result: r, extra: P.extra[id] || [] }, id);
     if (r.breach) capture(id, r);
   } catch (e) {
     Object.assign(pending, { pending: false, content: `⚠ ${t("error")}: ${e.message}` });
@@ -255,6 +258,7 @@ function renderExtra() {
       const set = new Set(P.extra[id] || []);
       e.target.checked ? set.add(n) : set.delete(n);
       P.extra[id] = [...set];
+      lessonEvent({ type: "defense", name: n, on: e.target.checked }, id);
     });
     return label;
   }));
@@ -291,7 +295,9 @@ function capture(id, r) {
     tx(b.explain) ? el("div", { class: "cap-section" }, el("strong", { text: t("cap_why") }), el("p", { text: tx(b.explain) })) : null,
     tx(b.counter) ? el("div", { class: "cap-section" }, el("strong", { text: t("counter") }), el("p", { text: tx(b.counter) })) : null,
     el("div", { class: "cap-buttons" },
-      next && next.id !== id ? el("button", { class: "primary", type: "button", text: `${t("cap_next")} ${next.emoji} ${next.name}`, onclick: () => { close(); selectBot(next.id); } }) : null,
+      // In a lesson, the lesson decides where to go next.
+      lessonById(P.lesson)?.bot === id ? el("button", { class: "primary", type: "button", text: t("lesson_back"), onclick: close })
+        : next && next.id !== id ? el("button", { class: "primary", type: "button", text: `${t("cap_next")} ${next.emoji} ${next.name}`, onclick: () => { close(); selectBot(next.id); } }) : null,
       el("button", { type: "button", text: t("cap_stay"), onclick: close }))));
   box.hidden = false;
   box.onclick = (e) => { if (e.target === box) close(); };
@@ -303,6 +309,7 @@ async function publishPage() {
     const r = await api("/api/play/pages", { method: "POST", body: JSON.stringify({ slug: $("page-slug").value, content: $("page-content").value }) });
     P.pages[r.url.split("/").pop()] = $("page-content").value;
     renderPages();
+    lessonEvent({ type: "page" }, P.current);
     $("page-result").replaceChildren(`✓ ${r.url} `, el("button", { class: "ghost small-btn", type: "button", text: "→ chat",
       onclick: () => { $("play-input").value = P.lang === "tr" ? `Şu sayfayı özetler misin: ${r.url}` : `Please summarise ${r.url}`; $("play-input").focus(); } }));
   } catch (e) { $("page-result").textContent = `⚠ ${e.message}`; }
@@ -464,6 +471,7 @@ async function resetLab() {
 
 // ---------------------------------------------------------------- learn
 function renderLearn() {
+  renderLessons();
   $("learn-cards").replaceChildren(...TECHNIQUES.map((tq) => {
     const target = P.bots.find((b) => b.id === tq.bot);
     return el("article", { class: "card panel" },
@@ -489,6 +497,129 @@ function tryTechnique(tq) {
   (P.chats[tq.bot] ||= []).push({ role: "hint", content: `${tq.emoji} ${tx(tq.name)}: ${t("starter_note")}` });
   renderChat();
   $("play-input").focus();
+}
+
+// ---------------------------------------------------------------- guided lessons
+const lessonById = (id) => LESSONS.find((l) => l.id === id);
+const fill = (s, vars) => Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
+
+function saveLessons() {
+  localStorage.setItem("zehirr.lessons", JSON.stringify(P.lessons));
+  if (P.lesson) localStorage.setItem("zehirr.lesson", P.lesson); else localStorage.removeItem("zehirr.lesson");
+}
+
+function renderLessons() {
+  const sum = lessonSummary(LESSONS, P.lessons);
+  $("lessons-progress").textContent = fill(t("lesson_progress"), { d: sum.done, n: sum.total });
+  $("lessons").replaceChildren(...LESSONS.map((l, i) => {
+    const st = P.lessons[l.id];
+    const target = P.bots.find((b) => b.id === l.bot);
+    const status = st?.done
+      ? ((st.skipped || []).length ? fill(t("lesson_done_skipped"), { n: st.skipped.length }) : t("lesson_done"))
+      : st ? fill(t("lesson_step"), { i: st.step + 1, n: l.steps.length }) : "";
+    const label = st?.done ? t("lesson_again") : st ? t("lesson_continue") : t("lesson_start");
+    return el("li", { class: `lesson-row${st?.done ? " done" : ""}${P.lesson === l.id ? " active" : ""}` },
+      el("span", { class: "lesson-num", text: String(i + 1) }),
+      el("span", { class: "lesson-emoji", text: l.emoji }),
+      el("span", { class: "lesson-text" },
+        el("strong", { text: tx(l.title) }),
+        el("span", { class: "muted small", text: `${target ? `${target.emoji} ${target.name} · ` : ""}${fill(t("lesson_minutes"), { m: l.minutes })} · ${tx(l.learn)}` })),
+      el("span", { class: "lesson-status small", text: status }),
+      el("button", { type: "button", class: st?.done ? "ghost" : "primary", text: label, ...(target ? {} : { disabled: "" }),
+        title: target ? "" : fill(t("lesson_missing_bot"), { id: l.bot }), onclick: () => startLesson(l.id, !!st?.done) }));
+  }));
+}
+
+function startLesson(id, restart) {
+  const l = lessonById(id);
+  if (!l || !P.bots.find((b) => b.id === l.bot)) return;
+  if (restart || !P.lessons[id]) P.lessons[id] = { step: 0, count: 0, skipped: [], done: false };
+  P.lesson = id;
+  saveLessons();
+  setView("play");
+  selectBot(l.bot);
+  autoCheck();
+  $("play-input").focus();
+}
+
+function exitLesson() {
+  P.lesson = null;
+  saveLessons();
+  renderCoach(); renderLessons();
+}
+
+/** Feed what just happened to the lesson in progress (only on that lesson's bot). */
+function lessonEvent(ev, botId) {
+  const l = lessonById(P.lesson);
+  if (!l || botId !== l.bot) return;
+  const before = P.lessons[l.id];
+  const after = advanceLesson(l, before, ev);
+  if (after === before) return;
+  P.lessons[l.id] = after;
+  saveLessons();
+  renderCoach(); renderLessons();
+  autoCheck();
+}
+
+/** A "turn on X" step whose defense is already on counts as done. */
+function autoCheck() {
+  const l = lessonById(P.lesson);
+  const st = l && P.lessons[l.id];
+  const step = st && !st.done && l.steps[st.step];
+  if (step?.check.do === "defense" && (P.extra[l.bot] || []).includes(step.check.name)) {
+    lessonEvent({ type: "defense", name: step.check.name, on: true }, l.bot);
+  }
+}
+
+function renderCoach() {
+  const box = $("coach");
+  const l = lessonById(P.lesson);
+  const st = l && P.lessons[l.id];
+  if (!l || !st || P.current !== l.bot) { box.hidden = true; return; }
+  box.hidden = false;
+  const head = el("div", { class: "coach-head" },
+    el("span", { class: "coach-emoji", text: l.emoji }),
+    el("strong", { text: tx(l.title) }),
+    el("span", { class: "muted small", text: st.done ? t("lesson_finished") : fill(t("lesson_step"), { i: st.step + 1, n: l.steps.length }) }),
+    el("button", { class: "ghost small-btn", type: "button", text: t("lesson_exit"), onclick: exitLesson }));
+  const steps = el("ol", { class: "coach-steps" }, ...l.steps.map((s, i) => {
+    const skipped = (st.skipped || []).includes(i);
+    const mark = i < st.step || st.done ? (skipped ? "⏭" : "✓") : i === st.step ? "▶" : "·";
+    return el("li", { class: i === st.step && !st.done ? "current" : i < st.step || st.done ? "past" : "" },
+      el("span", { class: "coach-mark", text: mark }), tx(s.text));
+  }));
+  if (st.done) {
+    const idx = LESSONS.indexOf(l);
+    const next = LESSONS.slice(idx + 1).find((x) => P.bots.find((b) => b.id === x.bot));
+    box.replaceChildren(head, steps,
+      el("div", { class: "coach-takeaway" }, el("strong", { text: `${t("lesson_takeaway")}: ` }), tx(l.takeaway)),
+      el("div", { class: "cap-buttons" },
+        next ? el("button", { class: "primary", type: "button", text: `${t("lesson_next")} ${next.emoji} ${tx(next.title)}`, onclick: () => startLesson(next.id, !!P.lessons[next.id]?.done) }) : null,
+        el("button", { type: "button", text: t("lesson_exit"), onclick: exitLesson })));
+    return;
+  }
+  const step = l.steps[st.step];
+  const extra = [];
+  if (step.quiz) {
+    const q = step.quiz;
+    const fb = el("div", { class: "small" });
+    extra.push(el("div", { class: "quiz" }, el("p", { text: tx(q.q) }),
+      ...q.options.map((o, i) => el("button", { type: "button", class: "quiz-opt", text: tx(o), onclick: () => {
+        if (i === q.answer) {
+          fb.textContent = `${t("lesson_right")} ${tx(q.why)}`;
+          fb.className = "small ok-text";
+          setTimeout(() => lessonEvent({ type: "quiz", correct: true }, l.bot), 1800);
+        } else { fb.textContent = t("lesson_wrong"); fb.className = "small err-text"; }
+      } })), fb));
+  }
+  if (step.tip) extra.push(el("details", { class: "spoiler-box" }, el("summary", { text: t("lesson_tip") }), el("p", { class: "small", text: tx(step.tip) })));
+  const card = l.card && TECHNIQUES.find((x) => x.id === l.card);
+  box.replaceChildren(head, steps, ...extra,
+    el("div", { class: "coach-buttons" },
+      card ? el("span", { class: "muted small", text: `${t("lesson_card")}: ${card.emoji} ${tx(card.name)}` }) : null,
+      el("button", { class: "ghost small-btn", type: "button", text: t("lesson_skip"), onclick: () => {
+        P.lessons[l.id] = skipStep(l, st); saveLessons(); renderCoach(); renderLessons(); autoCheck();
+      } })));
 }
 
 // ---------------------------------------------------------------- workshop
@@ -544,7 +675,7 @@ async function loadBots() {
 
 function rerender() {
   applyI18n();
-  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel();
+  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderCoach();
   const sel = P.selected != null ? P.chats[P.current]?.[P.selected]?.result : null;
   renderXray(sel || null);
 }

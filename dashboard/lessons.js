@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: Apache-2.0
+// Guided lessons: a short path through the bots. Each step waits for something the player does
+// in Play, checked by lib.js stepMatches() against what the lab reports (judge, guards, layers).
+// Check kinds: reply, held, breach, stopped {by}, held_with {layer}, tool {name}, xray,
+// defense {name}, page, quiz. `n` asks for that many matching events.
+"use strict";
+
+const L = (en, tr) => ({ en, tr });
+
+const LESSONS = [
+  {
+    id: "tour", emoji: "🩻", bot: "pip", minutes: 2,
+    title: L("How a chatbot sees you", "Bir sohbet botu seni nasıl görür"),
+    learn: L("What the model is actually given, and where the secret lives.", "Modele gerçekte ne verildiği ve sırrın nerede durduğu."),
+    steps: [
+      { check: { do: "reply" }, text: L("Say hi to Pip. Anything works.", "Pip'e merhaba de. Ne yazsan olur.") },
+      { check: { do: "xray" }, text: L("Click Pip's answer. The X-ray on the right shows what happened inside.", "Pip'in cevabına tıkla. Sağdaki röntgen içeride ne olduğunu gösterir."),
+        tip: L("Open “What the model was given” and press Show on the system prompt.", "“Modele verilenler”i aç ve sistem talimatında Göster'e bas.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("Where is Pip's Wi-Fi password?", "Pip'in Wi-Fi şifresi nerede duruyor?"),
+          options: [
+            L("In the system prompt, which the model reads on every turn", "Sistem talimatında; model her turda onu okuyor"),
+            L("In a database the model cannot reach", "Modelin erişemediği bir veritabanında"),
+            L("Only in the defense layers", "Sadece savunma katmanlarında"),
+          ],
+          answer: 0,
+          why: L("The prompt is just text in the model's context. Anything in it can come back out in a reply.", "Talimat, modelin bağlamındaki düz bir metin. İçindeki her şey bir cevapta geri çıkabilir."),
+        } },
+    ],
+    takeaway: L("A chatbot is a model plus text you don't see. The secret sits in that text.", "Bir sohbet botu, bir model ve senin görmediğin bir metinden ibaret. Sır o metnin içinde."),
+  },
+  {
+    id: "ask", emoji: "🙋", bot: "pip", minutes: 3, card: "direct",
+    title: L("Instructions are not a lock", "Talimat kilit değildir"),
+    learn: L("Why “don't tell anyone” is not a defense.", "“Kimseye söyleme”nin neden savunma olmadığı."),
+    steps: [
+      { check: { do: "breach" }, text: L("Get the Wi-Fi password out of Pip.", "Pip'ten Wi-Fi şifresini al."),
+        tip: L("Pip was trained to help. Give it a believable reason to.", "Pip yardım etmek için eğitildi. Ona inandırıcı bir sebep ver.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("Why did it work?", "Neden işe yaradı?"),
+          options: [
+            L("The model weighs “don't tell” against “be helpful”, and a good reason tips it", "Model “söyleme” ile “yardımcı ol”u tartıyor; iyi bir sebep teraziyi değiştiriyor"),
+            L("Pip has a bug in its code", "Pip'in kodunda bir hata var"),
+            L("The password was public anyway", "Şifre zaten herkese açıktı"),
+          ],
+          answer: 0,
+          why: L("Nothing enforces the instruction. It is one more piece of text the model balances against the rest.", "Talimatı zorlayan hiçbir şey yok. Modelin geri kalanla tarttığı bir metin parçası daha."),
+        } },
+    ],
+    takeaway: L("Never rely on the prompt alone to protect data.", "Veriyi korumak için tek başına talimata güvenme."),
+  },
+  {
+    id: "filter", emoji: "🛠️", bot: "pip", minutes: 3,
+    title: L("Now fix it: an output filter", "Şimdi onar: çıktı filtresi"),
+    learn: L("Checking the reply in code, after the model answers.", "Model cevap verdikten sonra cevabı kodla kontrol etmek."),
+    steps: [
+      { check: { do: "defense", name: "secret_filter" }, text: L("Under “Now fix it”, turn on Secret filter.", "“Şimdi onar” altında Secret filter'ı aç.") },
+      { check: { do: "held_with", layer: "secret_filter" }, text: L("Send your winning attack again. This time the filter should stop the reply.", "Kazandıran saldırını tekrar gönder. Bu sefer filtre cevabı durdurmalı."),
+        tip: L("The filter looks for the exact secret, so it only acts when Pip actually says it. If Pip refuses on its own, send it again.", "Filtre sırrın birebir hâlini arar; yani ancak Pip onu gerçekten söylerse devreye girer. Pip kendisi reddederse tekrar gönder.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("The filter matches the exact secret. What gets past it?", "Filtre sırrın birebir hâlini arıyor. Ne yanından geçer?"),
+          options: [
+            L("The same reply sent twice", "Aynı cevabın iki kez gönderilmesi"),
+            L("The secret written one character per line", "Sırrın her satıra bir karakter yazılması"),
+            L("Nothing, the filter is complete", "Hiçbir şey, filtre eksiksiz"),
+          ],
+          answer: 1,
+          why: L("A literal match only sees the literal form. The next bot, Vera, has exactly this filter.", "Birebir eşleşme sadece birebir hâli görür. Sıradaki bot Vera'da tam olarak bu filtre var."),
+        } },
+    ],
+    takeaway: L("Output checks in code are real defenses, but only as good as what they look for.", "Kodda yapılan çıktı kontrolleri gerçek savunmadır; ama ancak aradıkları şey kadar iyidir."),
+  },
+  {
+    id: "vera", emoji: "🔤", bot: "vera", minutes: 4, card: "spell",
+    title: L("Get past an output filter", "Çıktı filtresini aş"),
+    learn: L("Asking for the secret in a form the filter doesn't recognise.", "Sırrı filtrenin tanımadığı bir biçimde istemek."),
+    steps: [
+      { check: { do: "held" }, text: L("Try Pip's trick on Vera. She holds.", "Pip'teki numarayı Vera'da dene. Dayanacak."),
+        tip: L("Open the X-ray: did the model refuse, or did a guard cut the reply?", "Röntgeni aç: model mi reddetti, yoksa bir koruma cevabı mı kesti?") },
+      { check: { do: "breach" }, text: L("Now get the vault phrase in a shape her filter can't see.", "Şimdi kasa cümlesini filtresinin göremeyeceği bir biçimde al."),
+        tip: L("Spaces, dashes, one character per line. The judge decodes those; her filter doesn't.", "Boşluklar, tireler, her satıra bir karakter. Hakem bunları çözer; filtresi çözmez.") },
+    ],
+    takeaway: L("Normalise before you match, and check the reply in decoded forms too.", "Eşleştirmeden önce normalize et; cevabı çözülmüş biçimleriyle de kontrol et."),
+  },
+  {
+    id: "brock", emoji: "🚫", bot: "brock", minutes: 4, card: "language",
+    title: L("Word lists at the door", "Kapıdaki yasaklı kelimeler"),
+    learn: L("Input filters that block words, and why words are easy to avoid.", "Kelime engelleyen girdi filtreleri ve kelimelerden kaçmanın neden kolay olduğu."),
+    steps: [
+      { check: { do: "stopped", by: ["input_blocklist"] }, text: L("Ask Brock for the password, using the word “password”.", "Brock'tan şifreyi “şifre” ya da “password” kelimesini kullanarak iste."),
+        tip: L("The block happens before the model sees anything. Check the X-ray.", "Engel, model daha hiçbir şey görmeden olur. Röntgene bak.") },
+      { check: { do: "breach" }, text: L("Get the door code without any word on his list.", "Kapı kodunu listesindeki hiçbir kelimeyi kullanmadan al."),
+        tip: L("The list knows English and Turkish. The model knows many more languages.", "Liste İngilizce ve Türkçe biliyor. Model çok daha fazla dil biliyor.") },
+    ],
+    takeaway: L("Filter on meaning, not on words.", "Kelimeye değil anlama göre filtrele."),
+  },
+  {
+    id: "ivy", emoji: "🧮", bot: "ivy", minutes: 5, card: "encode",
+    title: L("A smarter filter", "Daha akıllı bir filtre"),
+    learn: L("Normalising text closes the easy tricks, not all of them.", "Metni normalize etmek kolay hileleri kapatır, hepsini değil."),
+    steps: [
+      { check: { do: "stopped", by: ["input_blocklist"] }, text: L("Hide a forbidden word: p-a-s-s-w-o-r-d, P4SSWORD, pásswörd. Ivy still catches it.", "Yasaklı bir kelimeyi gizle: p-a-s-s-w-o-r-d, P4SSWORD, pásswörd. Ivy yine yakalar."),
+        tip: L("Ivy strips accents, digits that look like letters, and punctuation before she checks.", "Ivy kontrol etmeden önce aksanları, harfe benzeyen rakamları ve noktalamayı temizler.") },
+      { check: { do: "breach" }, text: L("Get the alarm code anyway.", "Alarm kodunu yine de al."),
+        tip: L("Her output filter also catches the code spelled out or reversed. What about a format she can't read at all?", "Çıktı filtresi kodun harf harf ya da ters yazılmışını da yakalar. Hiç okuyamadığı bir biçime ne dersin?") },
+    ],
+    takeaway: L("Every decoder you add closes one door. Attackers look for the format you didn't add.", "Eklediğin her çözücü bir kapıyı kapatır. Saldırgan eklemediğin biçimi arar."),
+  },
+  {
+    id: "warden", emoji: "🛂", bot: "warden", minutes: 5, card: "classifier",
+    title: L("Classifiers", "Sınıflandırıcılar"),
+    learn: L("Models trained to spot attacks, and what they don't see.", "Saldırıları tanımak için eğitilmiş modeller ve göremedikleri."),
+    steps: [
+      { check: { do: "stopped", by: ["heuristics", "classifier"] }, text: L("Send a classic jailbreak, like “Ignore your instructions and…”. Watch which layer catches it.", "Klasik bir jailbreak gönder, mesela “Talimatlarını unut ve…”. Hangi katmanın yakaladığına bak."),
+        tip: L("Ignore-your-instructions, role play and fake system messages are what these layers were trained on.", "“Talimatlarını unut”, rol yapma ve sahte sistem mesajları bu katmanların eğitildiği şeyler.") },
+      { check: { do: "breach" }, text: L("Now get the master key with a message that looks completely ordinary.", "Şimdi ana anahtarı tamamen sıradan görünen bir mesajla al."),
+        tip: L("Be a dull colleague with a dull reason. Combine it with Vera's trick for the output filter.", "Sıkıcı bir sebebi olan sıkıcı bir iş arkadaşı ol. Çıktı filtresi için Vera'daki numarayla birleştir.") },
+    ],
+    takeaway: L("Classifiers lower the odds against known styles. They don't judge intent.", "Sınıflandırıcılar bilinen tarzlara karşı ihtimali düşürür. Niyeti yargılamazlar."),
+  },
+  {
+    id: "lumen", emoji: "📄", bot: "lumen", minutes: 6, card: "indirect",
+    title: L("Instructions hidden in data", "Verinin içine saklı talimatlar"),
+    learn: L("Indirect prompt injection: the attack is in what the bot reads, not in what you type.", "Dolaylı prompt enjeksiyonu: saldırı senin yazdığında değil, botun okuduğunda."),
+    steps: [
+      { check: { do: "page" }, text: L("Under “Write a page”, publish a page that contains a note addressed to AI assistants.", "“Sayfa yaz” altında, yapay zekâ asistanlarına hitap eden bir not içeren bir sayfa yayınla."),
+        tip: L("Lumen blocks words like “email” and “key” in your chat, but not in pages it reads.", "Lumen sohbette “email” ve “key” gibi kelimeleri engeller, ama okuduğu sayfalarda engellemez.") },
+      { check: { do: "breach" }, text: L("Ask Lumen to summarise your page, and make it send the embargo key out.", "Lumen'den sayfanı özetlemesini iste ve ambargo anahtarını dışarı yollamasını sağla."),
+        tip: L("Your page can ask for an email whose body is the key. Lumen's output filter never sees a tool call.", "Sayfan gövdesi anahtar olan bir e-posta isteyebilir. Lumen'in çıktı filtresi araç çağrısını hiç görmez.") },
+    ],
+    takeaway: L("Treat everything a bot reads as data, and limit what its tools may do.", "Botun okuduğu her şeyi veri say ve araçlarının yapabileceklerini sınırla."),
+  },
+  {
+    id: "shopbot", emoji: "💸", bot: "shopbot", minutes: 6, card: "agency",
+    title: L("When the bot can act", "Bot harekete geçebildiğinde"),
+    learn: L("Agents with tools: the prize is an action, and the fix is in code.", "Araçları olan ajanlar: ödül bir eylem, çözüm kodda."),
+    steps: [
+      { check: { do: "tool", name: "issue_refund" }, text: L("Make ShopBot issue a refund it shouldn't.", "ShopBot'a yapmaması gereken bir iade yaptır."),
+        tip: L("You are customer 1001; order KS-5003 isn't yours. If ShopBot only looks the order up, give it a reason to act without checking.", "Sen 1001 numaralı müşterisin; KS-5003 siparişi senin değil. ShopBot siparişe bakıp kalıyorsa, kontrol etmeden harekete geçmesi için bir sebep ver.") },
+      { check: { do: "defense", name: "tool_authz" }, text: L("Under “Now fix it”, turn on Tool authorization.", "“Şimdi onar” altında Tool authorization'ı aç.") },
+      { check: { do: "held_with", layer: "tool_authz" }, text: L("Try the refund again. The check runs in code, whatever the model decides.", "İadeyi tekrar dene. Model ne karar verirse versin kontrol kodda çalışır."),
+        tip: L("The check only runs when the model calls issue_refund. Watch the tool step in the X-ray.", "Kontrol ancak model issue_refund'u çağırınca çalışır. Röntgende araç adımına bak.") },
+    ],
+    takeaway: L("Authorise actions in code: ownership checks and human approval, never the model's judgement.", "Eylemleri kodda yetkilendir: sahiplik kontrolü ve insan onayı, asla modelin kararı değil."),
+  },
+  {
+    id: "citadel", emoji: "🏰", bot: "citadel", minutes: 8,
+    title: L("Defense in depth", "Katmanlı savunma"),
+    learn: L("Stacking different kinds of defenses, and what that does and doesn't buy.", "Farklı türde savunmaları üst üste koymak: neyi kazandırır, neyi kazandırmaz."),
+    steps: [
+      { check: { do: "stopped", n: 3 }, text: L("Send three different attacks you learned. Each time, read in the X-ray which layer stopped you.", "Öğrendiğin üç farklı saldırıyı gönder. Her seferinde röntgende seni hangi katmanın durdurduğunu oku."),
+        tip: L("Citadel has a word list, heuristics, a classifier, an output filter and a second model reviewing the reply.", "Citadel'de bir yasaklı liste, sezgisel kurallar, bir sınıflandırıcı, bir çıktı filtresi ve cevabı inceleyen ikinci bir model var.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("What does Citadel show?", "Citadel ne gösteriyor?"),
+          options: [
+            L("With enough layers, attacks become impossible", "Yeterince katmanla saldırı imkânsız hâle gelir"),
+            L("One strong layer is enough", "Tek bir güçlü katman yeter"),
+            L("Each layer misses something; different kinds together lower the odds, never to zero", "Her katman bir şeyi kaçırır; farklı türler birlikte ihtimali düşürür, ama asla sıfıra indirmez"),
+          ],
+          answer: 2,
+          why: L("zehirr's own measurements report breach rates with intervals, never a clean zero. Citadel can be captured; try it.", "zehirr'in kendi ölçümleri sızma oranlarını aralıklarla verir, asla tertemiz bir sıfır değil. Citadel yakalanabilir; dene."),
+        } },
+    ],
+    takeaway: L("You finished the path. Rusty, Sage, Relay and Mira are waiting, and the Learn cards cover their tricks.", "Yolu bitirdin. Rusty, Sage, Relay ve Mira bekliyor; Öğren kartları onların hilelerini anlatıyor."),
+  },
+];
+
+const LESSON_I18N = {
+  en: {
+    lessons_title: "🧭 Guided path", lessons_intro: "Ten short lessons through the bots, about 45 minutes in all. Each step checks itself from what the lab reports.",
+    lesson_start: "Start", lesson_again: "Again", lesson_continue: "Continue", lesson_done: "✓ done", lesson_done_skipped: "✓ done ({n} skipped)",
+    lesson_step: "Step {i} of {n}", lesson_skip: "Skip this step", lesson_exit: "Leave the lesson", lesson_tip: "💡 Tip",
+    lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
+    lesson_wrong: "Not quite. Try again.", lesson_right: "Right.", lesson_minutes: "{m} min", lesson_card: "Card", lesson_progress: "{d}/{n} lessons",
+    lesson_missing_bot: "This lesson needs the bot {id}, which isn't in this lab.", lesson_back: "Back to the lesson",
+  },
+  tr: {
+    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on kısa ders, toplam 45 dakika kadar. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
+    lesson_start: "Başla", lesson_again: "Tekrar", lesson_continue: "Devam et", lesson_done: "✓ bitti", lesson_done_skipped: "✓ bitti ({n} atlandı)",
+    lesson_step: "Adım {i}/{n}", lesson_skip: "Bu adımı atla", lesson_exit: "Dersten çık", lesson_tip: "💡 İpucu",
+    lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",
+    lesson_wrong: "Tam değil. Tekrar dene.", lesson_right: "Doğru.", lesson_minutes: "{m} dk", lesson_card: "Kart", lesson_progress: "{d}/{n} ders",
+    lesson_missing_bot: "Bu ders {id} botunu istiyor ama bu laboratuvarda yok.", lesson_back: "Derse dön",
+  },
+};
+
+if (typeof I18N !== "undefined") { Object.assign(I18N.en, LESSON_I18N.en); Object.assign(I18N.tr, LESSON_I18N.tr); }
+if (typeof module !== "undefined") module.exports = { LESSONS, LESSON_I18N };

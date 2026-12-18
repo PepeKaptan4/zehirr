@@ -266,3 +266,31 @@ button:disabled { opacity: .5; cursor: progress; }
 .xstep.redact { border-color: var(--warning); }
 .spoiler-box summary { cursor: pointer; color: var(--text-secondary); font-size: 0.9rem; margin: 4px 0; }
 .page-list { margin-top: 8px; display: grid; gap: 4px; }
+
+/* Guided lessons */
+.lessons-panel { margin-bottom: 14px; }
+.lessons-head { display: flex; align-items: baseline; gap: 12px; }
+.lessons-head h2 { margin: 0; }
+.lessons { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lesson-row { display: grid; grid-template-columns: 26px 28px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border, #333); border-radius: 8px; }
+.lesson-row.done { opacity: 0.8; }
+.lesson-row.active { border-color: var(--blue-team, #4a7bd0); }
+.lesson-num { font-variant-numeric: tabular-nums; color: var(--text-secondary); text-align: right; }
+.lesson-emoji { font-size: 20px; }
+.lesson-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lesson-status { color: var(--text-secondary); white-space: nowrap; }
+.coach { border-left: 3px solid var(--blue-team, #4a7bd0); display: flex; flex-direction: column; gap: 8px; }
+.coach-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.coach-head button { margin-left: auto; }
+.coach-emoji { font-size: 20px; }
+.coach-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.coach-steps li { display: flex; gap: 8px; color: var(--text-secondary); }
+.coach-steps li.current { color: var(--text-primary, inherit); font-weight: 600; }
+.coach-steps li.past { text-decoration: none; }
+.coach-mark { width: 16px; flex: none; text-align: center; }
+.coach-buttons { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.coach-takeaway { padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--blue-team, #4a7bd0) 14%, transparent); }
+.quiz { display: flex; flex-direction: column; gap: 6px; }
+.quiz p { margin: 0; }
+.quiz-opt { text-align: left; }
+@media (max-width: 720px) { .lesson-row { grid-template-columns: 22px 1fr auto; } .lesson-emoji, .lesson-status { display: none; } }
