@@ -190,6 +190,7 @@ async fn main() -> anyhow::Result<()> {
         .fallback_service(ServeDir::new(env("DASHBOARD_DIR", "../dashboard")))
         // No CORS: the dashboard is same-origin. Host and Origin checks stop other websites
         // (and DNS rebinding) from driving the lab through the user's browser.
+        .layer(axum::middleware::from_fn(guard::revalidate_dashboard))
         .layer(axum::middleware::from_fn(guard::local_only))
         .layer(TraceLayer::new_for_http())
         .with_state(state);

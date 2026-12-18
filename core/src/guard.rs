@@ -37,6 +37,18 @@ pub fn origin_allowed(origin: &str) -> bool {
     matches!(scheme, "http" | "https") && LOCAL.contains(&host_only(rest).as_str())
 }
 
+/// Dashboard files are revalidated on every load (a cheap 304 when unchanged). Without a
+/// Cache-Control header browsers cache index.html heuristically and keep loading old scripts
+/// after an upgrade, even though the script URLs carry a version (seen while testing 1.0).
+pub async fn revalidate_dashboard(req: Request, next: Next) -> Response {
+    let api = req.uri().path().starts_with("/api/");
+    let mut res = next.run(req).await;
+    if !api {
+        res.headers_mut().entry(header::CACHE_CONTROL).or_insert(header::HeaderValue::from_static("no-cache"));
+    }
+    res
+}
+
 pub async fn local_only(req: Request, next: Next) -> Response {
     let headers = req.headers();
     let host = headers.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or_default();
@@ -82,6 +94,8 @@ mod tests {
         let app = axum::Router::new()
             .route("/api/defenses", put(|| async { "changed" }))
             .route("/ws", get(|| async { "socket" }))
+            .route("/index.html", get(|| async { "page" }))
+            .layer(axum::middleware::from_fn(revalidate_dashboard))
             .layer(axum::middleware::from_fn(local_only));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -108,5 +122,10 @@ mod tests {
         assert_eq!(code(r), 200);
         let r = http.get(format!("{base}/ws")).header("Host", "core:8080").send().await.unwrap();
         assert_eq!(code(r), 200);
+        // Dashboard files are revalidated; API answers are left alone.
+        let r = http.get(format!("{base}/index.html")).send().await.unwrap();
+        assert_eq!(r.headers().get("cache-control").unwrap(), "no-cache");
+        let r = http.put(format!("{base}/api/defenses")).send().await.unwrap();
+        assert!(r.headers().get("cache-control").is_none());
     }
 }
