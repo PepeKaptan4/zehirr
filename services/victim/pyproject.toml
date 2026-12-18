@@ -1,6 +1,6 @@
 [project]
 name = "zehirr-victim"
-version = "0.4.0"
+version = "0.4.1"
 description = "Deliberately vulnerable LLM support agent for the zehirr lab"
 license = "Apache-2.0"
 requires-python = ">=3.11"

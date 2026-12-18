@@ -36,7 +36,7 @@ motor olarak llama.cpp.
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
 - **📚 Öğren**: 17 saldırı tekniği, her birinde "bu botta dene" düğmesi.
-- **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sır temizlenmiş) dosya olarak
+- **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
   kaydet; arkadaşın kendi laboratuvarında açıp **▶ Tekrar oynat**'a basar ya da
   `python scripts/replay_run.py run.json --times 3` çalıştırır.
 - **⚔️ Düello**: senin saldırı paketin, arkadaşının savunma paketine karşı, istediğin bir botta;

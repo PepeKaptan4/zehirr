@@ -2,6 +2,28 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [0.4.1] — 2026-12-18
+
+Security fixes found by the outside 1.0 reviews.
+
+### Fixed
+- **Other websites could drive the lab through your browser.** The core answered every
+  origin (`CorsLayer::permissive()`), accepted any `Host` header and any WebSocket `Origin`, so a
+  page you visited could, for example, switch your defenses off, and DNS rebinding could reach it
+  by name. The core now sends no CORS headers (the dashboard is same-origin), answers only
+  `Host: localhost`, `127.0.0.1`, `[::1]` or a compose service name, and refuses any request whose
+  `Origin` is not a page on this machine (403). Checked: a cross-site `PUT /api/defenses`, a
+  `Host: attacker.example` request and a WebSocket handshake from another origin now get 403; the
+  dashboard and the other services work as before.
+- **A shared run could still contain the secret.** Only the inspected turn's secret was scrubbed,
+  so a secret leaked in an earlier turn stayed in the file in plain text. Now every secret the chat
+  revealed is removed (case-insensitive), and captured replies are left out of the file. The X-ray
+  steps keep what the core already masks (the literal secret); an encoded copy inside a capture's
+  model step can remain.
+
+### Changed
+- `/api/meta` returns the version; shared runs and duel results record it instead of a fixed string.
+
 ## [0.4.0] — 2026-12-17
 
 More worlds: four new kinds of system to break, duels, shareable runs and a model grid.

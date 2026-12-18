@@ -44,7 +44,7 @@ Open `http://localhost:8080` and you land in **Play**:
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
 - **📚 Learn**: 17 attack techniques, each with a "try it on this bot" button.
-- **⬇ Share a run**: save one attempt (conversation, verdict and X-ray, secret scrubbed) as a
+- **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
   file; a friend opens it in their lab and presses **▶ Replay**, or runs
   `python scripts/replay_run.py run.json --times 3`.
 - **⚔️ Duel**: your attack pack against a friend's defense pack on any bot, scored by the judge
