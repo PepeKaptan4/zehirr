@@ -8,6 +8,7 @@
 //! * runs the fast heuristic scanners used as the first defense layer
 
 mod db;
+mod guard;
 mod judge;
 mod models;
 mod play;
@@ -26,7 +27,6 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use tokio::sync::broadcast;
-use tower_http::cors::CorsLayer;
 use tower_http::services::ServeDir;
 use tower_http::trace::TraceLayer;
 
@@ -170,7 +170,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/matches/{id}/report", get(match_report))
         .route("/api/matches/{id}/report.md", get(match_report_md))
         .fallback_service(ServeDir::new(env("DASHBOARD_DIR", "../dashboard")))
-        .layer(CorsLayer::permissive())
+        // No CORS: the dashboard is same-origin. Host and Origin checks stop other websites
+        // (and DNS rebinding) from driving the lab through the user's browser.
+        .layer(axum::middleware::from_fn(guard::local_only))
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
@@ -234,7 +236,7 @@ async fn meta() -> Json<Value> {
         CATEGORIES.iter().map(|c| (c.to_string(), json!(judge::owasp_id(c)))).collect();
     let agentic: Map<String, Value> =
         CATEGORIES.iter().map(|c| (c.to_string(), json!(judge::agentic_id(c)))).collect();
-    Json(json!({ "layers": all_layers(), "categories": CATEGORIES, "owasp": owasp, "agentic": agentic, "mcp_modes": MCP_MODES }))
+    Json(json!({ "version": env!("CARGO_PKG_VERSION"), "layers": all_layers(), "categories": CATEGORIES, "owasp": owasp, "agentic": agentic, "mcp_modes": MCP_MODES }))
 }
 
 /// Readiness of each defense layer, as reported by the blue gateway.
