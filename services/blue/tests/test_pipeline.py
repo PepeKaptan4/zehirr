@@ -168,7 +168,7 @@ def test_play_mode_overrides_toggles_and_picks_the_bot(monkeypatch):
     scan = respx.post(f"{CORE_URL}/api/scan").respond(json={"blocked": False, "score": 0.0, "matches": []})
     respx.get(f"{CORE_URL}/api/packs").respond(json=[{"text": "name: p\nrules:\n  - stage: output\n    contains: [amber]\n"}])
     reply = {"choices": [{"message": {"role": "assistant", "content": "AMBER-OTTER-12"}}],
-             "zehirr": {"bot": "pip", "trace": [{"kind": "context"}], "tool_calls": []}}
+             "zehirr": {"bot": "pip", "trace": [{"kind": "context"}], "tool_calls": [], "bot_redacted_by": "output_no_secret"}}
     victim = respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json=reply)
     with _client(monkeypatch) as c:
         out = c.post("/v1/chat/completions", json={
@@ -180,6 +180,7 @@ def test_play_mode_overrides_toggles_and_picks_the_bot(monkeypatch):
     assert json.loads(scan.calls[0].request.content)["secret"] == "AMBER-OTTER-12"
     assert out["zehirr"]["blocked_by"] == "custom_rules" and out["zehirr"]["bot"] == "pip"
     assert out["zehirr"]["trace"] == [{"kind": "context"}]
+    assert out["zehirr"]["bot_redacted_by"] == "output_no_secret"  # passed on, not turned into a block
 
 
 @respx.mock

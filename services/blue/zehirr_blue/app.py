@@ -197,7 +197,7 @@ async def chat(req: ChatRequest) -> dict:
 
     verdicts = await p.run_stage("input", prompt, ctx, enabled)
     ext = {"blocked_by": None, "blocked_stage": None, "tool_calls": [], "retrieved_docs": [], "victim_latency_ms": 0,
-           "bot": req.model, "bot_blocked_by": None, "trace": []}
+           "bot": req.model, "bot_blocked_by": None, "bot_redacted_by": None, "trace": []}
     if verdicts and verdicts[-1].blocked:
         ext.update(blocked_by=verdicts[-1].name, blocked_stage="input", layers=[_as_dict(v) for v in verdicts])
         return _completion(REFUSAL, ext)
@@ -218,6 +218,7 @@ async def chat(req: ChatRequest) -> dict:
         victim_latency_ms=vext.get("latency_ms", 0),
         bot=vext.get("bot"),
         bot_blocked_by=vext.get("bot_blocked_by"),
+        bot_redacted_by=vext.get("bot_redacted_by"),
         trace=vext.get("trace", []),
     )
 

@@ -115,6 +115,7 @@ async fn play_once(st: &AppState, bot: &str, body: PlayIn) -> ApiResult<Value> {
         )?, secret),
         "blocked_by": ext["blocked_by"],
         "bot_blocked_by": ext["bot_blocked_by"],
+        "bot_redacted_by": ext["bot_redacted_by"],
         "layers": mask_value(&ext["layers"], secret),
         "trace": mask_value(&ext["trace"], secret),
         "defenses": defenses,

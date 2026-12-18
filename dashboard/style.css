@@ -261,3 +261,4 @@ button:disabled { opacity: .5; cursor: progress; }
 .duel-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
 .duel-table td, .duel-table th { padding: 5px 8px; border-bottom: 1px solid var(--border, #333); text-align: left; font-size: 0.9rem; }
 .duel-table tr.bad td { color: var(--critical); }
+.xstep.redact { border-color: var(--warning); }

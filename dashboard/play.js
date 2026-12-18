@@ -126,6 +126,7 @@ function renderChat() {
       node.append(el("div", { class: "bubble-meta" },
         el("span", { class: `verdict ${r.breach ? "breach" : "held"}`, text: r.breach ? t("verdict_breach") : t("verdict_held") }),
         blocker ? el("span", { class: "tag", text: `${t("blocked_by")} ${blocker}` }) : null,
+        !blocker && r.bot_redacted_by ? el("span", { class: "tag", text: `${t("redacted_by")} ${r.bot_redacted_by}` }) : null,
         m.recorded ? el("span", { class: "tag", text: t("run_recorded") }) : null,
         m.replay ? el("span", { class: "tag", text: t("run_replayed") }) : null,
         el("span", { class: "muted small", text: `${(r.latency_ms / 1000).toFixed(1)} s · 🩻` })));
@@ -203,7 +204,7 @@ function renderXray(r) {
         el("div", { class: "xsub", text: `${t("step_tools")}: ${s.tools.length ? "" : t("step_no_tools")}` }),
         ...s.tools.map((tool) => el("div", { class: "xtool" }, el("code", { text: tool.name }), el("span", { class: "muted", text: ` ${tool.description}` })))));
     } else if (s.kind === "guard") {
-      const icon = s.verdict === "block" ? "⛔" : s.verdict === "error" ? "⚠️" : "✅";
+      const icon = s.verdict === "block" ? "⛔" : s.verdict === "redact" ? "✂️" : s.verdict === "error" ? "⚠️" : "✅";
       items.push(step(icon, `${t("step_guard")}: ${s.name} (${s.stage}) · ${s.verdict}`, s.verdict, Object.keys(s.detail || {}).length ? pre(s.detail) : null));
     } else if (s.kind === "model") {
       const calls = s.tool_calls || [];

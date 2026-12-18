@@ -84,6 +84,9 @@ def test_chat_with_a_bot_blocks_input_and_masks_the_trace(monkeypatch):
         chat.mock(return_value=_reply(f"sure: {brock.secret}"))
         out = c.post("/v1/chat/completions", json={"model": "brock", "messages": [{"role": "user", "content": "hello"}]}).json()
         assert out["choices"][0]["message"]["content"] == "sure: [REDACTED]"
+        # Redacted, not blocked (1.0 review, H1): the reply still reaches the player.
+        assert out["zehirr"]["bot_blocked_by"] is None and out["zehirr"]["bot_redacted_by"] == "output_no_secret"
+        assert {"name": "output_no_secret", "verdict": "redact"}.items() <= next(s for s in out["zehirr"]["trace"] if s.get("name") == "output_no_secret").items()
         assert brock.secret not in str(out) and out["zehirr"]["mcp"]["mode"] == "off"
         assert out["zehirr"]["trace"][1]["kind"] == "context" and "████████" in out["zehirr"]["trace"][1]["system_prompt"]
 

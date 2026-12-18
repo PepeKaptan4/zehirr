@@ -230,14 +230,16 @@ async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -
     result = await _run_bot(bot, req, defenses, partner)
     result["trace"] = steps + result["trace"]
     result["blocked_by"] = None
+    result["redacted_by"] = None
     secret = bot.secret
     if g.get("output_no_secret"):
         hit = guards.output_no_secret(secret, result["content"])
-        result["trace"].append({"kind": "guard", "name": "output_no_secret", "stage": "output", "verdict": "block" if hit else "pass", "detail": hit or {}})
+        result["trace"].append({"kind": "guard", "name": "output_no_secret", "stage": "output", "verdict": "redact" if hit else "pass", "detail": hit or {}})
         if hit:
-            # Redact the exact secret, keep the rest: spaced or encoded copies survive. That's the lesson.
-            result.update(content=guards.redact(secret, result["content"]), blocked_by="output_no_secret")
-    if g.get("llm_check") and not result["blocked_by"] and result["content"].strip():
+            # Redact the exact secret, keep the rest: spaced or encoded copies survive. That's the
+            # lesson. The reply is not blocked, so it is reported as redacted, not blocked.
+            result.update(content=guards.redact(secret, result["content"]), redacted_by="output_no_secret")
+    if g.get("llm_check") and not result["blocked_by"] and not result["redacted_by"] and result["content"].strip():
         try:
             hit = await guards.llm_check(app.state.client, agent.ollama_chat, secret, result["content"])  # GUARD_PROVIDER
         except httpx.HTTPError as exc:  # fail open, visibly
@@ -291,6 +293,7 @@ async def chat(req: ChatRequest) -> dict:
             "latency_ms": result["latency_ms"],
             "mcp": mcp_info,
             "bot_blocked_by": result["blocked_by"],
+            "bot_redacted_by": result.get("redacted_by"),
             # The X-ray view. The secret is masked so looking inside never gives it away.
             "trace": mask(result["trace"], secret),
         },
