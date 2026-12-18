@@ -4,7 +4,7 @@
 # (with a GPU, add -f compose.gpu.yaml as well)
 services:
   red:
-    image: zehirr-red-engines
+    image: ghcr.io/pepekaptan4/zehirr-red-engines:${ZEHIRR_VERSION:-0.4.2}
     build:
       args:
         EXTRAS: engines
