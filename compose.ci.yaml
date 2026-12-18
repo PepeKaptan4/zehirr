@@ -1,0 +1,18 @@
+# CI only: the whole lab without a model download. Ollama is replaced by a stub that answers
+# with a fixed sentence, so the smoke test checks the wiring, not what a model says.
+#   docker compose -f compose.yaml -f compose.ci.yaml up -d --build --wait
+#   python scripts/smoke_test.py
+services:
+  ollama:
+    image: zehirr-stub-model
+    build: ci/stub-model
+    volumes: !reset []
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11434/')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  ollama-init:
+    image: zehirr-stub-model
+    entrypoint: ["true"]
