@@ -103,6 +103,7 @@ impl AppState {
     }
 }
 
+#[derive(Debug)]
 struct AppError(StatusCode, String);
 
 impl IntoResponse for AppError {
@@ -158,6 +159,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/models", get(models::list))
         .route("/api/bots", get(play::bots))
         .route("/api/play/pages", get(play::get_pages).post(play::post_page))
+        .route("/api/play/pages/{slug}", axum::routing::delete(play::delete_page))
+        .route("/api/lab/reset", post(play::reset_lab))
         .route("/api/play/{bot}", post(play::play))
         .route("/api/play/{bot}/reset", post(play::reset))
         .route("/api/packs", get(play::list_packs).post(play::add_pack))

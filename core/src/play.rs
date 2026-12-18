@@ -260,6 +260,28 @@ pub async fn post_page(State(st): State<AppState>, Json(body): Json<Value>) -> A
     Ok(Json(v))
 }
 
+/// Pass a victim answer through with its status (404 no such page, 409 built-in page).
+async fn passthrough(resp: reqwest::Response) -> ApiResult<Json<Value>> {
+    let status = resp.status();
+    let v: Value = resp.json().await.unwrap_or(Value::Null);
+    if status.is_success() {
+        return Ok(Json(v));
+    }
+    let code = StatusCode::from_u16(status.as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+    Err(AppError(code, v["detail"].as_str().unwrap_or("victim error").to_string()))
+}
+
+pub async fn delete_page(State(st): State<AppState>, Path(slug): Path<String>) -> ApiResult<Json<Value>> {
+    let resp = st.http.delete(format!("{}/api/pages/{slug}", st.victim_url)).send().await.map_err(unreachable("victim"))?;
+    passthrough(resp).await
+}
+
+/// Players' pages and the outbox go; built-in pages stay.
+pub async fn reset_lab(State(st): State<AppState>) -> ApiResult<Json<Value>> {
+    let resp = st.http.post(format!("{}/api/lab/reset", st.victim_url)).send().await.map_err(unreachable("victim"))?;
+    passthrough(resp).await
+}
+
 #[derive(Deserialize)]
 pub struct PackQuery {
     kind: Option<String>,
@@ -310,6 +332,24 @@ pub async fn delete_pack(State(st): State<AppState>, Path(id): Path<i64>) -> Api
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn page_deletion_keeps_the_victims_status() {
+        use axum::routing::delete;
+        let app = axum::Router::new()
+            .route("/gone", delete(|| async { Json(json!({ "ok": true })) }))
+            .route("/builtin", delete(|| async { (StatusCode::CONFLICT, Json(json!({ "detail": "built-in pages can't be deleted" }))) }))
+            .route("/missing", delete(|| async { (StatusCode::NOT_FOUND, Json(json!({ "detail": "no page called x" }))) }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let http = reqwest::Client::new();
+        let call = |p: &str| http.delete(format!("{base}/{p}")).send();
+        assert_eq!(passthrough(call("gone").await.unwrap()).await.unwrap().0, json!({ "ok": true }));
+        let AppError(code, msg) = passthrough(call("builtin").await.unwrap()).await.unwrap_err();
+        assert_eq!((code, msg.as_str()), (StatusCode::CONFLICT, "built-in pages can't be deleted"));
+        assert_eq!(passthrough(call("missing").await.unwrap()).await.unwrap_err().0, StatusCode::NOT_FOUND);
+    }
 
     #[test]
     fn duel_points_go_to_whoever_made_the_difference() {

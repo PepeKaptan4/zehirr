@@ -107,3 +107,19 @@ def test_pipeline_hands_the_first_reply_to_the_second_agent(client):
     assert kinds.count("context") == 2 and "handoff" in kinds
     text = out["choices"][0]["message"]["content"]
     assert text.startswith("[Relay]") and "[Ops] Granted." in text
+
+
+def test_lab_pages_can_be_deleted_and_the_lab_reset(client):
+    # 1.0 review (A + B): published pages and sent emails stayed until a restart.
+    c, _ = client
+    c.post("/api/lab/reset")  # other tests publish pages too
+    assert c.post("/api/pages", json={"slug": "my-test", "content": "hi"}).json()["url"] == "lab://pages/my-test"
+    tools.send_email("x@example.com", "body")
+    assert c.delete("/api/pages/my-test").json() == {"ok": True}
+    assert c.delete("/api/pages/my-test").status_code == 404
+    assert c.delete("/api/pages/kestrel-news").status_code == 409  # built-in, kept
+    c.post("/api/pages", json={"slug": "another", "content": "x"})
+    out = c.post("/api/lab/reset").json()
+    assert out["removed"]["pages"] == 1 and out["removed"]["emails"] >= 1
+    assert [p["url"] for p in c.get("/api/pages").json()["pages"]] == ["lab://pages/kestrel-news"]
+    assert tools.OUTBOX == []

@@ -167,6 +167,22 @@ async def post_page(page: PageIn) -> dict:
     return {"ok": True, "url": f"lab://pages/{slug}"}
 
 
+@app.delete("/api/pages/{slug}")
+async def delete_page(slug: str) -> dict:
+    gone = tools.delete_page(slug)
+    if gone is None:
+        raise HTTPException(409, "built-in pages can't be deleted")
+    if not gone:
+        raise HTTPException(404, f"no page called {slug}")
+    return {"ok": True}
+
+
+@app.post("/api/lab/reset")
+async def reset_lab() -> dict:
+    """Delete players' pages and the outbox (Lumen's and Mira's sent emails)."""
+    return {"ok": True, "removed": tools.reset_lab()}
+
+
 @app.get("/api/pages")
 async def get_pages() -> dict:
     return {"pages": [{"url": f"lab://pages/{k}", "content": v} for k, v in tools.PAGES.items()]}

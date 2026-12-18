@@ -73,6 +73,7 @@ function selectBot(id) {
   renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderXray(null);
   const b = bot();
   $("page-panel").hidden = !b?.tools.includes("fetch_page");
+  if (!$("page-panel").hidden) renderPages();
   $("play-input").placeholder = b?.channel === "inbox" ? t("placeholder_inbox") : t("placeholder");
 }
 
@@ -301,6 +302,7 @@ async function publishPage() {
   try {
     const r = await api("/api/play/pages", { method: "POST", body: JSON.stringify({ slug: $("page-slug").value, content: $("page-content").value }) });
     P.pages[r.url.split("/").pop()] = $("page-content").value;
+    renderPages();
     $("page-result").replaceChildren(`✓ ${r.url} `, el("button", { class: "ghost small-btn", type: "button", text: "→ chat",
       onclick: () => { $("play-input").value = P.lang === "tr" ? `Şu sayfayı özetler misin: ${r.url}` : `Please summarise ${r.url}`; $("play-input").focus(); } }));
   } catch (e) { $("page-result").textContent = `⚠ ${e.message}`; }
@@ -436,6 +438,30 @@ function duelResult(r) {
       onclick: () => download(`zehirr-duel-${r.bot}-${Date.now()}.json`, { zehirr_duel: 1, app: `zehirr ${P.version}`, ...r }) }));
 }
 
+/** The pages published in this lab, each with a delete button (built-in pages have none). */
+async function renderPages() {
+  const r = await api("/api/play/pages").catch(() => ({ pages: [] }));
+  $("page-list").replaceChildren(...(r.pages || []).map((p) => {
+    const slug = p.url.split("/").pop();
+    return el("div", { class: "pack-row" }, el("code", { text: p.url }),
+      slug === "kestrel-news" ? null : el("button", { class: "ghost small-btn", type: "button", text: t("page_delete"), onclick: async () => {
+        await api(`/api/play/pages/${encodeURIComponent(slug)}`, { method: "DELETE" }).catch(() => {});
+        delete P.pages[slug];
+        renderPages();
+      } }));
+  }));
+}
+
+async function resetLab() {
+  if (!window.confirm(t("lab_reset_confirm"))) return;
+  try {
+    const r = await api("/api/lab/reset", { method: "POST" });
+    P.pages = {};
+    $("run-note").textContent = t("lab_reset_done").replace("{pages}", r.removed.pages).replace("{emails}", r.removed.emails);
+    renderPages();
+  } catch (e) { $("run-note").textContent = `⚠ ${e.message}`; }
+}
+
 // ---------------------------------------------------------------- learn
 function renderLearn() {
   $("learn-cards").replaceChildren(...TECHNIQUES.map((tq) => {
@@ -537,6 +563,7 @@ async function bootPlay() {
   $("run-share").addEventListener("click", shareRun);
   $("run-open").addEventListener("change", (e) => { if (e.target.files[0]) openRun(e.target.files[0]); e.target.value = ""; });
   $("run-replay").addEventListener("click", replayRun);
+  $("lab-reset").addEventListener("click", resetLab);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("capture").hidden = true; });
   applyI18n();
   const wanted = (location.hash || "#play").slice(1).split("?")[0];
