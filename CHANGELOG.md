@@ -2,6 +2,44 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [0.4.2] — 2026-12-18
+
+Fixes from three outside reviews ahead of 1.0 (a student, a tester and a technical analyst),
+each reproduced or checked in the code first, then checked live.
+
+### Fixed
+- **"blocked" for a reply that was only redacted.** `output_no_secret` cuts the exact secret out
+  and the rest of the reply still reaches the player, so Sage could say "blocked" and "FLAG
+  CAPTURED" at once. It is now reported as `bot_redacted_by` / "redacted by", ✂️ in the X-ray.
+- **Level badges and progress.** Levels 7-10 wore the ✎ meant for your own bots, and the progress
+  counted the example bot (x/11). Built-in levels show their number and come first; your bots
+  get ✎ with a tooltip, come last and don't count (x/10). The example bot Polly is now level 11.
+- **The report's "non-adaptive" caveat** appeared even for matches with the LangGraph agent; it
+  now follows the sources the match used.
+- **The capture card said "The secret was …" after a refund.** It now shows what the judge found:
+  the secret, the action (e.g. `issue_refund` with its arguments) or another customer's data.
+- Six Learn examples stay in English in the Turkish UI because they were tested that way; the
+  cards now say so.
+
+### Changed
+- **Learn no longer hands out answers.** The worked example is behind a spoiler toggle, and
+  "Try it" fills a half-written opener instead of a working attack.
+- **Lab clean-up.** `DELETE /api/play/pages/{slug}` and `POST /api/lab/reset` (pages and the
+  sent-email log); a page list with delete buttons and a "Reset the lab" button.
+- **Locked builds.** `uv.lock` files are committed and the images install from them
+  (`uv sync --frozen`, pinned uv), torch locked to its CPU build and the spaCy model by URL;
+  core builds with `--locked`; CI checks the locks and runs the new dashboard tests
+  (`node --test dashboard/tests`). Measured image sizes: red 3.52 → 3.02 GB, blue 2.36 → 2.05 GB,
+  victim 277 → 317 MB, mcp-partner 241 → 285 MB.
+- **Formats.** Bot and pack YAML take an optional `zehirr: 1` (missing means 1; newer numbers
+  are refused, unknown keys come back as warnings); `/api/meta` lists format numbers; deleting
+  an unknown upload is a 404. New [docs/FORMATS.md](docs/FORMATS.md) and [docs/API.md](docs/API.md).
+- Integration test for the v0.4.1 Host/Origin guard.
+
+### Not in this release
+Proposals only, for 1.0: [CI matrix, GHCR images, smaller installs](docs/proposals/1.0-ci-distribution.md)
+and [two in-between levels before Citadel](docs/proposals/1.0-difficulty-steps.md).
+
 ## [0.4.1] — 2026-12-18
 
 Security fixes found by the outside 1.0 reviews.
