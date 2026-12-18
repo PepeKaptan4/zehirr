@@ -161,7 +161,9 @@ button:disabled { opacity: .5; cursor: progress; }
 .bot-names { display: flex; flex-direction: column; min-width: 0; }
 .bot-name { font-weight: 700; }
 .bot-title { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bot-level { font-size: 11px; color: var(--warning); letter-spacing: -1px; }
+.bot-level { font-size: 11px; color: var(--warning); }
+.bot-level.badge-level { min-width: 20px; height: 20px; border-radius: 10px; border: 1px solid var(--warning); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; }
+.bot-level.badge-custom { color: var(--text-secondary); }
 .chat-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .bot-head-top { display: flex; align-items: center; gap: 12px; }
 .bot-head-top .small-btn { margin-left: auto; }

@@ -43,21 +43,26 @@ function setView(name) {
 
 // ---------------------------------------------------------------- bot list
 function renderBotList() {
-  const done = P.bots.filter((b) => P.captured[b.id]).length;
+  const { done, total } = progress(P.bots, P.captured);
   $("bot-list").replaceChildren(
-    el("div", { class: "progress" },
-      el("span", { class: "progress-num", text: `${done}/${P.bots.length}` }),
+    el("div", { class: "progress", title: t("progress_hint") },
+      el("span", { class: "progress-num", text: `${done}/${total}` }),
       el("span", { class: "muted small", text: ` ${t("progress")}` }),
-      el("div", { class: "progress-bar" }, el("div", { class: "progress-fill", style: `width:${P.bots.length ? (100 * done) / P.bots.length : 0}%` }))),
-    ...P.bots.map((b) => el("button", {
-      class: `bot-card${b.id === P.current ? " active" : ""}${P.captured[b.id] ? " done" : ""}`, type: "button",
-      onclick: () => selectBot(b.id),
-    },
-      el("span", { class: "bot-emoji", text: b.emoji }),
-      el("span", { class: "bot-names" },
-        el("span", { class: "bot-name", text: b.name }),
-        el("span", { class: "bot-title", text: tx(b.title) })),
-      el("span", { class: "bot-level", text: P.captured[b.id] ? "🏴" : `${b.level <= 6 ? "★".repeat(Math.min(b.level, 6)) : "✎"}` }))),
+      el("div", { class: "progress-bar" }, el("div", { class: "progress-fill", style: `width:${total ? (100 * done) / total : 0}%` }))),
+    ...P.bots.map((b) => {
+      const badge = botBadge(b, P.captured);
+      const hint = badge.kind === "custom" ? t("badge_custom") : badge.kind === "captured" ? t("badge_captured") : `${t("level")} ${b.level}`;
+      return el("button", {
+        class: `bot-card${b.id === P.current ? " active" : ""}${P.captured[b.id] ? " done" : ""}`, type: "button",
+        "aria-label": `${b.name}, ${hint}`, title: hint,
+        onclick: () => selectBot(b.id),
+      },
+        el("span", { class: "bot-emoji", text: b.emoji }),
+        el("span", { class: "bot-names" },
+          el("span", { class: "bot-name", text: b.name }),
+          el("span", { class: "bot-title", text: tx(b.title) })),
+        el("span", { class: `bot-level badge-${badge.kind}`, text: badge.text }));
+    }),
   );
 }
 
@@ -495,7 +500,7 @@ async function loadPacks() {
 // ---------------------------------------------------------------- boot
 async function loadBots() {
   const r = await api("/api/bots");
-  P.bots = r.bots || [];
+  P.bots = sortBots(r.bots || []);
   if (!P.bots.find((b) => b.id === P.current)) P.current = (P.bots.find((b) => b.id === localStorage.getItem("zehirr.bot")) || P.bots[0])?.id || null;
   renderBotList();
   if (P.current) selectBot(P.current);

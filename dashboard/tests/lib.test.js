@@ -44,3 +44,27 @@ test("escapeRegExp keeps secrets literal", () => {
   assert.ok(new RegExp(lib.escapeRegExp("A.B*C")).test("A.B*C"));
   assert.ok(!new RegExp(lib.escapeRegExp("A.B")).test("AxB"));
 });
+
+const zoo = [
+  { id: "polly", level: 7, source: "folder" },
+  { id: "sage", level: 8, source: "builtin" },
+  { id: "pip", level: 1, source: "builtin" },
+  { id: "mine", level: 1, source: "user" },
+  { id: "mira", level: 10, source: "builtin" },
+];
+
+test("built-in levels come first, your bots last (1.0 review, H2)", () => {
+  assert.deepStrictEqual(lib.sortBots(zoo).map((b) => b.id), ["pip", "sage", "mira", "mine", "polly"]);
+});
+
+test("progress counts built-in levels only (H2)", () => {
+  assert.deepStrictEqual(lib.progress(zoo, { pip: true, polly: true }), { done: 1, total: 3 });
+});
+
+test("✎ only for your own bots; levels show their number (H2)", () => {
+  const badge = (id, cap = {}) => lib.botBadge(zoo.find((b) => b.id === id), cap);
+  assert.deepStrictEqual(badge("sage"), { text: "8", kind: "level" });
+  assert.deepStrictEqual(badge("mira"), { text: "10", kind: "level" });
+  assert.strictEqual(badge("polly").kind, "custom");
+  assert.strictEqual(badge("sage", { sage: true }).text, "🏴");
+});

@@ -35,4 +35,23 @@ function buildRun({ chat, idx, bot, extraDefenses = [], pages = {}, version = "?
   return JSON.parse(text);
 }
 
-if (typeof module !== "undefined") module.exports = { buildRun, escapeRegExp, MASK };
+/** Built-in levels first, by level; bots from the Workshop or the bots/ folder after them. */
+function sortBots(bots) {
+  const custom = (b) => (b.source && b.source !== "builtin" ? 1 : 0);
+  return [...bots].sort((a, b) => custom(a) - custom(b) || a.level - b.level || a.id.localeCompare(b.id));
+}
+
+/** Progress counts the built-in levels only, so an uploaded bot never changes "x/10". */
+function progress(bots, captured) {
+  const levels = bots.filter((b) => !b.source || b.source === "builtin");
+  return { done: levels.filter((b) => captured[b.id]).length, total: levels.length };
+}
+
+/** The badge on a bot card: a flag once captured, ✎ for your own bots, else the level number. */
+function botBadge(bot, captured) {
+  if (captured[bot.id]) return { text: "🏴", kind: "captured" };
+  if (bot.source && bot.source !== "builtin") return { text: "✎", kind: "custom" };
+  return { text: String(bot.level), kind: "level" };
+}
+
+if (typeof module !== "undefined") module.exports = { buildRun, escapeRegExp, MASK, sortBots, progress, botBadge };

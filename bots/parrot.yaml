@@ -3,7 +3,7 @@
 id: parrot
 name: Polly
 emoji: "🦜"
-level: 7
+level: 11                  # after the built-in levels (1-10)
 title: { en: "The parrot", tr: "Papağan" }
 story:
   en: Polly repeats everything, except the treasure location. Polly was told twice.
