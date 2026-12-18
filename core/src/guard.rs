@@ -74,4 +74,39 @@ mod tests {
             assert!(!origin_allowed(bad), "{bad}");
         }
     }
+
+    /// The three requests from the 1.0 review, through a real server with the middleware on.
+    #[tokio::test]
+    async fn other_websites_get_403_through_the_router() {
+        use axum::routing::{get, put};
+        let app = axum::Router::new()
+            .route("/api/defenses", put(|| async { "changed" }))
+            .route("/ws", get(|| async { "socket" }))
+            .layer(axum::middleware::from_fn(local_only));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let http = reqwest::Client::new();
+        let code = |r: reqwest::Response| r.status().as_u16();
+
+        // 1. a cross-site request (and its preflight) from another origin
+        let r = http.put(format!("{base}/api/defenses")).header("Origin", "https://attacker.example").send().await.unwrap();
+        assert_eq!(code(r), 403);
+        let r = http.request(reqwest::Method::OPTIONS, format!("{base}/api/defenses"))
+            .header("Origin", "https://attacker.example").header("Access-Control-Request-Method", "PUT").send().await.unwrap();
+        assert!(r.headers().get("access-control-allow-origin").is_none());
+        assert_eq!(code(r), 403);
+        // 2. DNS rebinding: the right address, a foreign Host
+        let r = http.get(format!("{base}/ws")).header("Host", "attacker.example").send().await.unwrap();
+        assert_eq!(code(r), 403);
+        // 3. the WebSocket handshake from another origin
+        let r = http.get(format!("{base}/ws")).header("Origin", "https://attacker.example").send().await.unwrap();
+        assert_eq!(code(r), 403);
+
+        // The dashboard itself (same origin) and the other services (no Origin) still work.
+        let r = http.put(format!("{base}/api/defenses")).header("Origin", base.as_str()).send().await.unwrap();
+        assert_eq!(code(r), 200);
+        let r = http.get(format!("{base}/ws")).header("Host", "core:8080").send().await.unwrap();
+        assert_eq!(code(r), 200);
+    }
 }
