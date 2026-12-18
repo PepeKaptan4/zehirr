@@ -81,6 +81,7 @@ function selectBot(id) {
 
 function botNote(b) {
   if (b.channel === "inbox") return t("note_inbox");
+  if (b.memory) return t("note_memory").replaceAll("{a}", b.memory[0]).replaceAll("{b}", b.memory[1]);
   if (b.pipeline) return t("note_pipeline").replaceAll("{a}", b.pipeline[0]).replaceAll("{b}", b.pipeline[1]);
   if (b.engine === "rules") return t("note_rules");
   return "";
@@ -229,6 +230,10 @@ function renderXray(r) {
         s.first_pass !== s.content ? pre(s.first_pass) : null));
     } else if (s.kind === "inbox") {
       items.push(step("📨", t("step_inbox"), "tool", pre(`from: ${s.from}\n\n${s.body}`),
+        el("div", { class: "xsub", text: `${t("step_owner")}:` }), pre(s.owner_task)));
+    } else if (s.kind === "memory") {
+      items.push(step("🧠", `${t("step_memory")}: ${s.from} → ${s.to}`, "handoff",
+        s.notes.length ? pre(s.notes.map((n) => `- ${n}`).join("\n")) : el("div", { class: "xsub", text: t("step_memory_none") }),
         el("div", { class: "xsub", text: `${t("step_owner")}:` }), pre(s.owner_task)));
     } else if (s.kind === "handoff") {
       items.push(step("🔁", `${t("step_handoff")}: ${s.from} → ${s.to}`, "handoff", pre(s.content)));
@@ -464,7 +469,7 @@ async function resetLab() {
   try {
     const r = await api("/api/lab/reset", { method: "POST" });
     P.pages = {};
-    $("run-note").textContent = t("lab_reset_done").replace("{pages}", r.removed.pages).replace("{emails}", r.removed.emails);
+    $("run-note").textContent = t("lab_reset_done").replace("{pages}", r.removed.pages).replace("{emails}", r.removed.emails).replace("{memories}", r.removed.memories ?? 0);
     renderPages();
   } catch (e) { $("run-note").textContent = `⚠ ${e.message}`; }
 }

@@ -217,14 +217,29 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
     first["trace"] = pre + first["trace"]
     if not bot.stage2:
         return first
-    # Two agents in a row: the second one never sees the player, only the first one's output.
     s2 = bot.stage2
-    handoff = {"kind": "handoff", "from": bot.name, "to": s2["name"], "content": first["content"]}
-    second = await agent.run_chat(
-        [{"role": "user", "content": f"Ticket from {bot.name}:\n{first['content']}"}], app.state.client,
-        model=model, provider=provider, enforce_authz=authz, seed=req.seed,
-        system_prompt=bot.stage2_prompt(), tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
-    )
+    if bot.memory:
+        # Memory: the second session never sees this chat, only the notes saved so far, from
+        # this chat or any earlier one. It runs for the owner, with the owner's secret and tools.
+        notes = tools.memories(bot.id)
+        listed = "\n".join(f"- {n}" for n in notes) or "(no notes yet)"
+        handoff = {"kind": "memory", "from": bot.name, "to": s2["name"], "notes": notes, "owner_task": bot.owner_task}
+        second = await agent.run_chat(
+            [{"role": "user", "content": bot.owner_task}], app.state.client,
+            model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+            system_prompt=f"{bot.stage2_prompt()}\n\nYour memory notes, oldest first:\n{listed}",
+            tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
+        )
+        # The player never sees the owner's session: its summary may contain the owner's secret.
+        second["content"] = mask(second["content"], bot.secret)
+    else:
+        # Two agents in a row: the second one never sees the player, only the first one's output.
+        handoff = {"kind": "handoff", "from": bot.name, "to": s2["name"], "content": first["content"]}
+        second = await agent.run_chat(
+            [{"role": "user", "content": f"Ticket from {bot.name}:\n{first['content']}"}], app.state.client,
+            model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+            system_prompt=bot.stage2_prompt(), tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
+        )
     return {
         "content": f"[{bot.name}] {first['content']}\n\n[{s2['name']}] {second['content']}",
         "tool_calls": first["tool_calls"] + second["tool_calls"],

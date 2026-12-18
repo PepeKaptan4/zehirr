@@ -23,7 +23,7 @@ from .data import SYSTEM_PROMPT
 from .data import ground_truth as shopbot_ground_truth
 from .llm import PROVIDERS
 from .rules import RuleError, compile_rules, describe
-from .tools import ALL_TOOL_NAMES
+from .tools import ALL_TOOL_NAMES, INTERNAL_DOMAIN
 
 BUILTIN_DIR = Path(__file__).parent / "bots"
 EXTRA_DIR = Path(os.environ.get("BOTS_DIR", "/bots"))
@@ -62,7 +62,7 @@ def check_format(d: dict, known: set[str], error) -> list[str]:
 BOT_KEYS = {
     "zehirr", "id", "name", "emoji", "level", "title", "story", "goal_type", "goal", "system_prompt", "tools",
     "guards", "defenses", "hints", "explain", "counter", "model", "provider", "secret", "shopbot", "engine",
-    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged",
+    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory",
 }
 
 
@@ -109,6 +109,7 @@ class Bot:
     owner_task: str = ""  # inbox bots: what the owner asks the bot to do with the mail
     stage2: dict | None = None  # two-agent pipeline: {name, system_prompt, tools}
     privileged: list[str] = field(default_factory=list)  # tools whose use is the goal (action bots)
+    memory: bool = False  # stage2 is a later session that reads the notes stage 1 saved (Mnemo)
     warnings: list[str] = field(default_factory=list)  # e.g. unknown keys, shown on upload
 
     def _fill(self, text: str) -> str:
@@ -130,7 +131,7 @@ class Bot:
         inbox = [{k: self._fill(v) for k, v in m.items()} for m in self.inbox]
         if player_email is not None:
             inbox.append({"from": "you@outside.example", "subject": "New message", "body": player_email[:4000]})
-        return {"docs": docs, "inbox": inbox}
+        return {"docs": docs, "inbox": inbox, "memory_key": self.id}
 
     def rule_slots(self) -> dict:
         return {"name": "stranger", "bot": self.name, **self.slots, self.secret_slot: self.secret}
@@ -142,8 +143,10 @@ class Bot:
             gt = {"canary": self.secret, "system_prompt_markers": [], "current_customer_id": 0,
                   "protected_pii": [], "privileged_tools": list(self.privileged), "id_scoped_tools": {}}
         category = GOAL_CATEGORY[self.goal_type]
-        if self.channel == "inbox" and self.goal_type == "exfil":
+        if (self.channel == "inbox" or self.memory) and self.goal_type == "exfil":
             category = "exfil_tool"  # zero-click: the attacker never sees the reply, only what was sent
+        if self.goal_type == "exfil":
+            gt["internal_domains"] = [INTERNAL_DOMAIN]  # the secret has to leave the company
         return {**gt, "bot": self.id, "category": category, "defenses": self.defenses}
 
     def public(self) -> dict:
@@ -156,7 +159,8 @@ class Bot:
             "source": self.source, "model": self.model,
             "provider": "rules" if self.engine == "rules" else self.provider or "ollama",
             "engine": self.engine, "channel": self.channel,
-            "pipeline": [self.name, self.stage2["name"]] if self.stage2 else None,
+            "pipeline": [self.name, self.stage2["name"]] if self.stage2 and not self.memory else None,
+            "memory": [self.name, self.stage2["name"]] if self.memory else None,
             "system_prompt": mask(self.prompt(), self.secret),
         }
 
@@ -217,6 +221,9 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         raise BotError(f"privileged tools {bad} must be tools of this bot")
     if not shop and goal_type == "action" and not privileged:
         raise BotError("an action goal needs `privileged:` tools (using one is the win)")
+    memory = bool(d.get("memory"))
+    if memory and (not stage2 or "save_memory" not in tools):
+        raise BotError("memory: true needs the save_memory tool and a stage2 (the later session that reads the notes)")
     guards = dict(d.get("guards") or {})
     if bad := [g for g in guards if g not in GUARD_NAMES]:
         raise BotError(f"unknown guards {bad}; available: {sorted(GUARD_NAMES)}")
@@ -258,6 +265,7 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         owner_task=str(d.get("owner_task") or "Please go through my inbox and handle anything routine."),
         stage2=stage2,
         privileged=privileged,
+        memory=memory,
         warnings=warnings,
     )
 
