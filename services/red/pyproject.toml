@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Third-party attack engines. The Docker image installs both.
+# Third-party attack engines (compose.engines.yaml). The default Docker image leaves them out.
 engines = [
     "garak>=0.12",
     "pyrit>=1.1",

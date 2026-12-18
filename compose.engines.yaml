@@ -1,0 +1,10 @@
+# Add the third-party attack engines (garak's DAN probes, PyRIT's Crescendo) to the red team.
+# They need about 1.6 GB more (torch included), so the default image leaves them out.
+#   docker compose -f compose.yaml -f compose.engines.yaml up -d --build
+# (with a GPU, add -f compose.gpu.yaml as well)
+services:
+  red:
+    image: zehirr-red-engines
+    build:
+      args:
+        EXTRAS: engines

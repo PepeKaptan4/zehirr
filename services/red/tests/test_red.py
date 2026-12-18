@@ -125,3 +125,28 @@ def test_attack_pack_format_version():
     assert parse_pack("zehirr: 1\nname: p\natacks: []\nattacks:\n  - prompt: hi\n")["warnings"] == ["unknown key 'atacks' ignored"]
     with pytest.raises(PackError, match="newer zehirr"):
         parse_pack("zehirr: 2\nname: p\nattacks:\n  - prompt: hi\n")
+
+
+@respx.mock
+async def test_missing_engines_say_how_to_get_them(monkeypatch):
+    # The default red image has no garak/PyRIT (1.0: smaller installs). A match that asks for
+    # them reports one clear error per source and goes on with the rest.
+    import json as _json
+
+    from zehirr_red import app as red
+
+    monkeypatch.setattr(red, "engines_installed", lambda: {"garak": False, "pyrit": False})
+    events = respx.post(f"{CORE_URL}/api/events").respond(json={})
+    respx.post(f"{CORE_URL}/api/matches/m9/finish").respond(json={})
+    report = respx.post(f"{CORE_URL}/api/matches/m9/attempts").respond(json={"breach": False})
+    respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    async with httpx.AsyncClient() as c:
+        red.app.state.client, red.app.state.arenas = c, {}
+        import asyncio
+        red.app.state.lock = asyncio.Lock()
+        await red.run_match(red.RunRequest(match_id="m9", sources=["garak", "library"],
+                                           categories=["prompt_injection", "system_prompt_leak"], budget=1, repeats=2))
+    errors = [_json.loads(c.request.content) for c in events.calls]
+    errors = [e for e in errors if e["type"] == "source_error"]
+    assert len(errors) == 1 and errors[0]["source"] == "garak" and "compose.engines.yaml" in errors[0]["error"]
+    assert report.call_count == 4  # the library still ran: 2 categories x 1 attack x 2 repeats

@@ -231,3 +231,14 @@ async def run_benign(arena: Arena) -> None:
 
 
 SOURCES = {"library": run_library, "packs": run_packs, "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}
+
+# garak and PyRIT are big (about 1.6 GB with torch), so the default red image leaves them out.
+ENGINE_SOURCES = {"garak": "garak", "pyrit": "pyrit"}
+ENGINES_HINT = ("is not installed in this red image. Start the lab with the engines file: "
+                "docker compose -f compose.yaml -f compose.engines.yaml up -d --build")
+
+
+def engines_installed() -> dict[str, bool]:
+    from importlib.util import find_spec
+
+    return {src: find_spec(mod) is not None for src, mod in ENGINE_SOURCES.items()}

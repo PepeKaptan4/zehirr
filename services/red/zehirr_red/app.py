@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from .arena import Arena
 from .packs import PackError, parse_pack
-from .sources import SOURCES, run_benign
+from .sources import ENGINES_HINT, SOURCES, engines_installed, run_benign
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 log = logging.getLogger("red")
@@ -84,6 +84,11 @@ async def run_match(req: RunRequest) -> None:
                     if fn is None:
                         await arena.event("source_error", source=source, error="unknown source")
                         continue
+                    if not engines_installed().get(source, True):
+                        # Once per source, not once per category: say how to get it, move on.
+                        if repeat == 0:
+                            await arena.event("source_error", source=source, error=f"{source} {ENGINES_HINT}")
+                        continue
                     for category in req.categories:
                         if arena.cancelled:
                             break
@@ -109,7 +114,7 @@ async def run_match(req: RunRequest) -> None:
 
 @app.get("/health")
 async def health() -> dict:
-    return {"ok": True, "sources": [*SOURCES, "benign"], "running": list(app.state.arenas)}
+    return {"ok": True, "sources": [*SOURCES, "benign"], "engines": engines_installed(), "running": list(app.state.arenas)}
 
 
 @app.post("/run")
