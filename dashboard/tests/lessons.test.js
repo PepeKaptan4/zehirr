@@ -120,3 +120,22 @@ test("every card names its risks, and every id is a real OWASP 2025/2026 or CWE 
   const judge = fs.readFileSync(path.join(__dirname, "..", "..", "core", "src", "judge.rs"), "utf8");
   for (const m of judge.matchAll(/=> "((?:LLM|ASI)\d\d)"/g)) assert.ok(RISKS[m[1]], `judge id ${m[1]}`);
 });
+
+test("the progress card counts built-in levels and lessons, escapes text and carries no secret", () => {
+  const bots = [
+    { id: "pip", name: "Pip", emoji: "🐣", level: 1, source: "builtin" },
+    { id: "vera", name: "Vera", emoji: "🔐", level: 2, source: "builtin" },
+    { id: "mine", name: "<b>", emoji: "<x>", level: 7, source: "upload" },
+  ];
+  const svg = lib.progressCard({
+    bots, captured: { pip: true, mine: true }, lessons: LESSONS, lessonState: { ask: { done: true, skipped: [] } },
+    techniques: TECHNIQUES, version: "1.0.0", date: "2026-12-18",
+    texts: { subtitle: "s & <t>", levels: "Levels", lessons: "Lessons", risks: "Risks", note: "n" },
+  });
+  assert.ok(svg.startsWith("<svg") && svg.endsWith("</svg>"));
+  assert.ok(svg.includes("Levels 1/2"), "only built-in levels count");
+  assert.ok(svg.includes(`Lessons 1/${LESSONS.length}`));
+  assert.ok(svg.includes("s &amp; &lt;t&gt;") && !svg.includes("<x>"), "text is escaped, uploads are left out");
+  assert.ok(svg.includes("LLM01 · LLM07"), "risks from the captured bot's cards");
+  assert.ok(!/secret|GOLDEN|WILD/i.test(svg.replace("s &amp;", "")));
+});

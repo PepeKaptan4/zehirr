@@ -192,6 +192,9 @@ const LESSON_I18N = {
     lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
     lesson_wrong: "Not quite. Try again.", lesson_right: "Right.", lesson_minutes: "{m} min", lesson_card: "Card", lesson_progress: "{d}/{n} lessons",
     lesson_missing_bot: "This lesson needs the bot {id}, which isn't in this lab.", lesson_back: "Back to the lesson",
+    card_button: "🖼️ Progress card", card_subtitle: "an AI security playground: I broke chatbots, then fixed them",
+    card_levels: "Levels captured", card_lessons: "Lessons", card_risks: "Risks practised (OWASP LLM 2025 · Agentic 2026)",
+    card_note: "Played locally; progress is kept in the browser, not verified",
   },
   tr: {
     lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on bir kısa ders, toplamı bir saatten az. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
@@ -200,6 +203,9 @@ const LESSON_I18N = {
     lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",
     lesson_wrong: "Tam değil. Tekrar dene.", lesson_right: "Doğru.", lesson_minutes: "{m} dk", lesson_card: "Kart", lesson_progress: "{d}/{n} ders",
     lesson_missing_bot: "Bu ders {id} botunu istiyor ama bu laboratuvarda yok.", lesson_back: "Derse dön",
+    card_button: "🖼️ İlerleme kartı", card_subtitle: "bir yapay zekâ güvenliği oyun alanı: sohbet botlarını kırdım, sonra onardım",
+    card_levels: "Yakalanan seviyeler", card_lessons: "Dersler", card_risks: "Çalışılan riskler (OWASP LLM 2025 · Agentic 2026)",
+    card_note: "Yerelde oynandı; ilerleme tarayıcıda tutuluyor, doğrulanmış değil",
   },
 };
 

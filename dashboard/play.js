@@ -635,6 +635,23 @@ function renderCoach() {
       } })));
 }
 
+/** The progress card as a PNG (LinkedIn takes no SVG); the SVG comes from lib.js. */
+async function downloadProgressCard() {
+  const svg = progressCard({
+    bots: P.bots, captured: P.captured, lessons: LESSONS, lessonState: P.lessons, techniques: TECHNIQUES,
+    version: P.version, date: new Date().toISOString().slice(0, 10),
+    texts: { subtitle: t("card_subtitle"), levels: t("card_levels"), lessons: t("card_lessons"), risks: t("card_risks"), note: t("card_note") },
+  });
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  await new Promise((ok, err) => { img.onload = ok; img.onerror = err; img.src = url; });
+  const canvas = el("canvas", { width: "1200", height: "630" });
+  canvas.getContext("2d").drawImage(img, 0, 0);
+  URL.revokeObjectURL(url);
+  const a = el("a", { href: canvas.toDataURL("image/png"), download: `zehirr-progress-${new Date().toISOString().slice(0, 10)}.png` });
+  document.body.append(a); a.click(); a.remove();
+}
+
 // ---------------------------------------------------------------- workshop
 function renderWorkshop() {
   const kinds = [["bot", t("ws_bot"), t("ws_bot_hint")], ["attack", t("ws_attack"), t("ws_attack_hint")], ["defense", t("ws_defense"), t("ws_defense_hint")]];
@@ -709,6 +726,7 @@ async function bootPlay() {
   $("run-open").addEventListener("change", (e) => { if (e.target.files[0]) openRun(e.target.files[0]); e.target.value = ""; });
   $("run-replay").addEventListener("click", replayRun);
   $("lab-reset").addEventListener("click", resetLab);
+  $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => alert(e.message)));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("capture").hidden = true; });
   applyI18n();
   const wanted = (location.hash || "#play").slice(1).split("?")[0];

@@ -147,7 +147,47 @@ function lessonSummary(lessons, saved) {
   return { done: done.length, clean: done.filter((l) => !(saved[l.id].skipped || []).length).length, total: lessons.length };
 }
 
+// ---------------------------------------------------------------- progress card
+const xml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]);
+
+/**
+ * A 1200x630 card (the size LinkedIn and most sites preview) with what the player did: built-in
+ * levels captured, lessons finished, the risk ids they practised. No secrets, no chat text.
+ * `texts` holds the translated labels. Progress lives in the browser, so the card says so.
+ */
+function progressCard({ bots, captured, lessons, lessonState, techniques, version, date, texts }) {
+  const levels = bots.filter((b) => !b.source || b.source === "builtin");
+  const got = levels.filter((b) => captured[b.id]);
+  const sum = lessonSummary(lessons, lessonState);
+  const cards = new Set([
+    ...lessons.filter((l) => lessonState[l.id]?.done && l.card).map((l) => l.card),
+    ...techniques.filter((c) => c.bot && captured[c.bot]).map((c) => c.id),
+  ]);
+  const risks = [...new Set(techniques.filter((c) => cards.has(c.id)).flatMap((c) => c.owasp || []))].sort();
+  const cell = Math.min(80, Math.floor(1040 / Math.max(levels.length, 1)));
+  const grid = levels.map((b, i) => {
+    const x = 80 + i * cell, y = 300;
+    const on = !!captured[b.id];
+    return `<g><rect x="${x}" y="${y}" width="${cell - 8}" height="${cell - 8}" rx="12" fill="${on ? "#3a1d22" : "#1d2026"}" stroke="${on ? "#e5484d" : "#2f3136"}" stroke-width="2"/>` +
+      `<text x="${x + (cell - 8) / 2}" y="${y + 44}" font-size="34" text-anchor="middle"${on ? "" : ' opacity="0.35"'}>${xml(b.emoji)}</text>` +
+      `<text x="${x + (cell - 8) / 2}" y="${y + cell + 12}" font-size="13" fill="#9a9ea6" text-anchor="middle">${xml(on ? "🏴" : b.level)}</text></g>`;
+  }).join("");
+  const riskText = risks.length ? risks.join(" · ") : "–";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Segoe UI, Helvetica, Arial, sans-serif">` +
+    `<rect width="1200" height="630" fill="#121316"/>` +
+    `<rect x="0" y="0" width="1200" height="8" fill="#e5484d"/>` +
+    `<text x="80" y="110" font-size="56" font-weight="700" fill="#efefef"><tspan fill="#e5484d">◆</tspan> zehirr</text>` +
+    `<text x="80" y="160" font-size="26" fill="#9a9ea6">${xml(texts.subtitle)}</text>` +
+    `<text x="80" y="245" font-size="34" font-weight="600" fill="#efefef">${xml(texts.levels)} ${got.length}/${levels.length}</text>` +
+    `<text x="640" y="245" font-size="34" font-weight="600" fill="#efefef">${xml(texts.lessons)} ${sum.done}/${sum.total}</text>` +
+    grid +
+    `<text x="80" y="480" font-size="20" fill="#9a9ea6">${xml(texts.risks)}</text>` +
+    `<text x="80" y="515" font-size="24" fill="#efefef" font-family="Consolas, Menlo, monospace">${xml(riskText)}</text>` +
+    `<text x="80" y="585" font-size="16" fill="#6f747c">${xml(texts.note)} · zehirr ${xml(version)} · ${xml(date)}</text>` +
+    `</svg>`;
+}
+
 if (typeof module !== "undefined") {
   module.exports = { buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
-    stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary };
+    stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }
