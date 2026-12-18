@@ -14,7 +14,7 @@ Thanks for wanting to help. Good first contributions:
 ```bash
 cd services/victim && uv run --locked pytest   # also blue, red and mcp_partner
 cd core && cargo test --locked                # or run it in the rust:1-slim container
-node --test dashboard/tests                   # dashboard helpers (lib.js)
+node --test dashboard/tests/*.test.js         # dashboard helpers (lib.js)
 ```
 
 Dependencies are locked: `services/*/uv.lock` and `core/Cargo.lock` are committed, and the

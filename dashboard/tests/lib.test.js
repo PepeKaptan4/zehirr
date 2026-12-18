@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Run with: node --test dashboard/tests
+// Run with: node --test dashboard/tests/*.test.js
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");

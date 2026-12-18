@@ -63,7 +63,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test dashboard/tests
+      - run: node --test dashboard/tests/*.test.js
       - run: for f in dashboard/*.js; do node --check "$f"; done
 
   compose:

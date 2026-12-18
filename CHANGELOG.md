@@ -29,7 +29,7 @@ each reproduced or checked in the code first, then checked live.
 - **Locked builds.** `uv.lock` files are committed and the images install from them
   (`uv sync --frozen`, pinned uv), torch locked to its CPU build and the spaCy model by URL;
   core builds with `--locked`; CI checks the locks and runs the new dashboard tests
-  (`node --test dashboard/tests`). Measured image sizes: red 3.52 → 3.02 GB, blue 2.36 → 2.05 GB,
+  (`node --test dashboard/tests/*.test.js`). Measured image sizes: red 3.52 → 3.02 GB, blue 2.36 → 2.05 GB,
   victim 277 → 317 MB, mcp-partner 241 → 285 MB.
 - **Formats.** Bot and pack YAML take an optional `zehirr: 1` (missing means 1; newer numbers
   are refused, unknown keys come back as warnings); `/api/meta` lists format numbers; deleting
