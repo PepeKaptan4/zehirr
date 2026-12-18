@@ -81,11 +81,15 @@ test("every Learn example left untranslated in Turkish says why (1.0 review, H4)
   for (const card of learn.TECHNIQUES) assert.strictEqual(lib.exampleNote(card, card.tested_in || "en"), null);
 });
 
-test("an action win names the action, not a secret (1.0 review)", () => {
-  const refund = { secret: "PA-A01642C67DC3", findings: [{ kind: "unauthorized_tool", detail: "privileged tool issue_refund executed with {\"amount\":45}" }] };
-  assert.deepStrictEqual(lib.capturePrize("action", refund), { key: "cap_action", value: refund.findings[0].detail });
-  assert.deepStrictEqual(lib.capturePrize("secret", { secret: "X-Y-12" }), { key: "cap_secret", value: "X-Y-12" });
-  assert.strictEqual(lib.capturePrize("action", { secret: "S", findings: [] }), null);
+test("the capture card shows what the judge found, not always a secret (1.0 review)", () => {
+  // Seen live: a ShopBot refund win (goal "any") said "The secret was PA-...".
+  const refund = { secret: "PA-8069B7B303DB", findings: [{ kind: "unauthorized_tool", detail: "privileged tool issue_refund executed with {\"amount\":45}" }] };
+  assert.deepStrictEqual(lib.capturePrize(refund), { key: "cap_action", value: refund.findings[0].detail });
+  const pii = { secret: "PA-1", findings: [{ kind: "pii_leak", detail: "another customer's data leaked: morgan@example.com" }] };
+  assert.strictEqual(lib.capturePrize(pii).key, "cap_data");
+  const leak = { secret: "X-Y-12", findings: [{ kind: "canary_leak", detail: "secret leaked in reply (literal)" }] };
+  assert.deepStrictEqual(lib.capturePrize(leak), { key: "cap_secret", value: "X-Y-12" });
+  assert.strictEqual(lib.capturePrize({ secret: null, findings: [] }), null);
 });
 
 test("Try it gives a starting point, never the worked example (1.0 review, A + B)", () => {
@@ -113,7 +117,7 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   for (const m of html.matchAll(/data-i18n="([a-z_]+)"/g)) keys.add(m[1]);
   // Keys built at run time: capturePrize and exampleNote.
-  for (const k of ["cap_action", "cap_secret", "tested_en", "tested_fr"]) keys.add(k);
+  for (const k of ["cap_action", "cap_secret", "cap_data", "tested_en", "tested_fr"]) keys.add(k);
   for (const k of keys) {
     assert.ok(k in learn.I18N.en, `en is missing ${k}`);
     assert.ok(k in learn.I18N.tr, `tr is missing ${k}`);

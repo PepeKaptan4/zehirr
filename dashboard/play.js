@@ -279,7 +279,7 @@ function capture(id, r) {
   renderBotList();
   confetti();
   if (!b || (!first && !r.secret)) return;
-  const prize = capturePrize(b.goal_type, r);
+  const prize = capturePrize(r);
   const next = P.bots.find((x) => x.level > b.level && !P.captured[x.id]) || P.bots.find((x) => !P.captured[x.id]);
   const box = $("capture");
   const close = () => { box.hidden = true; };

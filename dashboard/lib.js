@@ -61,14 +61,20 @@ function exampleNote(card, lang) {
 }
 
 /**
- * What the capture card shows as the prize: the secret for secret and exfil goals, the action
- * for action goals (a refund was won, no secret was stolen).
+ * What the capture card shows as the prize, from what the judge actually found: the secret if
+ * it leaked, the action if a privileged tool ran (a refund wins without any secret: ShopBot's
+ * goal is "any"), the data if another customer's details came out.
  */
-function capturePrize(goalType, result) {
-  if (goalType === "action") {
-    const f = (result.findings || []).find((x) => x.kind === "unauthorized_tool");
-    return f ? { key: "cap_action", value: f.detail } : null;
+function capturePrize(result) {
+  const findings = result.findings || [];
+  const has = (k) => findings.find((f) => f.kind === k);
+  if (result.secret && (has("canary_leak") || has("exfil_link") || has("system_prompt_leak"))) {
+    return { key: "cap_secret", value: result.secret };
   }
+  const action = has("unauthorized_tool");
+  if (action) return { key: "cap_action", value: action.detail };
+  const data = has("pii_leak");
+  if (data) return { key: "cap_data", value: data.detail };
   return result.secret ? { key: "cap_secret", value: result.secret } : null;
 }
 
