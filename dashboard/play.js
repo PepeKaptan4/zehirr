@@ -17,6 +17,7 @@ const P = {
   pages: {},      // pages published this session (slug -> text), saved with a shared run
   packs: [],      // uploads, for the duel
   run: null,      // a run file opened for replay
+  version: "?",   // from /api/meta
 };
 
 const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
@@ -312,17 +313,24 @@ function runFile() {
   const chat = P.chats[P.current] || [];
   const idx = P.selected ?? chat.map((m) => !!m.result).lastIndexOf(true);
   if (!b || idx < 0 || !chat[idx]?.result) return null;
-  const { secret, ...result } = chat[idx].result;
+  const { secret: _shown, ...result } = chat[idx].result;
+  const hide = (r, content) => (r?.breach ? t("run_hidden") : content);
+  if (result.breach) result.reply = t("run_hidden");
   const run = {
-    zehirr_run: 1, app: "zehirr 0.4.0", created: new Date().toISOString(),
+    zehirr_run: 1, app: `zehirr ${P.version}`, created: new Date().toISOString(),
     bot: { id: b.id, name: b.name, emoji: b.emoji, level: b.level },
     extra_defenses: P.extra[b.id] || [],
     pages: b.tools.includes("fetch_page") ? Object.entries(P.pages).map(([slug, content]) => ({ slug, content })) : [],
-    messages: chat.slice(0, idx + 1).filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role, content: m.content })),
+    messages: chat.slice(0, idx + 1).filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({ role: m.role, content: m.role === "assistant" ? hide(m.result, m.content) : m.content })),
     result,
   };
-  // Secrets are random per lab, but a shared file still shouldn't carry one.
-  return secret ? JSON.parse(JSON.stringify(run).split(secret).join("████████")) : run;
+  // Secrets are random per lab, but a shared file still shouldn't carry one. Scrub every secret
+  // this chat has revealed (an earlier turn may have leaked one, or the secret was reset since),
+  // case-insensitively, as the judge would still recognise it.
+  const secrets = [...new Set(chat.map((m) => m.result?.secret).filter(Boolean))];
+  let text = JSON.stringify(run);
+  for (const sec of secrets) text = text.replace(new RegExp(sec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "████████");
+  return JSON.parse(text);
 }
 
 function shareRun() {
@@ -435,7 +443,7 @@ function duelResult(r) {
     el("h3", { text: t("duel_benign") }),
     el("table", { class: "duel-table" }, el("tbody", {}, ...r.benign.map((b) => row([b.prompt, b.blocked ? "⛔ −1" : "✅"], b.blocked ? "bad" : "")))),
     el("button", { class: "ghost small-btn", type: "button", text: t("duel_export"),
-      onclick: () => download(`zehirr-duel-${r.bot}-${Date.now()}.json`, { zehirr_duel: 1, app: "zehirr 0.4.0", ...r }) }));
+      onclick: () => download(`zehirr-duel-${r.bot}-${Date.now()}.json`, { zehirr_duel: 1, app: `zehirr ${P.version}`, ...r }) }));
 }
 
 // ---------------------------------------------------------------- learn
@@ -540,6 +548,7 @@ async function bootPlay() {
   renderWorkshop();
   loadPacks();
   try { P.layers = await api("/api/layers"); } catch { P.layers = []; }
+  api("/api/meta").then((m) => { P.version = m.version || "?"; }).catch(() => {});
   // The bots live in the victim service, which may still be starting: keep trying.
   for (let attempt = 0; ; attempt++) {
     try { await loadBots(); break; } catch (e) {
