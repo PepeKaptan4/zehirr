@@ -27,7 +27,7 @@ The two 1.0 proposals from the outside reviews, implemented and measured.
 
 ### Changed
 - **garak and PyRIT are out of the default red image** (3.02 GB → 343 MB); add them with
-  `compose.engines.yaml`. Without them, a match that asks for them gets one clear error per
+  `compose.engines.yaml` (linux/amd64 only: PyRIT's `base2048` has no arm64 wheel). Without them, a match that asks for them gets one clear error per
   source and the other sources still run. The Arena marks them ⚙.
 
 ## [0.4.2] — 2026-12-18

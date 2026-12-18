@@ -52,6 +52,11 @@ jobs:
           - { name: red-engines, context: services/red, file: services/red/Dockerfile, args: "EXTRAS=engines" }
           - { name: mcp-partner, context: services/mcp_partner, file: services/mcp_partner/Dockerfile, args: "" }
           - { name: customer-scope, context: plugins/customer_scope, file: plugins/customer_scope/Dockerfile, args: "" }
+        # PyRIT depends on base2048, which has no linux/arm64 wheel (it would need a Rust
+        # toolchain in the image): the engines image is amd64 only.
+        exclude:
+          - arch: { platform: linux/arm64, runner: ubuntu-24.04-arm }
+            image: { name: red-engines, context: services/red, file: services/red/Dockerfile, args: "EXTRAS=engines" }
     steps:
       - uses: actions/checkout@v4
       - id: names
