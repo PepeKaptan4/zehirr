@@ -4,6 +4,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.laptop
 node_modules/
 target/
 bin/
