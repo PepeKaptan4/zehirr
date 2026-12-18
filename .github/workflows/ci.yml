@@ -80,6 +80,13 @@ jobs:
       - run: docker compose -f compose.yaml -f compose.gpu.yaml config --quiet
       - run: docker compose -f compose.yaml -f compose.ci.yaml config --quiet
       - run: docker compose -f compose.yaml -f compose.engines.yaml config --quiet
+      - run: docker compose --env-file .env.laptop -f compose.yaml config --quiet
+      - name: start.sh picks the laptop profile on a runner without a GPU
+        run: |
+          out=$(bash scripts/start.sh --dry-run 2>&1)
+          echo "$out"
+          grep -q "profile 'laptop'" <<<"$out"
+          grep -q -- "--env-file .env.laptop -f compose.yaml up -d" <<<"$out"
 
   smoke:
     # The whole lab, built from the lock files, with a stub instead of Ollama (no model
