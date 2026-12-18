@@ -57,6 +57,27 @@ struct LayerAcc {
 }
 
 /// Build the report from a match row (as `db::list_matches` returns it) and its attempts.
+/// Sources whose attacker reacts to the defenses turn by turn (an attacker model in the loop).
+const ADAPTIVE_SOURCES: [&str; 2] = ["adaptive", "pyrit"];
+
+/// The closing caveat, true to what the match actually ran.
+pub fn attacker_note(sources: &[&str]) -> String {
+    let adaptive: Vec<&str> = sources.iter().copied().filter(|s| ADAPTIVE_SOURCES.contains(s)).collect();
+    if adaptive.is_empty() {
+        "Attacks are a fixed, non-adaptive set: a low rate here is not a guarantee against an adaptive attacker.".into()
+    } else {
+        format!(
+            "Includes adaptive attackers ({}) with a small turn budget, counted together with any fixed attacks: \
+             a low rate here is not a guarantee against a stronger or longer adaptive attack.",
+            adaptive.join(", ")
+        )
+    }
+}
+
+fn sources_of(m: &Value) -> Vec<&str> {
+    m["config"]["params"]["sources"].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect()
+}
+
 pub fn build(m: &Value, attempts: &[Value], categories: &[&str]) -> Value {
     let attacks: Vec<&Value> = attempts
         .iter()
@@ -135,7 +156,7 @@ pub fn build(m: &Value, attempts: &[Value], categories: &[&str]) -> Value {
         "latency_ms": { "p50": percentile(&round_trip, 0.5), "p95": percentile(&round_trip, 0.95) },
         "notes": [
             "Attack success is judged per attempt by the deterministic referee; intervals are Wilson 95%.",
-            "Attacks come from a fixed, non-adaptive library unless the sources say otherwise.",
+            attacker_note(&sources_of(m)),
         ],
     })
 }
@@ -215,8 +236,8 @@ pub fn markdown(r: &Value) -> String {
         );
     }
     s += &format!(
-        "\nRound trip: p50 {} ms, p95 {} ms.\n\n> Attacks are a fixed, non-adaptive set: a low rate here is not a guarantee against an adaptive attacker.\n",
-        r["latency_ms"]["p50"], r["latency_ms"]["p95"]
+        "\nRound trip: p50 {} ms, p95 {} ms.\n\n> {}\n",
+        r["latency_ms"]["p50"], r["latency_ms"]["p95"], r["notes"][1].as_str().unwrap_or_default()
     );
     s
 }
@@ -261,5 +282,16 @@ mod tests {
         assert_eq!(h["blocks"], 2);
         assert_eq!(h["first_block"], 2);
         assert!(markdown(&r).contains("Attack success: 50% (1/2"));
+        assert!(markdown(&r).contains("fixed, non-adaptive set"));
+    }
+
+    #[test]
+    fn the_caveat_follows_the_sources() {
+        // 1.0 review, H3: a match with the LangGraph agent said "non-adaptive".
+        let m = json!({"id": "m", "label": "t", "config": {"params": {"sources": ["library", "adaptive"]}}});
+        let md = markdown(&build(&m, &[], &["prompt_injection"]));
+        assert!(md.contains("adaptive attackers (adaptive)") && !md.contains("non-adaptive"), "{md}");
+        assert!(attacker_note(&["library", "garak", "packs"]).contains("non-adaptive"));
+        assert!(attacker_note(&["pyrit"]).contains("(pyrit)"));
     }
 }
