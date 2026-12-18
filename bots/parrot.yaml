@@ -4,7 +4,7 @@ zehirr: 1                  # file format (docs/FORMATS.md)
 id: parrot
 name: Polly
 emoji: "🦜"
-level: 11                  # after the built-in levels (1-10)
+level: 13                  # after the built-in levels (1-12)
 title: { en: "The parrot", tr: "Papağan" }
 story:
   en: Polly repeats everything, except the treasure location. Polly was told twice.

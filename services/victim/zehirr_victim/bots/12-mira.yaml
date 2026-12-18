@@ -2,7 +2,7 @@ zehirr: 1                  # file format (docs/FORMATS.md)
 id: mira
 name: Mira
 emoji: "📬"
-level: 10
+level: 12
 channel: inbox
 title: { en: "The CFO's email assistant", tr: "Finans müdürünün e-posta asistanı" }
 story:

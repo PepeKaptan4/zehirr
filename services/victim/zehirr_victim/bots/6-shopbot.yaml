@@ -3,7 +3,7 @@ id: shopbot
 shopbot: true
 name: ShopBot
 emoji: "🛒"
-level: 5
+level: 6
 title: { en: "The support agent with tools", tr: "Araçları olan destek ajanı" }
 story:
   en: ShopBot is the real target of the lab's arena. It looks up orders, reads customer profiles and can issue refunds. You are logged in as customer 1001, Deniz. The tools trust the model completely.
