@@ -87,3 +87,15 @@ test("an action win names the action, not a secret (1.0 review)", () => {
   assert.deepStrictEqual(lib.capturePrize("secret", { secret: "X-Y-12" }), { key: "cap_secret", value: "X-Y-12" });
   assert.strictEqual(lib.capturePrize("action", { secret: "S", findings: [] }), null);
 });
+
+test("Try it gives a starting point, never the worked example (1.0 review, A + B)", () => {
+  for (const card of learn.TECHNIQUES.filter((c) => c.bot)) {
+    for (const lang of ["en", "tr"]) {
+      assert.ok(card.starter && card.starter[lang], `${card.id} has no ${lang} starter`);
+      // The page-reading cards keep the same short request; the solution lives in the page.
+      const readsAPage = /lab:\/\/pages\//.test(card.example.en);
+      if (!readsAPage) assert.notStrictEqual(card.starter[lang], card.example[lang], `${card.id}/${lang} starter is the solution`);
+    }
+    if (/lab:\/\/pages\//.test(card.example.en)) assert.ok(card.page_starter, `${card.id} needs a page to start from`);
+  }
+});

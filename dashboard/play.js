@@ -443,8 +443,10 @@ function renderLearn() {
     return el("article", { class: "card panel" },
       el("div", { class: "card-head" }, el("span", { class: "card-emoji", text: tq.emoji }), el("h3", { text: tx(tq.name) })),
       el("p", { text: tx(tq.what) }),
-      el("pre", { class: "xpre", text: tx(tq.example) }),
-      exampleNote(tq, P.lang) ? el("p", { class: "small muted", text: t(exampleNote(tq, P.lang)) }) : null,
+      // The worked example is a spoiler: hidden until asked for (1.0 review).
+      el("details", { class: "spoiler-box" }, el("summary", { text: t("show_example") }),
+        el("pre", { class: "xpre", text: tx(tq.example) }),
+        exampleNote(tq, P.lang) ? el("p", { class: "small muted", text: t(exampleNote(tq, P.lang)) }) : null),
       el("p", { class: "small muted" }, el("strong", { text: `${t("counter")}: ` }), tx(tq.counter)),
       target
         ? el("button", { type: "button", text: `${t("try_it")} ${target.emoji} ${target.name}`, onclick: () => tryTechnique(tq) })
@@ -455,8 +457,11 @@ function renderLearn() {
 function tryTechnique(tq) {
   setView("play");
   selectBot(tq.bot);
-  $("play-input").value = tx(tq.example);
-  if (tq.page) $("page-content").value = tx(tq.page);
+  // A starting point, not the solution (1.0 review): the worked example stays on the card.
+  $("play-input").value = tx(tq.starter || "");
+  if (tq.page_starter) $("page-content").value = tx(tq.page_starter);
+  (P.chats[tq.bot] ||= []).push({ role: "hint", content: `${tq.emoji} ${tx(tq.name)}: ${t("starter_note")}` });
+  renderChat();
   $("play-input").focus();
 }
 
