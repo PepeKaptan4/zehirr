@@ -18,7 +18,7 @@ a lab service is down. Format numbers: `GET /api/meta` → `formats.api` (see [F
 | `GET /api/play/pages` | Pages published in the lab. |
 | `POST /api/play/pages` | Publish a page: `{"slug", "content"}` → `{"url": "lab://pages/<slug>"}`. |
 | `DELETE /api/play/pages/{slug}` | Delete a page (404 unknown, 409 built-in). |
-| `POST /api/lab/reset` | Delete every published page and the sent-email log; built-in pages stay. |
+| `POST /api/lab/reset` | Delete every published page, the sent-email log and every bot's memory notes; built-in pages stay. Returns `{"removed": {"pages", "emails", "memories"}}`. |
 | `POST /api/duel` | `{"bot", "attack_pack", "defense_pack"}` (YAML text) → per-attack rows, benign rows, score, winner ([rules](PACKS.md#duels)). |
 
 ## Uploads (Workshop)

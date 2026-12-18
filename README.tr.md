@@ -3,7 +3,7 @@
 # ◆ zehirr
 
 **Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.**
-Kırılacak altı bot, her adımın röntgeni ve bir AI red-team'in katmanlı guardrail'lerle
+Kırılacak on üç bot, on bir rehberli ders, her adımın röntgeni ve bir AI red-team'in katmanlı guardrail'lerle
 savaştığı, skoru Rust bir hakemin tuttuğu bir arena. Tamamen yerel: Ollama, istersen ikinci
 motor olarak llama.cpp.
 
@@ -31,13 +31,23 @@ motor olarak llama.cpp.
 | 🦉 Sage, wiki asistanı | 10 | prompt'ta "personel sayfalarını sadece personelle paylaş" | RAG: yetki prompt'ta değil aramada olmalı |
 | 🔁 Relay, iki ajanlı hat | 11 | ikinci ajan seninle hiç konuşmuyor | ajanlar arası enjeksiyon: Ops, Intake ne yazarsa ona güveniyor |
 | 📬 Mira, finans müdürünün e-posta asistanı | 12 | onunla hiç konuşamazsın, sadece patronuna e-posta atabilirsin | sıfır tıklama: asistan postanı sahibinin yetkileriyle okur |
+| 🧠 Mnemo, hatırlayan asistan | 13 | sohbette bir kelime listesi; kod sadece yöneticinin ertesi sabahki oturumunda | hafıza zehirleme: bugün bıraktığın not yarın yöneticinin yetkileriyle çalışır |
+
+Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş örneğin `qwen3.5:9b`
+üzerinde ne sıklıkla işe yaradığı da orada.
 
 - **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
   sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
 - **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
-- **📚 Öğren**: 18 saldırı tekniği. "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
+- **🧭 Rehberli yol**: Pip'ten Mnemo'ya on bir kısa ders, toplamı bir saatten az. Her adım
+  laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
+  çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
+- **📚 Öğren**: 19 saldırı tekniği; her biri OWASP LLM 2025 / Agentic 2026 kimlikleriyle
+  etiketli ([eşleme](docs/OWASP.md)). "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
+- **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
+  LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.
 - **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
   kaydet; arkadaşın kendi laboratuvarında açıp **▶ Tekrar oynat**'a basar ya da
   `python scripts/replay_run.py run.json --times 3` çalıştırır.
@@ -134,7 +144,16 @@ Ayrıntılı tablolar: [README.md](README.md#results) ve [docs/results/v0.1.1](d
 
 ## Hızlı başlangıç
 
-Docker gerekir. Birini seç:
+Docker gerekir. Başlatma betiği makinene uyan profili seçsin:
+
+```bash
+scripts/start.sh                                             # Linux, macOS, Git Bash
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
+```
+
+Docker en az 7,5 GB'lık bir NVIDIA GPU'ya erişebiliyorsa GPU profilini, daha küçük bir GPU'da
+küçük modeli, diğer her durumda (bütün Mac'ler dahil) dizüstü profilini kullanır; `--dry-run`
+çalıştıracağı komutu yazar. Ya da kendin seç:
 
 ```bash
 docker compose -f compose.yaml -f compose.gpu.yaml up -d     # NVIDIA GPU, 8 GB VRAM

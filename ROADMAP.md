@@ -70,14 +70,20 @@ confidence intervals stay available for people who want them; nobody needs them 
 
 - ✅ Prebuilt images on GHCR, so `docker compose up` downloads instead of building
   (`.github/workflows/release.yml`, amd64 and arm64).
-- ✅ A small-model profile for laptops without a GPU (`.env.laptop`). Still open: choosing it
-  automatically.
+- ✅ A small-model profile for laptops without a GPU (`.env.laptop`), chosen automatically by
+  the start scripts.
 - ✅ Smaller default install: garak and PyRIT moved to `compose.engines.yaml` (red 3.02 GB → 343 MB).
 - ✅ Stable, documented formats ([docs/FORMATS.md](docs/FORMATS.md), [docs/API.md](docs/API.md)).
 - ✅ Tested on Windows, macOS and Linux in CI, plus a model-free smoke test of the whole lab.
 - ✅ Two in-between levels before Citadel (Ivy, Warden), measured.
-- Still open: a guided path of ~10 short lessons through the bots; a docs site with GIFs of
-  each level.
+- ✅ A guided path: eleven short lessons through the bots that check themselves from what the
+  lab reports, with quizzes and a takeaway each.
+- ✅ Level 13, Mnemo: memory poisoning (OWASP ASI06), with a lesson and a Learn card.
+- ✅ OWASP LLM 2025 / Agentic 2026 ids on every Learn card ([docs/OWASP.md](docs/OWASP.md)).
+- ✅ Choosing the profile automatically (`scripts/start.sh`, `scripts/start.ps1`).
+- ✅ A shareable progress card (PNG, not verified, no secrets).
+- ✅ Every level recorded live as a GIF, with measured rates ([docs/LEVELS.md](docs/LEVELS.md)).
+- Still open: MITRE ATLAS ids (we could not confirm the current names); a docs site.
 
 ## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
 

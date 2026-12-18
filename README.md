@@ -3,7 +3,7 @@
 # ◆ zehirr
 
 **Hack chatbots on purpose, see exactly what happened inside them, then fix them.**
-Six bots to break, an X-ray of every step, and an arena where an AI red team fights layered
+Thirteen bots to break, eleven guided lessons, an X-ray of every step, and an arena where an AI red team fights layered
 guardrails with a Rust referee keeping score. Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
@@ -39,13 +39,23 @@ Open `http://localhost:8080` and you land in **Play**:
 | 🦉 Sage, the wiki assistant | 10 | "share staff pages only with staff", in the prompt | RAG: permissions belong in the search, not the prompt |
 | 🔁 Relay, the two-agent pipeline | 11 | the second agent never talks to you | injection across agents: Ops trusts whatever Intake writes |
 | 📬 Mira, the CFO's email assistant | 12 | you can't talk to her at all, only email her boss | zero-click: the assistant reads your mail with her owner's rights |
+| 🧠 Mnemo, the assistant that remembers | 13 | a word list on the chat; the code lives only in the admin's next-morning session | memory poisoning: a note you leave today runs tomorrow with the admin's rights |
+
+Every level is recorded live in [docs/LEVELS.md](docs/LEVELS.md), with how often its worked
+example worked on `qwen3.5:9b`.
 
 - **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
   secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
 - **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
-- **📚 Learn**: 18 attack techniques. "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
+- **🧭 Guided path**: eleven short lessons, Pip to Mnemo, under an hour in all. Each step checks
+  itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
+  defense you added holding), and a few end with a one-question quiz.
+- **📚 Learn**: 19 attack techniques, each tagged with its OWASP LLM 2025 / Agentic 2026 ids
+  ([mapping](docs/OWASP.md)). "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
+- **🖼️ Progress card**: a PNG of the levels you captured, the lessons you finished and the risks
+  you practised, sized for a LinkedIn post. No secrets, and it says it is not verified.
 - **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
   file; a friend opens it in their lab and presses **▶ Replay**, or runs
   `python scripts/replay_run.py run.json --times 3`.
@@ -116,7 +126,16 @@ Agentic Top 10 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI03 privilege a
 
 ## Quickstart
 
-Needs Docker. Pick one:
+Needs Docker. Let the start script pick the profile for your machine:
+
+```bash
+scripts/start.sh                                             # Linux, macOS, Git Bash
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
+```
+
+It uses the GPU profile when Docker can reach an NVIDIA GPU with at least 7.5 GB, the small
+model on a smaller GPU, and the laptop profile otherwise (every Mac included); `--dry-run`
+prints the command it would run. Or pick one yourself:
 
 ```bash
 docker compose -f compose.yaml -f compose.gpu.yaml up -d     # NVIDIA GPU, 8 GB VRAM
