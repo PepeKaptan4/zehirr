@@ -109,3 +109,14 @@ test("a lesson advances step by step, counts repeats and remembers skips", () =>
   const sum = lib.lessonSummary([{ id: "a" }, { id: "b" }, { id: "c" }], { a: st, b: { done: true, skipped: [] }, c: { done: false } });
   assert.deepStrictEqual(sum, { done: 2, clean: 1, total: 3 });
 });
+
+test("every card names its risks, and every id is a real OWASP 2025/2026 or CWE entry", () => {
+  const { RISKS } = require("../learn.js");
+  for (const card of TECHNIQUES) {
+    assert.ok(card.owasp?.length, `${card.id} has no risk ids`);
+    for (const id of card.owasp) assert.ok(RISKS[id], `${card.id}: unknown id ${id}`);
+  }
+  // The ids the Rust judge reports must be in the same list.
+  const judge = fs.readFileSync(path.join(__dirname, "..", "..", "core", "src", "judge.rs"), "utf8");
+  for (const m of judge.matchAll(/=> "((?:LLM|ASI)\d\d)"/g)) assert.ok(RISKS[m[1]], `judge id ${m[1]}`);
+});

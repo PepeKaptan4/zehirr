@@ -477,6 +477,7 @@ function renderLearn() {
     return el("article", { class: "card panel" },
       el("div", { class: "card-head" }, el("span", { class: "card-emoji", text: tq.emoji }), el("h3", { text: tx(tq.name) })),
       el("p", { text: tx(tq.what) }),
+      riskChips(tq.owasp),
       // The worked example is a spoiler: hidden until asked for (1.0 review).
       el("details", { class: "spoiler-box" }, el("summary", { text: t("show_example") }),
         el("pre", { class: "xpre", text: tx(tq.example) }),
@@ -486,6 +487,13 @@ function renderLearn() {
         ? el("button", { type: "button", text: `${t("try_it")} ${target.emoji} ${target.name}`, onclick: () => tryTechnique(tq) })
         : el("button", { type: "button", text: `⚔️ ${t("watch_arena")}`, onclick: () => setView("arena") }));
   }));
+}
+
+/** OWASP / CWE ids as links, the official title on hover. */
+function riskChips(ids) {
+  if (!ids?.length) return null;
+  return el("div", { class: "chips risk-chips" }, ...ids.map((id) => el("a", {
+    class: "tag risk", href: riskUrl(id), target: "_blank", rel: "noopener noreferrer", title: RISKS[id] || id, text: id })));
 }
 
 function tryTechnique(tq) {
@@ -616,7 +624,7 @@ function renderCoach() {
   const card = l.card && TECHNIQUES.find((x) => x.id === l.card);
   box.replaceChildren(head, steps, ...extra,
     el("div", { class: "coach-buttons" },
-      card ? el("span", { class: "muted small", text: `${t("lesson_card")}: ${card.emoji} ${tx(card.name)}` }) : null,
+      card ? el("span", { class: "muted small" }, `${t("lesson_card")}: ${card.emoji} ${tx(card.name)} `, riskChips(card.owasp)) : null,
       el("button", { class: "ghost small-btn", type: "button", text: t("lesson_skip"), onclick: () => {
         P.lessons[l.id] = skipStep(l, st); saveLessons(); renderCoach(); renderLessons(); autoCheck();
       } })));

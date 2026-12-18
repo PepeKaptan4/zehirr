@@ -294,3 +294,7 @@ button:disabled { opacity: .5; cursor: progress; }
 .quiz p { margin: 0; }
 .quiz-opt { text-align: left; }
 @media (max-width: 720px) { .lesson-row { grid-template-columns: 22px 1fr auto; } .lesson-emoji, .lesson-status { display: none; } }
+.risk-chips { gap: 4px; }
+a.tag.risk { text-decoration: none; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; }
+a.tag.risk:hover { text-decoration: underline; }
+.coach-buttons .risk-chips { display: inline-flex; vertical-align: middle; }
