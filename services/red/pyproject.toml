@@ -17,10 +17,21 @@ dependencies = [
 engines = [
     "garak>=0.12",
     "pyrit>=1.1",
+    # garak needs torch; listed here so the CPU build below is the one that gets locked.
+    "torch>=2.4",
 ]
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21"]
+
+# CPU-only torch: the Docker images never use a GPU for these layers, and the CUDA wheels
+# would add gigabytes. Locked in uv.lock like everything else.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

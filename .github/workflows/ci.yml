@@ -24,8 +24,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync
-      - run: uv run pytest -q
+      - run: uv sync --locked
+      - run: uv run --locked pytest -q
 
   plugins:
     name: example plugin

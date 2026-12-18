@@ -20,10 +20,22 @@ ml = [
     # NeMo's "openai" engine, used to reach llama.cpp's local /v1 (never a cloud API).
     "langchain-openai>=0.2",
     "presidio-analyzer>=2.2",
+    # Presidio's spaCy model, pinned by URL so it is locked too (was `spacy download`).
+    "en-core-web-sm",
 ]
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "respx>=0.21"]
+
+# CPU-only torch: the Docker images never use a GPU for these layers, and the CUDA wheels
+# would add gigabytes. Locked in uv.lock like everything else.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

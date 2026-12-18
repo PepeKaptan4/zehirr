@@ -12,9 +12,14 @@ Thanks for wanting to help. Good first contributions:
 ## Running the tests
 
 ```bash
-cd services/victim && uv run pytest      # also blue and red
-cd core && cargo test                    # or run it in the rust:1-slim container
+cd services/victim && uv run --locked pytest   # also blue, red and mcp_partner
+cd core && cargo test --locked                # or run it in the rust:1-slim container
+node --test dashboard/tests                   # dashboard helpers (lib.js)
 ```
+
+Dependencies are locked: `services/*/uv.lock` and `core/Cargo.lock` are committed, and the
+Docker images install exactly what they list. Change a dependency with `uv add` / `uv lock`
+(or `cargo update -p`) and commit the lock file with it.
 
 ## Ground rules
 

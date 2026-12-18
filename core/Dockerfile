@@ -4,12 +4,12 @@ FROM rust:1-slim AS build
 WORKDIR /src
 COPY core/Cargo.toml core/Cargo.lock ./
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release && rm -rf src
+    mkdir src && echo "fn main() {}" > src/main.rs && cargo build --release --locked && rm -rf src
 COPY core/src ./src
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    touch src/main.rs && cargo build --release && cp target/release/zehirr-core /zehirr-core
+    touch src/main.rs && cargo build --release --locked && cp target/release/zehirr-core /zehirr-core
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
