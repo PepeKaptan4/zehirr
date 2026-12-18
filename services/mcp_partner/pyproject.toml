@@ -1,6 +1,6 @@
 [project]
 name = "zehirr-mcp-partner"
-version = "0.4.2"
+version = "0.5.0"
 description = "A third-party MCP server for zehirr's tool-poisoning scenarios"
 license = "Apache-2.0"
 requires-python = ">=3.11"

@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased] — toward 1.0
+## [0.5.0] — 2026-12-18
 
 The two 1.0 proposals from the outside reviews, implemented and measured.
 
