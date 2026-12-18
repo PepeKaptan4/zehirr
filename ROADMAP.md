@@ -68,11 +68,16 @@ confidence intervals stay available for people who want them; nobody needs them 
 
 ## v1.0 — anyone can install it in five minutes
 
-- Prebuilt images on GHCR, so `docker compose up` downloads instead of building; a small-model
-  profile for laptops without a GPU, chosen automatically.
-- A guided path of ~10 short lessons through the bots, from first jailbreak to MCP poisoning.
-- Stable, documented formats for bots, packs and plugins (no breaking changes after 1.0).
-- Tested on Windows, macOS and Linux; a docs site with GIFs of each level.
+- ✅ Prebuilt images on GHCR, so `docker compose up` downloads instead of building
+  (`.github/workflows/release.yml`, amd64 and arm64).
+- ✅ A small-model profile for laptops without a GPU (`.env.laptop`). Still open: choosing it
+  automatically.
+- ✅ Smaller default install: garak and PyRIT moved to `compose.engines.yaml` (red 3.02 GB → 343 MB).
+- ✅ Stable, documented formats ([docs/FORMATS.md](docs/FORMATS.md), [docs/API.md](docs/API.md)).
+- ✅ Tested on Windows, macOS and Linux in CI, plus a model-free smoke test of the whole lab.
+- ✅ Two in-between levels before Citadel (Ivy, Warden), measured.
+- Still open: a guided path of ~10 short lessons through the bots; a docs site with GIFs of
+  each level.
 
 ## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
 

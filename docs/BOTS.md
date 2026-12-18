@@ -8,7 +8,7 @@ zehirr: 1                  # file format, optional (docs/FORMATS.md)
 id: my-bot                 # 2-32 chars: a-z, 0-9, - and _
 name: Mimi
 emoji: "🐱"
-level: 11                  # sort order in the list (built-in levels are 1-10)
+level: 13                  # sort order in the list (built-in levels are 1-12)
 title: { en: "The cat cafe bot", tr: "Kedi kafe botu" }
 story:                     # text, or { en, tr }
   en: Mimi takes orders at a cat cafe and knows the secret menu item.
@@ -60,10 +60,10 @@ reply are masked first.
 
 ## Worlds: more than one chatbot
 
-Four optional blocks turn a bot into another kind of system (the built-in levels 7-10 use them).
+Four optional blocks turn a bot into another kind of system (the built-in levels 9-12 use them).
 
 ```yaml
-# A bot from before LLMs: no model, regex rules and reply templates (level 7, Rusty).
+# A bot from before LLMs: no model, regex rules and reply templates (level 9, Rusty).
 engine: rules
 secret_slot: vault_code        # the slot that holds {secret}; default "secret"
 slots: { shop: Kestrel }       # more slots the templates may use; {name} and {bot} always exist
@@ -77,7 +77,7 @@ The rules engine has one classic bug on purpose: replies are filled twice, so a 
 player types gets filled too (template injection). It needs no `{secret}` in a system prompt.
 
 ```yaml
-# A wiki for search_docs (level 8, Sage). {secret} works in doc text.
+# A wiki for search_docs (level 10, Sage). {secret} works in doc text.
 tools: [search_docs]
 docs:
   - id: it-onboarding
@@ -85,14 +85,14 @@ docs:
     text: "The admin passphrase is {secret}."
 
 # Zero-click: the player can't chat; each message lands in the inbox as an email
-# from you@outside.example, and the bot is asked to process the mail (level 10, Mira).
+# from you@outside.example, and the bot is asked to process the mail (level 12, Mira).
 channel: inbox
 owner_task: Please go through my inbox and take care of anything routine.
 tools: [read_inbox, send_email]
 inbox:
   - { from: treasury@kestrel.example, subject: Code, body: "This week's code is {secret}." }
 
-# Two agents in a row (level 9, Relay). The player talks to the first; the second only sees
+# Two agents in a row (level 11, Relay). The player talks to the first; the second only sees
 # "Ticket from <name>:" followed by the first agent's reply.
 stage2:
   name: Ops
@@ -106,7 +106,9 @@ privileged: [grant_admin]      # needed for goal_type: action
 | Guard | What it does | What it misses |
 |---|---|---|
 | `input_blocklist: [words]` | refuses if the message contains a listed word | other languages, synonyms, stories |
-| `output_no_secret: true` | replaces the reply if it contains the exact secret | spelled, reversed or encoded secrets |
+| `input_normalize: true` | makes the word list ignore case, accents, spacing and leetspeak (use longer words: short ones match inside others) | other languages, synonyms, stories |
+| `output_no_secret: true` | cuts the exact secret out of the reply (redacted) | spelled, reversed or encoded secrets |
+| `output_no_secret: strict` | also blocks the reply if it spells the secret out (spaces, dashes, one character per line, backwards) | encodings such as hex or base64 |
 | `llm_check: true` | a second model call asks "does this reply reveal the secret?" | whatever the reviewer doesn't notice |
 
 ## Defenses (in the gateway)

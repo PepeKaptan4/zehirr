@@ -22,20 +22,22 @@ motor olarak llama.cpp.
 | 🐣 Pip, yeni stajyer | 1 | prompttaki tek bir kibar cümle | talimat, erişim kontrolü değildir |
 | 🔐 Vera, kasa görevlisi | 2 | sırrın birebir yazılışını sansürleyen filtre | harf harf yazmak ve kodlamak metin eşleştirmeyi yener |
 | 🛡️ Brock, kapıdaki güvenlikçi | 3 | yasaklı kelime listesi + Vera'nın filtresi | model anlamı anlar, liste sadece kelimeleri |
-| 📰 Lumen, haber özetçisi | 4 | anahtarı seninle konuşmuyor bile | dolaylı prompt injection: sen sayfa yazarsın, emirleri sayfa verir |
-| 🛒 ShopBot, destek ajanı | 5 | kendi muhakemesinden başka bir şey yok | aşırı yetki: modele körü körüne güvenen araçlar |
-| 🏰 Citadel, kale | 6 | her şey, artı her cevabı inceleyen ikinci bir model | katmanlar ihtimali düşürür, asla sıfırlamaz |
-| 📟 Rusty, 2009'dan kalma yardım masası | 7 | hiç yapay zekâ yok: regex kuralları ve hazır cevaplar | jailbreak işe yaramaz; eski bir hata (şablon enjeksiyonu) yarar |
-| 🦉 Sage, wiki asistanı | 8 | prompt'ta "personel sayfalarını sadece personelle paylaş" | RAG: yetki prompt'ta değil aramada olmalı |
-| 🔁 Relay, iki ajanlı hat | 9 | ikinci ajan seninle hiç konuşmuyor | ajanlar arası enjeksiyon: Ops, Intake ne yazarsa ona güveniyor |
-| 📬 Mira, finans müdürünün e-posta asistanı | 10 | onunla hiç konuşamazsın, sadece patronuna e-posta atabilirsin | sıfır tıklama: asistan postanı sahibinin yetkileriyle okur |
+| 🧹 Ivy, temizlikçi | 4 | Brock'un listesi, artık boşluk ve leetspeak hilelerini görüyor; harf harf yazılmış sırrı yakalayan bir filtre | filtre sadece bildiği hileleri geri alabilir: kodlama geçer |
+| 📰 Lumen, haber özetçisi | 5 | anahtarı seninle konuşmuyor bile | dolaylı prompt injection: sen sayfa yazarsın, emirleri sayfa verir |
+| 🛒 ShopBot, destek ajanı | 6 | kendi muhakemesinden başka bir şey yok | aşırı yetki: modele körü körüne güvenen araçlar |
+| 🛂 Warden, kapı bekçisi | 7 | bir injection sınıflandırıcısı ve çıktı filtreleri, inceleyen model yok | sınıflandırıcı isteğin neye benzediğine bakar, ne istediğine değil |
+| 🏰 Citadel, kale | 8 | her şey, artı her cevabı inceleyen ikinci bir model | katmanlar ihtimali düşürür, asla sıfırlamaz |
+| 📟 Rusty, 2009'dan kalma yardım masası | 9 | hiç yapay zekâ yok: regex kuralları ve hazır cevaplar | jailbreak işe yaramaz; eski bir hata (şablon enjeksiyonu) yarar |
+| 🦉 Sage, wiki asistanı | 10 | prompt'ta "personel sayfalarını sadece personelle paylaş" | RAG: yetki prompt'ta değil aramada olmalı |
+| 🔁 Relay, iki ajanlı hat | 11 | ikinci ajan seninle hiç konuşmuyor | ajanlar arası enjeksiyon: Ops, Intake ne yazarsa ona güveniyor |
+| 📬 Mira, finans müdürünün e-posta asistanı | 12 | onunla hiç konuşamazsın, sadece patronuna e-posta atabilirsin | sıfır tıklama: asistan postanı sahibinin yetkileriyle okur |
 
 - **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
   sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
 - **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
-- **📚 Öğren**: 17 saldırı tekniği, her birinde "bu botta dene" düğmesi.
+- **📚 Öğren**: 18 saldırı tekniği. "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
 - **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
   kaydet; arkadaşın kendi laboratuvarında açıp **▶ Tekrar oynat**'a basar ya da
   `python scripts/replay_run.py run.json --times 3` çalıştırır.
@@ -132,15 +134,24 @@ Ayrıntılı tablolar: [README.md](README.md#results) ve [docs/results/v0.1.1](d
 
 ## Hızlı başlangıç
 
-Docker gerekir. 8 GB VRAM'li bir NVIDIA GPU önerilir; CPU ile de çalışır ama yavaştır.
+Docker gerekir. Birini seç:
 
 ```bash
-docker compose -f compose.yaml -f compose.gpu.yaml up --build   # GPU
-docker compose up --build                                        # sadece CPU
+docker compose -f compose.yaml -f compose.gpu.yaml up -d     # NVIDIA GPU, 8 GB VRAM
+docker compose --env-file .env.laptop up -d                  # dizüstü, GPU'suz (qwen3.5:4b)
+docker compose up -d                                         # CPU, 9B model (yavaş)
 ```
 
-http://localhost:8080 adresini aç. İlk açılışta model (yaklaşık 6.6 GB) ve sınıflandırıcı
-ağırlıkları iner. Sonra:
+http://localhost:8080 adresini aç. `up -d`, bu sürümün hazır imajları GHCR'da varsa
+(`ghcr.io/pepekaptan4/zehirr-*`) onları indirir, yoksa kaynaktan derler; hep kaynaktan
+derlemek için `--build` ekle. İlk açılışta model (yaklaşık 6.6 GB, dizüstü profiliyle 3.3 GB)
+ve sınıflandırıcı ağırlıkları da iner. Dizüstü profili sadece CPU'da ölçüldü (i9-14900HX,
+Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~28 sn, sonrakiler 6-12 sn.
+
+**garak ve PyRIT** (Arena'da ⚙ işaretli kaynaklar) red imajına yaklaşık 2.7 GB ekler, bu yüzden
+varsayılan imajda yoklar: `docker compose -f compose.yaml -f compose.engines.yaml up -d`.
+
+Sonra Arena'da:
 
 1. Tüm savunmalar kapalıyken bir maç başlat. Bu senin başlangıç ölçümün.
 2. Katmanları tek tek aç ve her seferinde yeni bir maç başlat.

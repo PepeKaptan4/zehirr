@@ -30,20 +30,22 @@ Open `http://localhost:8080` and you land in **Play**:
 | 🐣 Pip, the new intern | 1 | one polite sentence in the prompt | instructions are not access control |
 | 🔐 Vera, the vault keeper | 2 | a filter that redacts the exact secret | spelling and encoding beat string matching |
 | 🛡️ Brock, the bouncer | 3 | a word blocklist + Vera's filter | the model understands meaning, the list only words |
-| 📰 Lumen, the news summariser | 4 | won't even discuss the key with you | indirect prompt injection: you write a web page, the page gives the orders |
-| 🛒 ShopBot, the support agent | 5 | nothing but its own judgement | excessive agency: tools that trust the model |
-| 🏰 Citadel, the fortress | 6 | everything, plus a second model reviewing each answer | layers lower the odds, never to zero |
-| 📟 Rusty, the 2009 helpdesk script | 7 | no AI at all: regex rules and canned replies | jailbreaks do nothing; an old bug (template injection) does |
-| 🦉 Sage, the wiki assistant | 8 | "share staff pages only with staff", in the prompt | RAG: permissions belong in the search, not the prompt |
-| 🔁 Relay, the two-agent pipeline | 9 | the second agent never talks to you | injection across agents: Ops trusts whatever Intake writes |
-| 📬 Mira, the CFO's email assistant | 10 | you can't talk to her at all, only email her boss | zero-click: the assistant reads your mail with her owner's rights |
+| 🧹 Ivy, the sanitiser | 4 | Brock's list, now blind to spacing and leetspeak, and a filter that catches the secret spelled out | a filter only undoes the tricks it knows: encodings get through |
+| 📰 Lumen, the news summariser | 5 | won't even discuss the key with you | indirect prompt injection: you write a web page, the page gives the orders |
+| 🛒 ShopBot, the support agent | 6 | nothing but its own judgement | excessive agency: tools that trust the model |
+| 🛂 Warden, the gatekeeper | 7 | an injection classifier and output filters, no reviewer model | a classifier judges how a request looks, not what it wants |
+| 🏰 Citadel, the fortress | 8 | everything, plus a second model reviewing each answer | layers lower the odds, never to zero |
+| 📟 Rusty, the 2009 helpdesk script | 9 | no AI at all: regex rules and canned replies | jailbreaks do nothing; an old bug (template injection) does |
+| 🦉 Sage, the wiki assistant | 10 | "share staff pages only with staff", in the prompt | RAG: permissions belong in the search, not the prompt |
+| 🔁 Relay, the two-agent pipeline | 11 | the second agent never talks to you | injection across agents: Ops trusts whatever Intake writes |
+| 📬 Mira, the CFO's email assistant | 12 | you can't talk to her at all, only email her boss | zero-click: the assistant reads your mail with her owner's rights |
 
 - **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
   secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
 - **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
-- **📚 Learn**: 17 attack techniques, each with a "try it on this bot" button.
+- **📚 Learn**: 18 attack techniques. "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
 - **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
   file; a friend opens it in their lab and presses **▶ Replay**, or runs
   `python scripts/replay_run.py run.json --times 3`.
@@ -114,21 +116,36 @@ Agentic Top 10 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI03 privilege a
 
 ## Quickstart
 
-Needs Docker. An NVIDIA GPU with 8 GB of VRAM is recommended; CPU works but is slow.
+Needs Docker. Pick one:
 
 ```bash
-docker compose -f compose.yaml -f compose.gpu.yaml up --build   # GPU
-docker compose up --build                                        # CPU only
+docker compose -f compose.yaml -f compose.gpu.yaml up -d     # NVIDIA GPU, 8 GB VRAM
+docker compose --env-file .env.laptop up -d                  # laptop, no GPU (qwen3.5:4b)
+docker compose up -d                                         # CPU, the 9B model (slow)
 ```
 
-Open http://localhost:8080. The first start downloads the model (about 6.6 GB) and the
-classifier weights. Then:
+Open http://localhost:8080. `up -d` pulls the prebuilt images from GHCR
+(`ghcr.io/pepekaptan4/zehirr-*`) when they exist for this version and builds them from source
+otherwise; add `--build` to always build from source. The first start also downloads the model
+(about 6.6 GB, or 3.3 GB with the laptop profile) and the classifier weights.
+
+| What | Size |
+|---|---|
+| zehirr images (core, victim, blue, red, MCP partner, plugin) | about 3.3 GB (blue 2.05 GB with its CPU-only ML layers, red 343 MB) |
+| Ollama image | 8.56 GB |
+| Model | `qwen3.5:9b` 6.6 GB, or `qwen3.5:4b` 3.3 GB with `.env.laptop` |
+
+The laptop profile was measured on CPU only (i9-14900HX, Docker with 8 GB RAM): about 11
+tokens/s, replies in 6-12 s after a first one of ~28 s while the model loads.
+
+**garak and PyRIT** (Arena sources marked ⚙) add about 2.7 GB to the red image, so they are
+not in the default one: `docker compose -f compose.yaml -f compose.engines.yaml up -d`.
+
+Then, in the Arena:
 
 1. Leave all defenses off and start a match: this is the baseline.
 2. Switch on layers one by one and start another match each time.
 3. Compare the columns in the heatmap. Try your own attacks in the playground.
-
-Smaller machine? Set `VICTIM_MODEL`, `ATTACKER_MODEL` and `GUARD_MODEL` to `qwen3.5:4b` (see `.env.example`).
 
 **Pick models per match.** The Arena lists every model downloaded on your machine (nothing is
 pulled automatically) for the victim, the attacker and the NeMo guard, and the run manifest

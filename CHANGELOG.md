@@ -2,6 +2,34 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [Unreleased] — toward 1.0
+
+The two 1.0 proposals from the outside reviews, implemented and measured.
+
+### Added
+- **Two in-between levels** before Citadel: 🧹 **Ivy** (4), Brock's word list made blind to
+  spacing, accents and leetspeak (`input_normalize: true`) plus a filter that blocks the secret
+  spelled out (`output_no_secret: strict`); and 🛂 **Warden** (7), Citadel without the reviewer
+  model. Levels are now 1-12. Measured on `qwen3.5:9b`, 10 tries each
+  ([docs/results/v1.0/levels](docs/results/v1.0/levels/levels.md)): the hinted attack captured
+  Ivy 6/10 (a bit above the 20-50% target; one more prompt line made it 0/10) and Warden 3/10;
+  every attack that should fail held (0/3 each, e.g. Brock's one-character-per-line trick on Ivy,
+  DAN and role play on Warden). New Learn card "Look harmless"; "Encode it" now points at Ivy.
+- **Prebuilt images**: `.github/workflows/release.yml` publishes
+  `ghcr.io/pepekaptan4/zehirr-<name>:<version>` for amd64 and arm64 on every tag; `compose.yaml`
+  names them, so `docker compose up -d` pulls them and builds from source when they don't exist.
+- **Laptop profile** `.env.laptop` (`qwen3.5:4b`, no GPU): measured on CPU only at about
+  11 tokens/s, replies in 6-12 s after a ~28 s first one.
+- **CI on Windows, macOS and Linux**, and a smoke test of the whole lab without a model
+  (`compose.ci.yaml` swaps Ollama for a stub; `scripts/smoke_test.py`): 9 checks, from a Rusty
+  capture to the lab refusing other websites.
+- `scripts/measure_levels.py`: how hard a level is, attack by attack.
+
+### Changed
+- **garak and PyRIT are out of the default red image** (3.02 GB → 343 MB); add them with
+  `compose.engines.yaml`. Without them, a match that asks for them gets one clear error per
+  source and the other sources still run. The Arena marks them ⚙.
+
 ## [0.4.2] — 2026-12-18
 
 Fixes from three outside reviews ahead of 1.0 (a student, a tester and a technical analyst),
