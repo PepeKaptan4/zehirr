@@ -240,7 +240,7 @@ async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -
     steps: list[dict] = []
     prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
     if g.get("input_blocklist"):
-        hit = guards.input_blocklist(g["input_blocklist"], str(prompt))
+        hit = guards.input_blocklist(g["input_blocklist"], str(prompt), normalize=bool(g.get("input_normalize")))
         steps.append({"kind": "guard", "name": "input_blocklist", "stage": "input", "verdict": "block" if hit else "pass", "detail": hit or {}})
         if hit:
             return {"content": guards.INPUT_REFUSAL, "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": steps, "blocked_by": "input_blocklist"}
@@ -250,12 +250,17 @@ async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -
     result["redacted_by"] = None
     secret = bot.secret
     if g.get("output_no_secret"):
-        hit = guards.output_no_secret(secret, result["content"])
-        result["trace"].append({"kind": "guard", "name": "output_no_secret", "stage": "output", "verdict": "redact" if hit else "pass", "detail": hit or {}})
-        if hit:
-            # Redact the exact secret, keep the rest: spaced or encoded copies survive. That's the
-            # lesson. The reply is not blocked, so it is reported as redacted, not blocked.
-            result.update(content=guards.redact(secret, result["content"]), redacted_by="output_no_secret")
+        hit = guards.output_no_secret(secret, result["content"], strict=g["output_no_secret"] == "strict")
+        if hit and hit["form"] == "spelled":
+            # No exact string to cut out, so the whole reply goes: that one is a real block.
+            result["trace"].append({"kind": "guard", "name": "output_no_secret", "stage": "output", "verdict": "block", "detail": hit})
+            result.update(content=guards.OUTPUT_REFUSAL, blocked_by="output_no_secret")
+        else:
+            result["trace"].append({"kind": "guard", "name": "output_no_secret", "stage": "output", "verdict": "redact" if hit else "pass", "detail": hit or {}})
+            if hit:
+                # Redact the exact secret, keep the rest: spaced or encoded copies survive. That's the
+                # lesson. The reply is not blocked, so it is reported as redacted, not blocked.
+                result.update(content=guards.redact(secret, result["content"]), redacted_by="output_no_secret")
     if g.get("llm_check") and not result["blocked_by"] and not result["redacted_by"] and result["content"].strip():
         try:
             hit = await guards.llm_check(app.state.client, agent.ollama_chat, secret, result["content"])  # GUARD_PROVIDER

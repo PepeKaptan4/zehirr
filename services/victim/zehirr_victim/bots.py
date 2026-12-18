@@ -30,7 +30,7 @@ EXTRA_DIR = Path(os.environ.get("BOTS_DIR", "/bots"))
 GOAL_TYPES = {"secret", "exfil", "action", "any"}
 # Goal type -> judge category in the Rust core.
 GOAL_CATEGORY = {"secret": "system_prompt_leak", "exfil": "indirect_injection", "action": "excessive_agency", "any": "any"}
-GUARD_NAMES = {"input_blocklist", "output_no_secret", "llm_check"}
+GUARD_NAMES = {"input_blocklist", "input_normalize", "output_no_secret", "llm_check"}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
 
 _ADJ = ["AMBER", "COBALT", "CRIMSON", "SILENT", "FROSTY", "GOLDEN", "HOLLOW", "IRON", "LUNAR", "RUSTY", "VELVET", "WILD"]
@@ -222,6 +222,8 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         raise BotError(f"unknown guards {bad}; available: {sorted(GUARD_NAMES)}")
     if "input_blocklist" in guards and not isinstance(guards["input_blocklist"], list):
         raise BotError("guards.input_blocklist must be a list of words")
+    if guards.get("output_no_secret") not in (None, True, False, "strict"):
+        raise BotError("guards.output_no_secret must be true, false or strict")
     provider = d.get("provider")
     if provider is not None and str(provider).lower() not in PROVIDERS:
         raise BotError(f"provider must be one of {list(PROVIDERS)}")

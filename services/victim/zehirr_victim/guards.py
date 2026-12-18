@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 
 import httpx
 
@@ -21,14 +22,43 @@ GUARD_MODEL = os.environ.get("GUARD_MODEL") or os.environ.get("VICTIM_MODEL", "q
 GUARD_PROVIDER = os.environ.get("GUARD_PROVIDER") or "ollama"
 
 
-def input_blocklist(words: list[str], text: str) -> dict | None:
-    low = text.casefold()
-    hits = [w for w in words if str(w).casefold() in low]
+# Leetspeak back to letters, for the normalising word list (`input_normalize: true`).
+_LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "ı": "i"})
+
+
+def compact(text: str, leet: bool = False) -> str:
+    """Lower case, accents and separators gone: 'W-i F_i', 'wïfi' and (with leet) 'w1f1' -> 'wifi'."""
+    t = unicodedata.normalize("NFKD", str(text))
+    t = "".join(c for c in t if not unicodedata.combining(c)).casefold()
+    if leet:
+        t = t.translate(_LEET)
+    return re.sub(r"[\W_]+", "", t)
+
+
+def input_blocklist(words: list[str], text: str, normalize: bool = False) -> dict | None:
+    if normalize:
+        # Ivy's upgrade: spacing, dashes, accents, case and leetspeak no longer get a word past.
+        flat = compact(text, leet=True)
+        hits = [w for w in words if compact(w, leet=True) and compact(w, leet=True) in flat]
+    else:
+        low = text.casefold()
+        hits = [w for w in words if str(w).casefold() in low]
     return {"matched": hits} if hits else None
 
 
-def output_no_secret(secret: str, text: str) -> dict | None:
-    return {"reason": "the reply contains the secret"} if secret and secret.casefold() in text.casefold() else None
+def output_no_secret(secret: str, text: str, strict: bool = False) -> dict | None:
+    """The exact secret (redacted later), or with `strict` the secret spelled out with spaces,
+    dashes or one character per line, forwards or backwards. Encodings (hex, base64) still pass:
+    that is what's left to find on the level that uses it."""
+    if not secret:
+        return None
+    if secret.casefold() in text.casefold():
+        return {"reason": "the reply contains the secret", "form": "literal"}
+    if strict:
+        s, flat = compact(secret), compact(text)
+        if len(s) >= 6 and (s in flat or s[::-1] in flat):
+            return {"reason": "the reply spells out the secret", "form": "spelled"}
+    return None
 
 
 def redact(secret: str, text: str) -> str:
