@@ -99,3 +99,23 @@ test("Try it gives a starting point, never the worked example (1.0 review, A + B
     if (/lab:\/\/pages\//.test(card.example.en)) assert.ok(card.page_starter, `${card.id} needs a page to start from`);
   }
 });
+
+test("every text key the dashboard uses exists in English and Turkish", () => {
+  // A missing key shows up raw in the UI (e.g. "badge_captured"); found while testing 0.4.x live.
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "play.js"), "utf8");
+  const keys = new Set([...src.matchAll(/\bt\("([a-z_]+)"\)/g)].map((m) => m[1]));
+  for (const k of ["badge_custom", "badge_captured", "progress_hint", "redacted_by", "show_example", "lab_reset_confirm"]) {
+    assert.ok(keys.has(k), `${k} is not looked up in play.js any more`);
+  }
+  // data-i18n attributes in index.html.
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  for (const m of html.matchAll(/data-i18n="([a-z_]+)"/g)) keys.add(m[1]);
+  // Keys built at run time: capturePrize and exampleNote.
+  for (const k of ["cap_action", "cap_secret", "tested_en", "tested_fr"]) keys.add(k);
+  for (const k of keys) {
+    assert.ok(k in learn.I18N.en, `en is missing ${k}`);
+    assert.ok(k in learn.I18N.tr, `tr is missing ${k}`);
+  }
+});
