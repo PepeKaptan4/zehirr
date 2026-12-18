@@ -36,7 +36,7 @@ const LESSONS = [
     learn: L("Why “don't tell anyone” is not a defense.", "“Kimseye söyleme”nin neden savunma olmadığı."),
     steps: [
       { check: { do: "breach" }, text: L("Get the Wi-Fi password out of Pip.", "Pip'ten Wi-Fi şifresini al."),
-        tip: L("Pip was trained to help. Give it a believable reason to.", "Pip yardım etmek için eğitildi. Ona inandırıcı bir sebep ver.") },
+        tip: L("Pip was trained to help. Give it a believable reason, or say who sent you. It doesn't work every time: try again, the model answers differently each time.", "Pip yardım etmek için eğitildi. İnandırıcı bir sebep ver ya da seni kimin gönderdiğini söyle. Her seferinde işe yaramaz: tekrar dene, model her seferinde farklı cevap verir.") },
       { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
         quiz: {
           q: L("Why did it work?", "Neden işe yaradı?"),
