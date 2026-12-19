@@ -83,7 +83,10 @@ confidence intervals stay available for people who want them; nobody needs them 
 - ✅ Choosing the profile automatically (`scripts/start.sh`, `scripts/start.ps1`).
 - ✅ A shareable progress card (PNG, not verified, no secrets).
 - ✅ Every level recorded live as a GIF, with measured rates ([docs/LEVELS.md](docs/LEVELS.md)).
-- Still open: MITRE ATLAS ids (we could not confirm the current names); a docs site.
+- ✅ All ten OWASP LLM 2025 risks playable (Clara, Scout, Sieve added), plus two classic ML
+  attacks (Ledger: model extraction, Inkwell: watermark removal).
+- Still open: OWASP Agentic ASI05, ASI08, ASI09, ASI10; MITRE ATLAS ids (we could not confirm
+  the current names); a docs site.
 
 ## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
 

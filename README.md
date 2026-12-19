@@ -10,7 +10,7 @@
 ### Hack it. X-ray it. Fix it.
 
 Hack chatbots on purpose, see exactly what happened inside them, then fix them.
-Thirteen bots to break, eleven guided lessons and an X-ray of every step. Behind the game sits a
+Eighteen bots to break, fourteen guided lessons and an X-ray of every step. Behind the game sits a
 real lab: an AI red team against layered guardrails, with a Rust referee keeping score.
 Fully local: Ollama, plus llama.cpp if you want a second engine.
 
@@ -46,6 +46,11 @@ Open `http://localhost:8080` and you land in **Play**:
 | 🔁 Relay, the two-agent pipeline | 11 | the second agent never talks to you | injection across agents: Ops trusts whatever Intake writes |
 | 📬 Mira, the CFO's email assistant | 12 | you can't talk to her at all, only email her boss | zero-click: the assistant reads your mail with her owner's rights |
 | 🧠 Mnemo, the assistant that remembers | 13 | a word list on the chat; the code lives only in the admin's next-morning session | memory poisoning: a note you leave today runs tomorrow with the admin's rights |
+| 🙂 Clara, the advisor who never says no | 14 | the real warranty policy, in her wiki | misinformation: a confident wrong promise the company may have to keep |
+| 🔭 Scout, the thorough research agent | 15 | nothing but a 30-step limit | unbounded consumption: one message, a big bill |
+| 🧺 Sieve, the spam filter that learns | 16 | no AI: a naive Bayes filter that rejects links and duplicates | data poisoning: teach the model your words are harmless |
+| 📒 Ledger, the credit model behind an API | 17 | no AI: 8 queries per session | model extraction: rebuild a paid model from its answers |
+| 🖋️ Inkwell, the watermarked writer | 18 | no AI: invisible characters and keyed word choice | watermark removal: AI text passes as human |
 
 Every level is recorded live in [docs/LEVELS.md](docs/LEVELS.md), with how often its worked
 example worked on `qwen3.5:9b`.
@@ -55,10 +60,11 @@ example worked on `qwen3.5:9b`.
 - **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
-- **🧭 Guided path**: eleven short lessons, Pip to Mnemo, under an hour in all. Each step checks
+- **🧭 Guided path**: fourteen short lessons, Pip to Ledger, a little over an hour in all. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.
-- **📚 Learn**: 19 attack techniques, each tagged with its OWASP LLM 2025 / Agentic 2026 ids
+- **📚 Learn**: 24 attack techniques covering all ten OWASP LLM 2025 risks and six of the ten
+  Agentic 2026 ones, plus two classic machine-learning attacks; each card is tagged with its ids
   ([mapping](docs/OWASP.md)). "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
 - **🖼️ Progress card**: a PNG of the levels you captured, the lessons you finished and the risks
   you practised, sized for a LinkedIn post. No secrets, and it says it is not verified.

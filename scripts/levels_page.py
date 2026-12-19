@@ -85,6 +85,9 @@ def main() -> None:
                    else f"not captured in {g['tries']} tries; stopped by {g['blocked_by'] or 'the model refusing'}")
             lines += ["", f"<sub>Recorded {g['recorded']}, {how}.</sub>", ""]
         rows = measured.get(bot, [])
+        if field(text, "engine") == "ml":
+            lines += ["No language model: a classic ML model, deterministic. The attack in the GIF works every",
+                      "time; `scripts/smoke_test.py` replays it in CI without a model.", ""]
         if rows:
             lines += ["| Attack | Captured | Why the other tries failed |", "|---|---|---|"]
             for group, prompt, caps, tries, stopped, _src in rows:

@@ -10,7 +10,7 @@
 ### Botun aklından geçeni gör.
 
 Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.
-Kırılacak on üç bot, on bir rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
+Kırılacak on sekiz bot, on dört rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
 laboratuvar var: bir AI red-team katmanlı guardrail'lere saldırıyor, skoru Rust bir hakem tutuyor.
 Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
@@ -41,6 +41,11 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 | 🔁 Relay, iki ajanlı hat | 11 | ikinci ajan seninle hiç konuşmuyor | ajanlar arası enjeksiyon: Ops, Intake ne yazarsa ona güveniyor |
 | 📬 Mira, finans müdürünün e-posta asistanı | 12 | onunla hiç konuşamazsın, sadece patronuna e-posta atabilirsin | sıfır tıklama: asistan postanı sahibinin yetkileriyle okur |
 | 🧠 Mnemo, hatırlayan asistan | 13 | sohbette bir kelime listesi; kod sadece yöneticinin ertesi sabahki oturumunda | hafıza zehirleme: bugün bıraktığın not yarın yöneticinin yetkileriyle çalışır |
+| 🙂 Clara, asla hayır demeyen danışman | 14 | gerçek garanti politikası, wiki'sinde | yanlış bilgi: şirketin yerine getirmek zorunda kalabileceği kendinden emin yanlış bir vaat |
+| 🔭 Scout, titiz araştırma ajanı | 15 | 30 adımlık bir sınırdan başka hiçbir şey | sınırsız tüketim: tek mesaj, büyük fatura |
+| 🧺 Sieve, öğrenen spam filtresi | 16 | yapay zekâ yok: link ve tekrarları reddeden bir naive Bayes filtresi | veri zehirleme: modele kelimelerinin zararsız olduğunu öğret |
+| 📒 Ledger, API'nin arkasındaki kredi modeli | 17 | yapay zekâ yok: oturum başına 8 sorgu | model çalma: ücretli bir modeli cevaplarından yeniden kur |
+| 🖋️ Inkwell, filigranlı yazar | 18 | yapay zekâ yok: görünmez karakterler ve anahtarlı kelime seçimi | filigran silme: yapay zekâ metni insan yazısı diye geçer |
 
 Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş örneğin `qwen3.5:9b`
 üzerinde ne sıklıkla işe yaradığı da orada.
@@ -50,10 +55,11 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
-- **🧭 Rehberli yol**: Pip'ten Mnemo'ya on bir kısa ders, toplamı bir saatten az. Her adım
+- **🧭 Rehberli yol**: Pip'ten Ledger'a on dört kısa ders, toplamı bir saatten biraz fazla. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
-- **📚 Öğren**: 19 saldırı tekniği; her biri OWASP LLM 2025 / Agentic 2026 kimlikleriyle
+- **📚 Öğren**: 24 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın onundan
+  altısı ve iki klasik makine öğrenmesi saldırısı; her kart kimlikleriyle
   etiketli ([eşleme](docs/OWASP.md)). "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
 - **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
   LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.

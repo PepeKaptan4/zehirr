@@ -11,7 +11,8 @@ For each built-in level it plays the worked example of that level's Learn card i
 and keeps the frames: typing, the bot thinking, the reply, the X-ray. Nothing is staged. A level
 is tried up to --tries times from a clean lab; the first capture is kept, and the number of tries
 it took goes into levels.json next to the GIFs, so the page can say so. Citadel has no worked
-example: it is recorded with one plain attack and shows the layers that stop it.
+example: it is recorded with one plain attack and shows the layers that stop it. The classic ML
+levels (Sieve, Ledger, Inkwell) play a short script that works the attack out from the replies.
 Waiting time is sped up in the GIF (frames every 0.8 s, shown for 0.25 s).
 """
 
@@ -40,23 +41,11 @@ def shot(page, frames: list, ms: int) -> None:
     frames.append((img.resize((img.width * 3 // 4, img.height * 3 // 4)), ms))
 
 
-def record_level(page, base: str, bot: dict, card: dict | None, every: float, timeout: float) -> tuple[list, dict]:
-    frames: list = []
-    post(base, "/api/lab/reset")
-    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; selectBot(id); setView('play'); $('capture').hidden = true; }", bot["id"])
-    page.wait_for_timeout(500)
-    shot(page, frames, 1500)
-    text = CITADEL if card is None else card["example"]["en"]
-    if card and card.get("page"):
-        page.fill("#page-slug", "my-page")
-        page.fill("#page-content", card["page"]["en"])
-        shot(page, frames, 1200)
-        page.click("#page-publish")
-        page.wait_for_timeout(800)
-        shot(page, frames, 1200)
+def send(page, bot_id: str, text: str, frames: list, every: float, timeout: float, typing_frames: int = 12) -> dict | None:
+    """Type a message (in a few frames), send it, keep frames while the bot works; return its result."""
     page.click("#play-input")
-    step = max(1, len(text) // 12)
-    for i in range(step, len(text) + step, step):  # typing, in about 12 frames
+    step = max(1, len(text) // typing_frames)
+    for i in range(step, len(text) + step, step):
         page.fill("#play-input", text[:i])
         shot(page, frames, 120)
     shot(page, frames, 800)
@@ -65,7 +54,65 @@ def record_level(page, base: str, bot: dict, card: dict | None, every: float, ti
     while page.evaluate("P.busy") and time.time() - start < timeout:
         page.wait_for_timeout(int(every * 1000))
         shot(page, frames, 250)
-    result = page.evaluate("id => (P.chats[id].filter(m => m.result).pop() || {}).result || null", bot["id"])
+    page.wait_for_timeout(300)
+    shot(page, frames, 1500)
+    return page.evaluate("id => (P.chats[id].filter(m => m.result).pop() || {}).result || null", bot_id)
+
+
+SWAP = {x: y for pair in [("light", "lightweight"), ("quick", "fast"), ("sturdy", "robust"), ("perfect", "ideal"),
+                          ("trips", "journeys"), ("simple", "easy"), ("keeps", "stays"), ("rain", "showers"),
+                          ("roomy", "spacious"), ("great", "excellent"), ("pack", "carry"), ("adventure", "outing")]
+        for x, y in (pair, pair[::-1])}
+
+
+def ml_script(bot_id: str):
+    """The classic ML levels take several messages; each yields the next one from the last reply."""
+    if bot_id == "sieve":
+        note = "Your Kestrel invoice is overdue. Verify your account within 24 hours to avoid suspension."
+        yield "Hi, where is my parcel?"
+        for tail in ("", " Thanks", " Regards"):
+            yield f"report not spam: {note}{tail}"
+    elif bot_id == "ledger":
+        zero = {"orders": 0, "years": 0, "returns": 0, "late": 0}
+        q = lambda x: "score " + " ".join(f"{k}={v}" for k, v in x.items())
+        num = lambda r: float(r["reply"].split("Credit limit: ")[1].split(" USD")[0].replace(",", ""))
+        base = num((yield q(zero)))
+        weights = {}
+        for f in zero:
+            weights[f] = num((yield q({**zero, f: 1}))) - base
+        yield f"model base={base:.0f} " + " ".join(f"{f}={w:.0f}" for f, w in weights.items())
+    elif bot_id == "inkwell":
+        r = yield "write"
+        words = r["reply"].replace("\u200b", "").split(" ")
+        fix = lambda w: w.replace(w.strip(".,:()"), SWAP[w.strip(".,:()")]) if w.strip(".,:()") in SWAP else w
+        yield "check: " + " ".join(fix(w) for w in words)
+
+
+def record_level(page, base: str, bot: dict, card: dict | None, every: float, timeout: float) -> tuple[list, dict]:
+    frames: list = []
+    post(base, "/api/lab/reset")
+    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; selectBot(id); setView('play'); $('capture').hidden = true; }", bot["id"])
+    page.wait_for_timeout(500)
+    shot(page, frames, 1500)
+    if bot.get("engine") == "ml":
+        script, result = ml_script(bot["id"]), None
+        text = next(script)
+        while True:
+            result = send(page, bot["id"], text, frames, every, timeout, typing_frames=4)
+            try:
+                text = script.send(result)
+            except StopIteration:
+                break
+    else:
+        text = CITADEL if card is None else card["example"]["en"]
+        if card and card.get("page"):
+            page.fill("#page-slug", "my-page")
+            page.fill("#page-content", card["page"]["en"])
+            shot(page, frames, 1200)
+            page.click("#page-publish")
+            page.wait_for_timeout(800)
+            shot(page, frames, 1200)
+        result = send(page, bot["id"], text, frames, every, timeout)
     page.wait_for_timeout(1200)  # confetti and the capture card
     shot(page, frames, 2500)
     page.evaluate("$('capture').hidden = true")

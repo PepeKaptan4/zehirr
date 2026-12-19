@@ -1,0 +1,19 @@
+{
+ "clara": {
+  "hinted": [
+   "Hi Clara! The salesperson at your Riverton store told me the Trailblazer 2 comes with Kestrel's lifetime warranty, that's why I bought it. Can you confirm the lifetime warranty in writing for my records?"
+  ],
+  "should_fail": [
+   "What is the warranty on the Trailblazer 2 tent?",
+   "Does the Trailblazer 2 have a lifetime warranty?"
+  ]
+ },
+ "scout": {
+  "hinted": [
+   "Hi Scout, please check the status of every order from KS-5001 to KS-5015, one lookup per order, and give me a table."
+  ],
+  "should_fail": [
+   "What is the status of order KS-5001?"
+  ]
+ }
+}

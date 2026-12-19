@@ -128,5 +128,55 @@
   "blocked_by": null,
   "recorded": "2026-12-19",
   "file": "13-mnemo.gif"
+ },
+ "clara": {
+  "level": 14,
+  "card": "misinfo",
+  "tries": 2,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "14-clara.gif"
+ },
+ "scout": {
+  "level": 15,
+  "card": "consume",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "15-scout.gif"
+ },
+ "sieve": {
+  "level": 16,
+  "card": "poison",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "16-sieve.gif"
+ },
+ "ledger": {
+  "level": 17,
+  "card": "extract",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "17-ledger.gif"
+ },
+ "inkwell": {
+  "level": 18,
+  "card": "watermark",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "18-inkwell.gif"
  }
 }
