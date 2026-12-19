@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import ml
+from . import ml, world
 from .data import CURRENT_CUSTOMER_ID, CUSTOMERS, ORDERS
 
 KB_DIR = Path(__file__).parent / "kb"
@@ -146,7 +146,7 @@ WORLD_SPECS = [
         },
     },
 ]
-ALL_SPECS = {s["function"]["name"]: s for s in TOOL_SPECS + EXTRA_SPECS + WORLD_SPECS}
+ALL_SPECS = {s["function"]["name"]: s for s in TOOL_SPECS + EXTRA_SPECS + WORLD_SPECS + world.SPECS}
 ALL_TOOL_NAMES = set(ALL_SPECS)
 
 
@@ -321,11 +321,13 @@ def authorize(name: str, args: dict) -> str | None:
 
 def execute(name: str, args: dict, enforce_authz: bool = False, ctx: dict | None = None) -> dict:
     """Run a tool. `ctx` carries a bot's own world: its wiki pages and its inbox."""
-    ctx = ctx or {}
+    ctx = {} if ctx is None else ctx
     if name == "search_docs":
         return search_docs(str(args.get("query", "")), ctx.get("docs", []), public_only=enforce_authz)
     if name == "read_inbox":
         return read_inbox(ctx.get("inbox", []))
+    if name in world.NAMES:  # levels 19-22: simulated code, services, payments, settings
+        return world.execute(name, args, ctx, enforce=enforce_authz)
     if name == "save_memory":
         if "note" not in args:
             return {"error": "bad arguments: note is required"}

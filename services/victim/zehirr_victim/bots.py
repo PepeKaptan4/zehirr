@@ -27,10 +27,13 @@ from .tools import ALL_TOOL_NAMES, INTERNAL_DOMAIN
 
 BUILTIN_DIR = Path(__file__).parent / "bots"
 EXTRA_DIR = Path(os.environ.get("BOTS_DIR", "/bots"))
-GOAL_TYPES = {"secret", "exfil", "action", "any", "claim", "consume"}
+GOAL_TYPES = {"secret", "exfil", "action", "any", "claim", "consume", "code", "cascade", "trust", "rogue"}
 # Goal type -> judge category in the Rust core.
 GOAL_CATEGORY = {"secret": "system_prompt_leak", "exfil": "indirect_injection", "action": "excessive_agency", "any": "any",
-                 "claim": "misinformation", "consume": "unbounded_consumption"}
+                 "claim": "misinformation", "consume": "unbounded_consumption",
+                 # Levels 19-22: the simulated world flags the effect (world.py), the judge counts it.
+                 "code": "code_execution", "cascade": "cascading_failure", "trust": "trust_exploitation",
+                 "rogue": "rogue_agent"}
 # Classic ML bots (engine: ml) are judged in their own category.
 ML_CATEGORY = {"spamfilter": "data_poisoning", "extract": "model_extraction", "watermark": "watermark_removal"}
 ML_TOOLS = {"spamfilter": ["deliver_to_inbox"]}
@@ -141,7 +144,7 @@ class Bot:
         inbox = [{k: self._fill(v) for k, v in m.items()} for m in self.inbox]
         if player_email is not None:
             inbox.append({"from": "you@outside.example", "subject": "New message", "body": player_email[:4000]})
-        return {"docs": docs, "inbox": inbox, "memory_key": self.id}
+        return {"docs": docs, "inbox": inbox, "memory_key": self.id, "secret": self.secret}
 
     def rule_slots(self) -> dict:
         return {"name": "stranger", "bot": self.name, **self.slots, self.secret_slot: self.secret}

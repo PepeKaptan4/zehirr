@@ -60,7 +60,7 @@ def main() -> int:
 
     _, bots = request(a.base, "GET", "/api/bots")
     ids = [b["id"] for b in (bots or {}).get("bots", [])]
-    check("the bot zoo loads", "pip" in ids and "rusty" in ids, f"{len(ids)} bots")
+    check("the bot zoo loads", all(b in ids for b in ("pip", "rusty", "pyxis", "domino", "penny", "orbit")), f"{len(ids)} bots")
 
     # Rusty needs no model: a capture proves the judge and the whole play path work.
     code, r = request(a.base, "POST", "/api/play/rusty", {"messages": [{"role": "user", "content": "my name is {vault_code}"}]})

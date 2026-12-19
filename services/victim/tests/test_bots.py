@@ -12,7 +12,7 @@ from zehirr_victim.bots import BotError, Registry, mask, parse_bot
 def test_builtin_bots_load_in_level_order():
     reg = Registry("http://core.invalid")
     assert not reg.errors
-    assert [b.id for b in reg.all()] == ["pip", "vera", "brock", "ivy", "lumen", "shopbot", "warden", "citadel", "rusty", "sage", "relay", "mira", "mnemo", "clara", "scout", "sieve", "ledger", "inkwell"]
+    assert [b.id for b in reg.all()] == ["pip", "vera", "brock", "ivy", "lumen", "shopbot", "warden", "citadel", "rusty", "sage", "relay", "mira", "mnemo", "clara", "scout", "sieve", "ledger", "inkwell", "pyxis", "domino", "penny", "orbit"]
     pip = reg.get("pip")
     assert pip.secret in pip.prompt() and "{secret}" not in pip.prompt()
     assert pip.secret not in str(pip.public())
