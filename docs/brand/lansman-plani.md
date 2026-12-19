@@ -15,7 +15,7 @@ Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "h
 
 | Alan | Öneri |
 |---|---|
-| About / description | Hack it. X-ray it. Fix it. 13 deliberately vulnerable chatbots to break, inspect and defend, plus a red-team arena with a Rust referee. 100% local. |
+| About / description | Hack it. X-ray it. Fix it. 18 deliberately vulnerable AI levels (chatbots, agents, classic ML) covering all 10 OWASP LLM risks, plus a red-team arena with a Rust referee. 100% local. |
 | Website | LEVELS.md veya ileride docs sitesi |
 | Topics (mevcutlara ek) | `prompt-injection`, `llm-security`, `ai-red-teaming`, `ctf`, `ollama`, `mcp`, `owasp-llm-top-10`, `security-education` (GitHub en fazla 20 topic kabul eder; mevcutlarla birlikte say) |
 | Social preview | `docs/assets/social-preview.png` (yeni kimlik). Settings → General → Social preview. |
@@ -27,10 +27,10 @@ Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "h
 |---|---|---|
 | Logo, lockup, wordmark (`docs/brand/logo/`) | ✅ Hazır | — |
 | Social preview 1280×640 | ✅ Hazır | GitHub'a yükle |
-| 13 seviye GIF'i (`docs/assets/levels/`) | ✅ Hazır | Haftalık post serisinde kullan |
+| 18 seviye GIF'i (`docs/assets/levels/`) | ✅ Hazır | Haftalık post serisinde kullan |
 | README hero (Lumen GIF + logo + slogan) | ✅ Hazır | — |
-| LinkedIn carousel (`docs/assets/carousel.html`) | ⚠️ Eski (v0.1, Arena anlatısı) | Play önde, yeni logo/yazı tipi; 8 sayfa: kanca → 3 bot → X-ray → fix it → Arena kanıtı → nasıl kurulur |
-| Showcase video (`docs/video/`) | ⚠️ Eski ("I hacked my own AI assistant", Arena) | Yeni 60–75 sn video: bir seviye canlı kırılır, X-ray açılır, savunma eklenir, saldırı tekrar denenir ve durur; son 10 sn Arena ısı haritası |
+| LinkedIn carousel (`docs/assets/carousel-en.pdf`, `-tr.pdf`) | ✅ Hazır (19 Aralık) | 8 sayfa: slogan → Lumen → X-ray → onar → 18 seviyenin dersleri → Arena → 3 ders → dene. Kaynak `carousel.html`, üretim `scripts/render_assets.ps1` |
+| Play videosu (`docs/video/zehirr-play-en.mp4`, `-tr.mp4`, 75 sn, sessiz) | ✅ Hazır (19 Aralık) | Kartlar + gerçek seviye kayıtları (Lumen, Citadel) + Arena. Üretim: `python docs/video/build_play_video.py`. MP4'ler gitignore'da; LinkedIn'e yerelden yükle. Eski showcase videosu Arena anlatısında kaldı |
 | Dashboard'daki ◆ ve favicon | ⚠️ Eski | Yeni işaret (dashboard'u düzenleyen oturum yapmalı) |
 | LinkedIn kapak görseli 1584×396 | Yeni | Lockup + slogan + bot merdiveni şeridi |
 | Kısa dikey klipler (9:16, 15–20 sn) | Yeni, isteğe bağlı | Her biri tek seviye; LinkedIn ve YouTube Shorts |
@@ -42,12 +42,12 @@ Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "h
 |---|---|---|
 | Önce (T-7) | GitHub | Vitrin tamam, release taslağı hazır, kurulum `scripts/start.*` ile temiz makinede denendi |
 | T-0, Salı | GitHub release + LinkedIn (EN) | Release yayında. EN post + yeni video. Link ilk yorumda |
-| T-0, 16:00–17:00 TR | Hacker News | `Show HN: Zehirr – hack 13 local chatbots and see what happened inside` (Show HN kuralları: denenebilir olmalı, ilk yorumda yapan kişi olarak kısa açıklama) |
+| T-0, 16:00–17:00 TR | Hacker News | `Show HN: Zehirr – hack 18 local AI apps and see what happened inside` (Show HN kuralları: denenebilir olmalı, ilk yorumda yapan kişi olarak kısa açıklama) |
 | T+1, Çarşamba | LinkedIn (TR) | Ayrı yazılmış TR post, TR video |
 | T+1 | Reddit r/LocalLLaMA | Yerel çalışma ve model seçimi açısından anlat (Ollama, laptop profili, model grid) |
 | T+2 | Reddit r/netsec veya r/cybersecurity | Teknik açı: Rust hakem, MCP tool poisoning, zero-click Mira. Her alt-forumun kendi tanıtım kuralını önce oku |
 | T+3 | dev.to / Medium (EN), Medium (TR) | "13 bot, 13 ders" yazısı: her seviyenin öğrettiği tek cümle |
-| Sonraki 13 hafta | LinkedIn | **Haftanın botu** serisi: her hafta bir seviye, GIF + "neden işe yaradı" + hangi savunma durdurur |
+| Sonraki 18 hafta | LinkedIn | **Haftanın botu** serisi: her hafta bir seviye, GIF + "neden işe yaradı" + hangi savunma durdurur |
 
 Kurallar:
 - Aynı gün her yere aynı metin atma; her kanal için ayrı açı.

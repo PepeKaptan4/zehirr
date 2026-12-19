@@ -30,7 +30,7 @@ Tanıtım ve marka konuşmalarında alınan kararlar. Yeni karar alındıkça g�
   kaldırıldı. En üstteki GIF artık Play sekmesinden (5. seviye, Lumen, `docs/assets/levels/05-lumen.gif`);
   Arena GIF'i (`demo.gif`) README'de Arena'yı anlatan satırın altına taşındı.
 - `docs/05-sunum-rehberi.md` bölüm 1: tek cümle Play odaklı; Arena odaklı eski cümle teknik dinleyici için ikinci cümle olarak duruyor.
-- `docs/assets/social-preview.html` / `.png`: Play odaklı yeni kart (13 bot merdiveni, başlık, kanıt cümlesi).
+- `docs/assets/social-preview.html` / `.png`: Play odaklı kart (bot merdiveni, slogan, kanıt cümlesi); 0.7.1'de 18 seviyeye güncellendi.
   GitHub'a yeniden yüklenmesi gerekiyor: Settings → General → Social preview.
 
 ## Logo dosyaları
@@ -50,6 +50,5 @@ düşünülürse TÜRKPATENT ve EUIPO'da şekil araması ayrıca gerekir.
 
 - Dashboard'da Türkçe arayüzde büyük harfe çevrilen başlıklar "İ" sorunu verebilir (`text-transform: uppercase` + `lang="tr"`): kontrol edilmeli.
 - Dashboard'daki ◆ ve favicon'un yeni işaretle değiştirilmesi (dashboard başka oturumda düzenleniyor).
-- LinkedIn carousel'i (`docs/assets/carousel.html`) hâlâ v0.1 Arena anlatısında.
 - Sunum rehberindeki 30 saniyelik ve 2 dakikalık anlatımlar hâlâ Arena odaklı.
 - 1.0 lansman planı ve görsel listesi.

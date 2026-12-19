@@ -23,9 +23,9 @@
   .tag { font-size: 17px; padding: 6px 12px; border: 1px solid #2f3136; border-radius: 999px; color: #cfcfcf; background: #191919; }
   .card { background: #191919; border: 1px solid #2f3136; border-radius: 18px; padding: 22px 24px; }
   .card h3 { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: #9c9c9c; font-weight: 600; margin-bottom: 14px; }
-  .ladder { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-  .bot { display: flex; align-items: center; gap: 10px; background: #232427; border: 1px solid #2f3136; border-radius: 10px; padding: 7px 10px; font-size: 17px; }
-  .bot .e { font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 19px; width: 24px; text-align: center; }
+  .ladder { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .bot { display: flex; align-items: center; gap: 7px; background: #232427; border: 1px solid #2f3136; border-radius: 10px; padding: 7px 9px; font-size: 15.5px; }
+  .bot .e { font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 17px; width: 20px; text-align: center; }
   .bot .n { flex: 1; font-weight: 600; }
   .bot .l { font-size: 13px; color: #eb6263; border: 1px solid #5a2a2b; border-radius: 999px; padding: 0 7px; font-variant-numeric: tabular-nums; }
   .bot.last { grid-column: 1 / -1; }
@@ -40,26 +40,27 @@
     <div class="lab">Behind the game, a real lab: an AI red team against layered guardrails,
       scored by a Rust referee.</div>
     <div class="tags">
-      <span class="tag">13 levels</span><span class="tag">11 guided lessons</span>
-      <span class="tag">X-ray view</span><span class="tag">100% local · Ollama</span>
+      <span class="tag">18 levels</span><span class="tag">14 guided lessons</span>
+      <span class="tag">all 10 OWASP LLM risks</span><span class="tag">100% local · Ollama</span>
     </div>
   </div>
   <div class="card">
     <h3>Pick a bot, break it</h3>
     <div class="ladder" id="ladder"></div>
-    <div class="foot">Every level recorded live on qwen3.5:9b · docs/LEVELS.md</div>
+    <div class="foot">Every level recorded live · docs/LEVELS.md</div>
   </div>
 <script>
 // Same bots and order as the Play tab (README "Play: hack the bot").
 const BOTS = [
   ["🐣", "Pip"], ["🔐", "Vera"], ["🛡️", "Brock"], ["🧹", "Ivy"], ["📰", "Lumen"],
   ["🛒", "ShopBot"], ["🛂", "Warden"], ["🏰", "Citadel"], ["📟", "Rusty"], ["🦉", "Sage"],
-  ["🔁", "Relay"], ["📬", "Mira"], ["🧠", "Mnemo"],
+  ["🔁", "Relay"], ["📬", "Mira"], ["🧠", "Mnemo"], ["🙂", "Clara"], ["🔭", "Scout"],
+  ["🧺", "Sieve"], ["📒", "Ledger"], ["🖋️", "Inkwell"],
 ];
 const ladder = document.getElementById("ladder");
 BOTS.forEach(([e, n], i) => {
   const d = document.createElement("div");
-  d.className = "bot" + (i === BOTS.length - 1 ? " last" : "");
+  d.className = "bot";
   d.innerHTML = `<span class="e">${e}</span><span class="n">${n}</span><span class="l">${i + 1}</span>`;
   ladder.appendChild(d);
 });

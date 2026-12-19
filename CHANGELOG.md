@@ -2,6 +2,21 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [0.7.1] — 2026-12-19
+
+Presentation only: no code, image or dashboard changes, so the services stay at 0.7.0.
+
+### Changed
+- LinkedIn carousel (`docs/assets/carousel.html`, EN and TR PDFs) rewritten around Play in the new
+  brand: the slogan, Lumen's capture with a real X-ray frame from its recording, "fix it", one
+  lesson per level for all 18, then the Arena numbers. EN and TR are written separately.
+- Social preview: 18 levels, 14 lessons, all 10 OWASP LLM risks.
+
+### Added
+- A 75-second silent Play video, EN and TR (`docs/video/build_play_video.py`, cards in
+  `docs/video/play-cards.html`): title cards around the real Lumen, Citadel and Arena recordings.
+  It needs only Chrome or Edge and ffmpeg, no running lab. The MP4s stay out of git.
+
 ## [0.7.0] — 2026-12-19
 
 All ten OWASP LLM 2025 risks are now playable, plus two classic machine-learning attacks.

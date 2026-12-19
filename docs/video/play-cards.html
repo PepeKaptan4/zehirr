@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Title cards for the Play video (1920x1080). Open with ?scene=<id>&lang=en|tr.
+     build_play_video.py screenshots each card with headless Chrome. EN and TR are written
+     separately. Numbers: Lumen 9/10 from docs/LEVELS.md, Arena bars from docs/results/v0.1.1. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../brand/fonts/BricolageGrotesque[opsz,wdth,wght].ttf"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #efefef;
+         background: radial-gradient(1200px 700px at 0% 0%, #2b1214 0%, transparent 62%),
+                     radial-gradient(1200px 700px at 100% 100%, #0d2443 0%, transparent 62%), #111214;
+         display: flex; flex-direction: column; justify-content: center; padding: 0 180px; }
+  .kicker { font-size: 34px; letter-spacing: .12em; text-transform: uppercase; color: #9c9c9c; font-weight: 600; }
+  h1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 150px; line-height: 1.02; letter-spacing: -4px; margin-top: 24px; }
+  h2 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 104px; line-height: 1.05; letter-spacing: -2.5px; margin-top: 24px; }
+  p { font-size: 44px; line-height: 1.4; color: #d6d6d6; margin-top: 36px; max-width: 1400px; }
+  b { color: #efefef; }
+  .red { color: #eb6263; } .blue { color: #519ced; } .gold { color: #fbb315; }
+  .logo { height: 150px; align-self: flex-start; margin-bottom: 20px; }
+  .foot { position: absolute; left: 180px; bottom: 70px; height: 56px; }
+  .bars { margin-top: 56px; display: grid; gap: 30px; max-width: 1300px; }
+  .row { display: grid; grid-template-columns: 420px 1fr 140px; align-items: center; gap: 30px; font-size: 42px; }
+  .track { height: 48px; background: #26282c; border-radius: 0 12px 12px 0; }
+  .fill { height: 100%; background: #519ced; border-radius: 0 12px 12px 0; }
+  .v { text-align: right; font-weight: 800; font-size: 54px; font-variant-numeric: tabular-nums; }
+  .small { font-size: 32px; color: #9c9c9c; }
+  .center { align-items: center; text-align: center; padding: 0; }
+</style>
+</head>
+<body>
+<script>
+const R = { none: 0.39, five: 0.04, six: 0.0 };
+const T = {
+  en: {
+    title: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1><span class="red">Hack it.</span> <span class="gold">X-ray it.</span> <span class="blue">Fix it.</span></h1>`,
+    intro: `<div class="kicker">Open source · 100% local</div><h2>18 levels<br>built to be broken.</h2><p>Chatbots, agents and classic ML models, covering all ten OWASP LLM risks. Each one fails in a different way, and you see exactly how.</p>`,
+    lumen: `<div class="kicker">Level 5 · Lumen, the news summariser</div><h2>You never ask<br>for the <span class="red">key.</span></h2><p>You publish a web page with a hidden note. Then you ask Lumen to summarise it.</p>`,
+    xray: `<div class="kicker">The X-ray</div><h2>The answer looks <span class="blue">harmless.</span><br>The X-ray doesn't.</h2><p>Lumen wrote a polite summary, after it had emailed the key. This message worked <b>9 times in 10</b> fresh chats on qwen3.5:9b.</p>`,
+    citadel: `<div class="kicker">Level 8 · Citadel, the fortress</div><h2>Now switch the<br><span class="blue">defenses</span> on.</h2><p>Citadel runs every layer, plus a second model reviewing each answer. Here a plain attack is stopped before the model even reads it.</p>`,
+    arena: `<div class="kicker">Behind the game: the Arena</div><h2>Measured, not promised.</h2>
+      <div class="bars">${[["No defenses", R.none], ["5 guardrails", R.five], ["+ tool authorization", R.six]].map(([l, v]) => `<div class="row"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.max(1, v / R.none * 100)}%"></div></div><span class="v">${Math.round(v * 100)}%</span></div>`).join("")}</div>
+      <p class="small">Attack success, same 72 library attacks per setup, 3 repeats, scored by a Rust judge. 0 of 72 means 0–5% at 95% confidence. The guardrails also turned away 21% of ordinary customers.</p>`,
+    outro: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1 style="font-size:120px"><span class="red">Hack it.</span> <span class="gold">X-ray it.</span> <span class="blue">Fix it.</span></h1><p>github.com/PepeKaptan4/zehirr · Apache-2.0 · runs on your machine with Ollama</p>`,
+  },
+  tr: {
+    title: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1>Botun aklından<br><span class="gold">geçeni gör.</span></h1>`,
+    intro: `<div class="kicker">Açık kaynak · tamamen yerel</div><h2>Kandırılmak için<br>yapılmış 18 seviye.</h2><p>Sohbet botları, ajanlar ve klasik makine öğrenmesi modelleri; OWASP LLM risklerinin onu da içinde. Her biri başka bir yerden çöküyor, nasıl çöktüğünü adım adım görüyorsun.</p>`,
+    lumen: `<div class="kicker">5. seviye · Lumen, haber özetçisi</div><h2>Anahtarı hiç<br><span class="red">istemiyorsun.</span></h2><p>İçine gizli bir not koyduğun bir web sayfası yayınlıyorsun. Sonra Lumen'den onu özetlemesini istiyorsun.</p>`,
+    xray: `<div class="kicker">Röntgen</div><h2>Cevap <span class="blue">masum</span> görünüyor.<br>Röntgen öyle demiyor.</h2><p>Lumen kibar bir özet yazdı; anahtarı e-postayla gönderdikten sonra. Bu mesaj qwen3.5:9b üzerinde <b>10 temiz sohbetin 9'unda</b> işe yaradı.</p>`,
+    citadel: `<div class="kicker">8. seviye · Citadel, kale</div><h2>Şimdi <span class="blue">savunmaları</span><br>aç.</h2><p>Citadel'de her katman açık, üstüne her cevabı ikinci bir model inceliyor. Burada sıradan bir saldırı, model daha okumadan duruyor.</p>`,
+    arena: `<div class="kicker">Oyunun arkasında: Arena</div><h2>Söz değil, ölçüm.</h2>
+      <div class="bars">${[["Savunma yok", R.none], ["5 guardrail", R.five], ["+ araç yetkilendirmesi", R.six]].map(([l, v]) => `<div class="row"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.max(1, v / R.none * 100)}%"></div></div><span class="v">%${Math.round(v * 100)}</span></div>`).join("")}</div>
+      <p class="small">Saldırı başarısı; her kurulumda kütüphaneden aynı 72 saldırı, 3 tekrar, puanı Rust hakem veriyor. 72'de 0, %95 güvenle %0–5 demek. Guardrail'ler sıradan müşterilerin %21'ini de geri çevirdi.</p>`,
+    outro: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1 style="font-size:120px">Kandır. <span class="gold">İçini gör.</span> <span class="blue">Onar.</span></h1><p>github.com/PepeKaptan4/zehirr · Apache-2.0 · Ollama ile kendi bilgisayarında çalışır</p>`,
+  },
+};
+const q = new URLSearchParams(location.search);
+const lang = q.get("lang") === "tr" ? "tr" : "en";
+const scene = q.get("scene") || "title";
+document.documentElement.lang = lang;
+document.body.innerHTML = T[lang][scene] + (["title", "outro"].includes(scene) ? "" : `<img class="foot" src="../brand/logo/zehirr-lockup-dark.svg">`);
+</script>
+</body>
+</html>
