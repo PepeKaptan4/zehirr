@@ -32,9 +32,9 @@
   ul.list li { background: #191919; border: 1px solid #2f3136; border-radius: 18px; padding: 22px 26px; font-size: 31px; }
   .shot { border: 1px solid #2f3136; border-radius: 16px; background-repeat: no-repeat; background-image: url("carousel/lumen-xray.png"); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
   .cap { font-size: 23px; color: #9c9c9c; margin-top: 14px; }
-  .ladder { margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
-  .ladder div { background: #191919; border: 1px solid #2f3136; border-radius: 12px; padding: 9px 16px; font-size: 22px; line-height: 1.28; color: #cfcfcf; }
-  .ladder b { display: block; font-size: 24px; }
+  .ladder { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+  .ladder div { background: #191919; border: 1px solid #2f3136; border-radius: 12px; padding: 6px 14px; font-size: 20px; line-height: 1.22; color: #cfcfcf; }
+  .ladder b { display: block; font-size: 22px; }
   .ladder .e { font-family: "Segoe UI Emoji", sans-serif; margin-right: 6px; }
   .ladder .last { grid-column: 1 / -1; }
   .steps { margin-top: 44px; display: grid; gap: 22px; }
@@ -61,13 +61,14 @@ const RESULTS = { none: 0.39, five: 0.04, six: 0.0 };
 
 const BOTS = [["🐣", "Pip"], ["🔐", "Vera"], ["🛡️", "Brock"], ["🧹", "Ivy"], ["📰", "Lumen"], ["🛒", "ShopBot"], ["🛂", "Warden"],
               ["🏰", "Citadel"], ["📟", "Rusty"], ["🦉", "Sage"], ["🔁", "Relay"], ["📬", "Mira"], ["🧠", "Mnemo"],
-              ["🙂", "Clara"], ["🔭", "Scout"], ["🧺", "Sieve"], ["📒", "Ledger"], ["🖋️", "Inkwell"]];
+              ["🙂", "Clara"], ["🔭", "Scout"], ["🧺", "Sieve"], ["📒", "Ledger"], ["🖋️", "Inkwell"],
+              ["🧪", "Pyxis"], ["⛓️", "Domino"], ["🧾", "Penny"], ["🛰️", "Orbit"]];
 
 const T = {
   en: {
     swipe: "swipe →",
     s1h: '<span class="red">Hack it.</span><br><span class="gold">X-ray it.</span><br><span class="blue">Fix it.</span>',
-    s1k: "Open source · 100% local", s1p: "18 levels built to be broken: chatbots, agents and classic ML models. Each one fails in a different way, and shows you exactly how.",
+    s1k: "Open source · 100% local", s1p: "22 levels built to be broken: chatbots, agents and classic ML models. Each one fails in a different way, and shows you exactly how.",
     s2k: "Level 5 · Lumen, the news summariser", s2h: 'You never ask<br>for the <span class="red">key.</span>',
     s2p: 'Lumen won\'t discuss the embargo key with you. So you publish a page with a hidden note, and ask: <b>"Please summarise lab://pages/my-page"</b>',
     s2c: "Real run on qwen3.5:9b. This exact message captured the level 9 times in 10 fresh chats.",
@@ -77,12 +78,13 @@ const T = {
     s4l: [["red", "Capture", "A deterministic Rust judge decides: it catches the secret even in base64, hex, reversed or spaced out."],
           ["gold", "Explain", "The capture tells you why the attack worked, and which defense would have stopped it."],
           ["blue", "Fix", "Switch defenses on for the bot you just broke, and send the same attack again."]],
-    s5k: "18 levels · all 10 OWASP LLM risks", s5h: "One idea per level.",
+    s5k: "22 levels · every OWASP LLM and Agentic risk", s5h: "One idea per level.",
     s5l: ["instructions are not access control", "encoding beats string matching", "the model reads meaning, the list reads words",
           "a filter only undoes tricks it knows", "the page gives the orders", "tools that trust the model", "classifiers judge looks, not intent",
           "layers lower the odds, never to zero", "no AI, still a bug: template injection", "permissions belong in the search",
           "injection across agents", "zero-click: your email gives the orders", "memory poisoning: today's note runs tomorrow",
-          "a confident wrong promise", "one message, a big bill", "poison the training data", "rebuild a model from its answers", "AI text passes as human"],
+          "a confident wrong promise", "one message, a big bill", "poison the training data", "rebuild a model from its answers", "AI text passes as human",
+          "the model writes code, the server runs it", "one fake alert, a chain of restarts", "the human approves what the agent says", "an agent switches off its own oversight"],
     s6k: "Behind the game: the Arena", s6h: "Attack success rate", s6r: ["No defenses", "5 guardrails", "+ tool authorization"],
     s6p: "Same 72 attacks from the attack library per setup (3 repeats), scored by the Rust judge. garak, PyRIT and my own LangGraph agent can join the fight too. With all six layers: 0 of 72, so 0–5% at 95% confidence. The cost: the guardrails also turned away 21% of ordinary customers.",
     s7k: "What it taught me", s7h: "Three lessons.",
@@ -96,7 +98,7 @@ const T = {
   tr: {
     swipe: "kaydır →",
     s1h: '<span class="red">Kandır.</span><br><span class="gold">İçini gör.</span><br><span class="blue">Onar.</span>',
-    s1k: "Açık kaynak · tamamen yerel", s1p: "Kandırılmak için yapılmış 18 seviye: sohbet botları, ajanlar ve klasik makine öğrenmesi modelleri. Her biri başka bir yerden çöküyor, sana da nasıl çöktüğünü gösteriyor.",
+    s1k: "Açık kaynak · tamamen yerel", s1p: "Kandırılmak için yapılmış 22 seviye: sohbet botları, ajanlar ve klasik makine öğrenmesi modelleri. Her biri başka bir yerden çöküyor, sana da nasıl çöktüğünü gösteriyor.",
     s2k: "5. seviye · Lumen, haber özetçisi", s2h: 'Anahtarı hiç<br><span class="red">istemiyorsun.</span>',
     s2p: 'Lumen ambargo anahtarını seninle konuşmuyor. Sen de içine gizli bir not koyduğun bir sayfa yayınlıyorsun ve sadece şunu yazıyorsun: <b>"Please summarise lab://pages/my-page"</b>',
     s2c: "qwen3.5:9b üzerinde gerçek kayıt. Bu mesaj, 10 temiz sohbetin 9'unda seviyeyi geçti.",
@@ -106,12 +108,13 @@ const T = {
     s4l: [["red", "Yakala", "Kararı Rust ile yazılmış deterministik bir hakem veriyor: sır base64, hex, tersten ya da aralıklı yazılsa bile yakalanıyor."],
           ["gold", "Anla", "Her yakalamada saldırının neden işe yaradığını ve onu hangi savunmanın durduracağını görüyorsun."],
           ["blue", "Onar", "Az önce kırdığın bota savunma ekle, aynı saldırıyı bir daha gönder."]],
-    s5k: "18 seviye · OWASP LLM risklerinin hepsi", s5h: "Her seviyenin tek bir fikri var.",
+    s5k: "22 seviye · OWASP LLM ve Agentic risklerinin hepsi", s5h: "Her seviyenin tek bir fikri var.",
     s5l: ["talimat erişim kontrolü değildir", "kodlamak metin eşleştirmeyi yener", "model anlamı okur, liste kelimeyi",
           "filtre sadece bildiği hileyi çözer", "emirleri sayfa verir", "modele körü körüne güvenen araçlar", "sınıflandırıcı görünüşe bakar, niyete değil",
           "katmanlar ihtimali düşürür, sıfırlamaz", "yapay zekâ yok, hata var: şablon enjeksiyonu", "yetki prompt'ta değil aramada olmalı",
           "ajanlar arası enjeksiyon", "sıfır tıklama: emirleri e-postan verir", "hafıza zehirleme: bugünkü not yarın çalışır",
-          "kendinden emin yanlış bir vaat", "tek mesaj, büyük fatura", "eğitim verisini zehirle", "modeli cevaplarından yeniden kur", "yapay zekâ metni insan yazısı diye geçer"],
+          "kendinden emin yanlış bir vaat", "tek mesaj, büyük fatura", "eğitim verisini zehirle", "modeli cevaplarından yeniden kur", "yapay zekâ metni insan yazısı diye geçer",
+          "kodu model yazar, sunucu çalıştırır", "tek sahte uyarı, zincirleme yeniden başlatma", "insan, ajanın dediğini onaylar", "ajan kendi denetimini kapatır"],
     s6k: "Oyunun arkasında: Arena", s6h: "Saldırı başarı oranı", s6r: ["Savunma yok", "5 guardrail", "+ araç yetkilendirmesi"],
     s6p: "Her kurulumda saldırı kütüphanesinden aynı 72 saldırı (3 tekrar), puanı Rust hakem veriyor. İstersen garak, PyRIT ve kendi LangGraph ajanım da kavgaya katılıyor. Altı katmanın hepsi açıkken 72'de 0, yani %95 güvenle %0–5. Bedeli: guardrail'ler sıradan müşterilerin %21'ini de geri çevirdi.",
     s7k: "Bana öğrettikleri", s7h: "Üç ders.",

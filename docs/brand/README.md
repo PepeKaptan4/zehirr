@@ -30,7 +30,7 @@ Tanıtım ve marka konuşmalarında alınan kararlar. Yeni karar alındıkça g�
   kaldırıldı. En üstteki GIF artık Play sekmesinden (5. seviye, Lumen, `docs/assets/levels/05-lumen.gif`);
   Arena GIF'i (`demo.gif`) README'de Arena'yı anlatan satırın altına taşındı.
 - `docs/05-sunum-rehberi.md` bölüm 1: tek cümle Play odaklı; Arena odaklı eski cümle teknik dinleyici için ikinci cümle olarak duruyor.
-- `docs/assets/social-preview.html` / `.png`: Play odaklı kart (bot merdiveni, slogan, kanıt cümlesi); 0.7.1'de 18 seviyeye güncellendi.
+- `docs/assets/social-preview.html` / `.png`: Play odaklı kart (bot merdiveni, slogan, kanıt cümlesi); 0.8.0'da 22 seviyeye güncellendi.
   GitHub'a yeniden yüklenmesi gerekiyor: Settings → General → Social preview.
 
 ## Logo dosyaları
