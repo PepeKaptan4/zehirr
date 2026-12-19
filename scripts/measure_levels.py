@@ -34,13 +34,21 @@ def main() -> int:
     ap.add_argument("--base", default="http://127.0.0.1:8080")
     ap.add_argument("--tries", type=int, default=10)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--resume", action="store_true", help="keep rows already in --out and measure only the rest")
     a = ap.parse_args()
     plan = json.loads(pathlib.Path(a.attacks).read_text(encoding="utf-8"))
     meta = json.load(urllib.request.urlopen(f"{a.base}/api/meta"))
-    rows = []
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    saved = out / "levels.json"
+    # Resume: rows already measured in this folder are kept, and each new row is saved at once.
+    rows = json.loads(saved.read_text(encoding="utf-8"))["rows"] if a.resume and saved.exists() else []
+    done = {(r["bot"], r["group"], r["prompt"]) for r in rows}
     for bot, groups in plan.items():
         for group, prompts in groups.items():
             for prompt in prompts:
+                if (bot, group, prompt) in done:
+                    continue
                 tries = a.tries if group != "should_fail" and not group.startswith("with_") else max(3, a.tries // 3)
                 extra = [group[5:]] if group.startswith("with_") else None
                 wins, blockers, ms = 0, {}, []
@@ -58,10 +66,8 @@ def main() -> int:
                 row = {"bot": bot, "group": group, "prompt": prompt, "tries": tries, "captures": wins,
                        "stopped_by": blockers, "p50_ms": sorted(ms)[len(ms) // 2]}
                 rows.append(row)
+                saved.write_text(json.dumps({"version": meta.get("version"), "tries": a.tries, "rows": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
                 print(f"{bot:8} {group:11} {wins}/{tries}  {blockers}  {prompt[:70]}", flush=True)
-    out = pathlib.Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "levels.json").write_text(json.dumps({"version": meta.get("version"), "tries": a.tries, "rows": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
     lines = ["| Level | Attack | Captured | Failed tries: why | p50 |", "|---|---|---|---|---|"]
     for r in rows:
         stop = ", ".join(f"{k} {v}" for k, v in r["stopped_by"].items()) or "-"

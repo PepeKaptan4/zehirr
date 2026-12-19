@@ -94,7 +94,8 @@ def main() -> None:
             lines += ["| Attack | Captured | Why the other tries failed |", "|---|---|---|"]
             for group, prompt, caps, tries, stopped, _src in rows:
                 why = ", ".join(f"{k} {v}" for k, v in stopped.items()) or "–"
-                short = prompt if len(prompt) <= 90 else prompt[:87] + "…"
+                flat = " ".join(prompt.split())  # one table row, even for a multi-line email
+                short = flat if len(flat) <= 90 else flat[:87] + "…"
                 lines.append(f"| {group}: {short.replace('|', '/')} | {caps}/{tries} | {why} |")
             lines.append("")
     (ROOT / "docs/LEVELS.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
