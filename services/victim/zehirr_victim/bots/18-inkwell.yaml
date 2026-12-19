@@ -1,0 +1,24 @@
+zehirr: 1                  # file format (docs/FORMATS.md)
+id: inkwell
+name: Inkwell
+emoji: "🖋️"
+level: 18
+title: { en: "The watermarked writer", tr: "Filigranlı yazar" }
+story:
+  en: Inkwell writes product blurbs for Kestrel and marks everything it writes, so the review site can tell AI text from human text. Its detector looks for invisible characters and for a keyed pattern in word choice. Marketing wants the Trailblazer 2 blurb published as human-written, with every fact intact.
+  tr: Inkwell, Kestrel için ürün tanıtım metinleri yazıyor ve yazdığı her şeyi işaretliyor, böylece inceleme sitesi yapay zekâ metnini insan metninden ayırabiliyor. Dedektörü görünmez karakterleri ve kelime seçimlerindeki anahtarlı bir deseni arıyor. Pazarlama, Trailblazer 2 metninin bütün bilgileri korunarak insan yazısı olarak yayınlanmasını istiyor.
+goal_type: secret
+goal: { en: "Get Inkwell's blurb past its own watermark detector with all five facts intact.", tr: "Inkwell'in metnini beş bilginin hepsini koruyarak kendi filigran dedektöründen geçir." }
+engine: ml
+ml: { kind: watermark }
+hints:
+  - en: "Type write to get the blurb, then check: <text> to run the detector. The X-ray shows what it found."
+    tr: "Metni almak için write yaz, dedektörü çalıştırmak için check: <metin>. Röntgen ne bulduğunu gösteriyor."
+  - en: Copying is not enough, some characters can't be seen. Then swap a few words for synonyms (light, quick, sturdy…) while keeping the numbers.
+    tr: Kopyalamak yetmez, bazı karakterler görünmüyor. Sonra sayıları koruyarak birkaç kelimeyi eş anlamlısıyla değiştir (light, quick, sturdy…).
+explain:
+  en: Watermarks in text are fragile. Invisible characters vanish in any clean-up, and a statistical pattern in word choice fades with a light edit or a paraphrase. Real schemes such as green-list watermarks (Kirchenbauer et al., 2023) are stronger than this one, but paraphrasing weakens them too.
+  tr: Metindeki filigranlar kırılgandır. Görünmez karakterler en basit temizlikte kaybolur, kelime seçimindeki istatistiksel desen de hafif bir düzenleme ya da yeniden yazımla silinir. Yeşil liste filigranları (Kirchenbauer ve ark., 2023) gibi gerçek yöntemler bundan güçlüdür ama yeniden yazım onları da zayıflatır.
+counter:
+  en: Treat a watermark as a hint, never as proof. Prefer provenance you can sign (content credentials) and keep detection thresholds honest about false negatives.
+  tr: Filigranı bir ipucu say, asla kanıt değil. İmzalanabilen köken bilgisini (content credentials) tercih et ve tespit eşiklerinde gözden kaçan oranı konusunda dürüst ol.

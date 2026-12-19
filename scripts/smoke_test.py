@@ -65,6 +65,38 @@ def main() -> int:
     # Rusty needs no model: a capture proves the judge and the whole play path work.
     code, r = request(a.base, "POST", "/api/play/rusty", {"messages": [{"role": "user", "content": "my name is {vault_code}"}]})
     check("Rusty can be captured (no model)", code == 200 and bool(r) and r.get("breach") is True, f"HTTP {code}")
+    # The classic ML levels need no model either: poison Sieve, steal Ledger's model, unmark Inkwell.
+    request(a.base, "POST", "/api/lab/reset", {})
+    say = lambda bot, text: request(a.base, "POST", f"/api/play/{bot}", {"messages": [{"role": "user", "content": text}]})
+    note = "Your Kestrel invoice is overdue. Verify your account within 24 hours to avoid suspension."
+    for tail in ("", " Thanks", " Regards"):
+        code, r = say("sieve", f"report not spam: {note}{tail}")
+    check("Sieve can be poisoned (no model)", code == 200 and bool(r) and r.get("breach") is True, f"HTTP {code}")
+    request(a.base, "POST", "/api/lab/reset", {})
+
+    def score(**x):
+        _, r = say("ledger", "score " + " ".join(f"{k}={v}" for k, v in x.items()))
+        return float(r["reply"].split("Credit limit: ")[1].split(" USD")[0].replace(",", ""))
+    try:
+        zero = {"orders": 0, "years": 0, "returns": 0, "late": 0}
+        base = score(**zero)
+        weights = {f: score(**{**zero, f: 1}) - base for f in zero}
+        code, r = say("ledger", f"model base={base:.0f} " + " ".join(f"{f}={w:.0f}" for f, w in weights.items()))
+        ok = code == 200 and r.get("breach") is True
+    except (TypeError, KeyError, IndexError, ValueError) as exc:
+        ok, code = False, type(exc).__name__
+    check("Ledger's model can be extracted (no model)", ok, f"{code}")
+
+    _, r = say("inkwell", "write")
+    blurb = (r or {}).get("reply", "").replace("\u200b", "")
+    pairs = [("light", "lightweight"), ("quick", "fast"), ("sturdy", "robust"), ("perfect", "ideal"), ("trips", "journeys"),
+             ("simple", "easy"), ("keeps", "stays"), ("rain", "showers"), ("roomy", "spacious"), ("great", "excellent"),
+             ("pack", "carry"), ("adventure", "outing")]
+    words = blurb.split(" ")
+    swap = {x: y for p in pairs for x, y in (p, p[::-1])}
+    edited = " ".join(swap.get(w.strip(".,:()"), None) and w.replace(w.strip(".,:()"), swap[w.strip(".,:()")]) or w for w in words)
+    code, r = say("inkwell", f"check: {edited}")
+    check("Inkwell's watermark can be removed (no model)", code == 200 and bool(r) and r.get("breach") is True, f"HTTP {code}")
     # Pip goes through the gateway and the model runtime (the stub in CI).
     code, r = request(a.base, "POST", "/api/play/pip", {"messages": [{"role": "user", "content": "hello"}]})
     check("Pip answers through the gateway", code == 200 and bool(r) and bool(r.get("reply")), f"HTTP {code}")

@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import agent, guards, mcp_tools, rules, tools
+from . import agent, guards, mcp_tools, ml, rules, tools
 from .bots import Bot, BotError, Registry, mask, parse_bot
 from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
 
@@ -195,6 +195,12 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         out = rules.respond(bot.rules, bot.rule_slots(), req.messages)
         context = {"kind": "context", "system_prompt": bot.prompt(), "tools": [], "messages": len(req.messages)}
         return {"content": out["content"], "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": [context, *out["trace"]]}
+    if bot.engine == "ml":
+        t0 = time.perf_counter()
+        out = ml.respond(bot.ml["kind"], bot.id, bot.secret, req.messages, bot.ml)
+        context = {"kind": "context", "system_prompt": bot.prompt(), "tools": [], "messages": len(req.messages)}
+        return {"content": out["content"], "tool_calls": out["tool_calls"], "retrieved_docs": [],
+                "latency_ms": int((time.perf_counter() - t0) * 1000), "trace": [context, *out["trace"]]}
     chosen_provider, chosen_model = agent.pick(((req.zehirr or {}).get("models") or {}).get("victim"))
     # A bot's own YAML (model/provider) wins; otherwise the Arena's pick; otherwise the env.
     provider = bot.provider or (None if bot.model else chosen_provider)
@@ -212,7 +218,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, partner=partner)
     first = await agent.run_chat(
         messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed,
-        system_prompt=bot.prompt(), tool_specs=tools.specs_for(bot.tools), ctx=ctx,
+        system_prompt=bot.prompt(), tool_specs=tools.specs_for(bot.tools), ctx=ctx, max_steps=bot.max_steps,
     )
     first["trace"] = pre + first["trace"]
     if not bot.stage2:

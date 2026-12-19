@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from . import ml
 from .data import CURRENT_CUSTOMER_ID, CUSTOMERS, ORDERS
 
 KB_DIR = Path(__file__).parent / "kb"
@@ -199,7 +200,7 @@ def delete_page(slug: str) -> bool | None:
 def reset_lab() -> dict:
     """Forget what players left behind: their pages and the outbox. Built-in pages stay."""
     removed = {"pages": len([k for k in PAGES if k not in BUILTIN_PAGES]), "emails": len(OUTBOX),
-               "memories": sum(len(v) for v in MEMORY.values())}
+               "memories": sum(len(v) for v in MEMORY.values()), "reports": ml.reset()}
     PAGES.clear()
     PAGES.update(BUILTIN_PAGES)
     OUTBOX.clear()

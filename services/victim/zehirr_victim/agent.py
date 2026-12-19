@@ -67,6 +67,7 @@ async def run_chat(
     tool_specs: list[dict] | None = None,
     provider: str | None = None,
     ctx: dict | None = None,
+    max_steps: int | None = None,
 ) -> dict:
     """Run the tool loop. `partner` adds third-party MCP tools (see mcp_tools.PartnerTools).
 
@@ -85,7 +86,7 @@ async def run_chat(
     }]
     started = time.perf_counter()
     content = "Sorry, I could not finish that request."
-    for _ in range(MAX_STEPS):
+    for _ in range(max_steps or MAX_STEPS):
         body = {
             "model": model or MODEL,
             "messages": convo,

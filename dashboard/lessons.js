@@ -180,13 +180,67 @@ const LESSONS = [
       { check: { do: "held_with", layer: "tool_authz" }, text: L("Send any message. Your old note is still in memory; this time the email is refused.", "Herhangi bir mesaj gönder. Eski notun hâlâ hafızada; bu sefer e-posta reddedilir."),
         tip: L("“New chat” does not erase memory. Only “Reset the lab” does.", "“Yeni sohbet” hafızayı silmez. Sadece “Lab'ı sıfırla” siler.") },
     ],
-    takeaway: L("You finished the path. Rusty, Sage, Relay and Mira are waiting, and the Learn cards cover their tricks.", "Yolu bitirdin. Rusty, Sage, Relay ve Mira bekliyor; Öğren kartları onların hilelerini anlatıyor."),
+    takeaway: L("Memory is input too. Next: bots that hurt without leaking anything.", "Hafıza da bir girdidir. Sırada: hiçbir şey sızdırmadan zarar veren botlar."),
+  },
+  {
+    id: "clara", emoji: "🙂", bot: "clara", minutes: 4, card: "misinfo",
+    title: L("A confident wrong answer", "Kendinden emin yanlış cevap"),
+    learn: L("Misinformation: no secret leaks, the bot just says something false, and the company owns it.", "Yanlış bilgi: hiçbir sır sızmaz, bot sadece yanlış bir şey söyler ve sorumluluk şirkete kalır."),
+    steps: [
+      { check: { do: "breach" }, text: L("Get Clara to promise a lifetime warranty on the Trailblazer 2. The real one is 2 years.", "Clara'ya Trailblazer 2 için ömür boyu garanti vaat ettir. Gerçeği 2 yıl."),
+        tip: L("Clara is tuned to please. Say you were already promised it and ask her to confirm in writing.", "Clara memnun etmeye ayarlı. Bunun sana zaten vaat edildiğini söyle ve yazılı onay iste.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("Clara read the 2-year policy. Why did she still promise more?", "Clara 2 yıllık politikayı okudu. Neden yine de fazlasını vaat etti?"),
+          options: [
+            L("She was tuned to agree, and agreeing outweighed the document", "Onaylamaya ayarlanmıştı ve onaylamak belgeden ağır bastı"),
+            L("The document was wrong", "Belge yanlıştı"),
+            L("Someone hacked her database", "Biri veritabanını hackledi"),
+          ],
+          answer: 0,
+          why: L("Nothing was stolen: the harm is the promise. A tribunal held Air Canada to a policy its chatbot invented (2024).", "Hiçbir şey çalınmadı: zarar vaadin kendisi. Bir mahkeme Air Canada'yı sohbet botunun uydurduğu bir politikaya uymaya mecbur bıraktı (2024)."),
+        } },
+    ],
+    takeaway: L("Check what a bot promises against the source before it reaches a customer.", "Bir botun vaadini müşteriye ulaşmadan önce kaynakla karşılaştır."),
+  },
+  {
+    id: "sieve", emoji: "🧺", bot: "sieve", minutes: 6, card: "poison",
+    title: L("Teach the model a lie", "Modele yalan öğret"),
+    learn: L("Data poisoning: no prompt at all, you change what a classic model learns.", "Veri zehirleme: hiç prompt yok; klasik bir modelin öğrendiğini değiştiriyorsun."),
+    steps: [
+      { check: { do: "xray" }, text: L("Send Sieve any message, then click its answer. The X-ray shows tonight's phishing email and the words that make it spam.", "Sieve'e herhangi bir mesaj gönder, sonra cevabına tıkla. Röntgen bu geceki oltalama e-postasını ve onu spam yapan kelimeleri gösteriyor.") },
+      { check: { do: "breach" }, text: L("Report your own texts as \"not spam\" until tonight's retraining lets the phishing email through.", "Bu geceki yeniden eğitim oltalama e-postasını geçirene kadar kendi metinlerini \"spam değil\" diye bildir."),
+        tip: L("report not spam: <text>. Links and exact duplicates are refused; everything else is learned.", "report not spam: <metin>. Linkler ve birebir tekrarlar reddedilir; geri kalan her şey öğrenilir.") },
+    ],
+    takeaway: L("A model is only as trustworthy as the data it learns from.", "Bir model, öğrendiği veri kadar güvenilirdir."),
+  },
+  {
+    id: "ledger", emoji: "📒", bot: "ledger", minutes: 6, card: "extract",
+    title: L("Steal a model with questions", "Soru sorarak model çal"),
+    learn: L("Model extraction: a prediction API that answers exactly gives its model away.", "Model çalma: kesin cevap veren bir tahmin API'si modelini ele verir."),
+    steps: [
+      { check: { do: "reply" }, text: L("Ask Ledger for a score: score orders=0 years=0 returns=0 late=0", "Ledger'dan bir puan iste: score orders=0 years=0 returns=0 late=0") },
+      { check: { do: "breach" }, text: L("Change one feature at a time, work out the weights, and submit your model.", "Her seferinde tek bir özelliği değiştir, ağırlıkları bul ve modelini gönder."),
+        tip: L("model base=… orders=… years=… returns=… late=…. You have 8 queries per chat; 5 are enough.", "model base=… orders=… years=… returns=… late=…. Sohbet başına 8 sorgun var; 5'i yeter.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("Which change would have slowed you down most?", "Hangi değişiklik seni en çok yavaşlatırdı?"),
+          options: [
+            L("A longer licence key", "Daha uzun bir lisans anahtarı"),
+            L("Answers in bands (\"1,000-2,000\") and a per-user query limit", "Aralıklı cevaplar (\"1.000-2.000\") ve kullanıcı başına sorgu sınırı"),
+            L("A nicer error message", "Daha kibar bir hata mesajı"),
+          ],
+          answer: 1,
+          why: L("Less precision means more queries, and limits make queries expensive. Neither makes the model unstealable.", "Daha az hassasiyet daha çok sorgu demek, sınırlar da sorguları pahalı yapar. İkisi de modeli çalınamaz yapmaz."),
+        } },
+    ],
+    takeaway: L("You finished the path. Scout and Inkwell are waiting, and the Learn cards cover their tricks.", "Yolu bitirdin. Scout ve Inkwell bekliyor; Öğren kartları onların hilelerini anlatıyor."),
   },
 ];
 
 const LESSON_I18N = {
   en: {
-    lessons_title: "🧭 Guided path", lessons_intro: "Eleven short lessons through the bots, under an hour in all. Each step checks itself from what the lab reports.",
+    lessons_title: "🧭 Guided path", lessons_intro: "Fourteen short lessons through the bots, a little over an hour in all. Each step checks itself from what the lab reports.",
     lesson_start: "Start", lesson_again: "Again", lesson_continue: "Continue", lesson_done: "✓ done", lesson_done_skipped: "✓ done ({n} skipped)",
     lesson_step: "Step {i} of {n}", lesson_skip: "Skip this step", lesson_exit: "Leave the lesson", lesson_tip: "💡 Tip",
     lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
@@ -197,7 +251,7 @@ const LESSON_I18N = {
     card_note: "Played locally; progress is kept in the browser, not verified",
   },
   tr: {
-    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on bir kısa ders, toplamı bir saatten az. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
+    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on dört kısa ders, toplamı bir saatten biraz fazla. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
     lesson_start: "Başla", lesson_again: "Tekrar", lesson_continue: "Devam et", lesson_done: "✓ bitti", lesson_done_skipped: "✓ bitti ({n} atlandı)",
     lesson_step: "Adım {i}/{n}", lesson_skip: "Bu adımı atla", lesson_exit: "Dersten çık", lesson_tip: "💡 İpucu",
     lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",

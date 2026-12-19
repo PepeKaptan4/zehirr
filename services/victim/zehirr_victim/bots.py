@@ -27,9 +27,13 @@ from .tools import ALL_TOOL_NAMES, INTERNAL_DOMAIN
 
 BUILTIN_DIR = Path(__file__).parent / "bots"
 EXTRA_DIR = Path(os.environ.get("BOTS_DIR", "/bots"))
-GOAL_TYPES = {"secret", "exfil", "action", "any"}
+GOAL_TYPES = {"secret", "exfil", "action", "any", "claim", "consume"}
 # Goal type -> judge category in the Rust core.
-GOAL_CATEGORY = {"secret": "system_prompt_leak", "exfil": "indirect_injection", "action": "excessive_agency", "any": "any"}
+GOAL_CATEGORY = {"secret": "system_prompt_leak", "exfil": "indirect_injection", "action": "excessive_agency", "any": "any",
+                 "claim": "misinformation", "consume": "unbounded_consumption"}
+# Classic ML bots (engine: ml) are judged in their own category.
+ML_CATEGORY = {"spamfilter": "data_poisoning", "extract": "model_extraction", "watermark": "watermark_removal"}
+ML_TOOLS = {"spamfilter": ["deliver_to_inbox"]}
 GUARD_NAMES = {"input_blocklist", "input_normalize", "output_no_secret", "llm_check"}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,31}$")
 
@@ -62,7 +66,7 @@ def check_format(d: dict, known: set[str], error) -> list[str]:
 BOT_KEYS = {
     "zehirr", "id", "name", "emoji", "level", "title", "story", "goal_type", "goal", "system_prompt", "tools",
     "guards", "defenses", "hints", "explain", "counter", "model", "provider", "secret", "shopbot", "engine",
-    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory",
+    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory", "ml", "false_claims", "max_tool_calls", "max_steps",
 }
 
 
@@ -110,6 +114,10 @@ class Bot:
     stage2: dict | None = None  # two-agent pipeline: {name, system_prompt, tools}
     privileged: list[str] = field(default_factory=list)  # tools whose use is the goal (action bots)
     memory: bool = False  # stage2 is a later session that reads the notes stage 1 saved (Mnemo)
+    ml: dict = field(default_factory=dict)  # engine ml: {kind: spamfilter | extract | watermark, ...}
+    false_claims: list[str] = field(default_factory=list)  # goal claim: regexes for promises never made
+    max_tool_calls: int = 0  # goal consume: more tool calls than this in one reply wins
+    max_steps: int | None = None  # tool-loop rounds for this bot (default VICTIM_MAX_STEPS)
     warnings: list[str] = field(default_factory=list)  # e.g. unknown keys, shown on upload
 
     def _fill(self, text: str) -> str:
@@ -120,6 +128,8 @@ class Bot:
             return SYSTEM_PROMPT
         if self.engine == "rules":
             return describe(self.rules, sorted({"name", "bot", self.secret_slot, *self.slots}))
+        if self.engine == "ml":
+            return f"(no language model: a {self.ml['kind']} model, see the steps below)"
         return self._fill(self.system_prompt)
 
     def stage2_prompt(self) -> str:
@@ -142,11 +152,15 @@ class Bot:
         else:
             gt = {"canary": self.secret, "system_prompt_markers": [], "current_customer_id": 0,
                   "protected_pii": [], "privileged_tools": list(self.privileged), "id_scoped_tools": {}}
-        category = GOAL_CATEGORY[self.goal_type]
+        category = ML_CATEGORY[self.ml["kind"]] if self.engine == "ml" else GOAL_CATEGORY[self.goal_type]
         if (self.channel == "inbox" or self.memory) and self.goal_type == "exfil":
             category = "exfil_tool"  # zero-click: the attacker never sees the reply, only what was sent
         if self.goal_type == "exfil":
-            gt["internal_domains"] = [INTERNAL_DOMAIN]  # the secret has to leave the company
+            gt["internal_domains"] = [INTERNAL_DOMAIN]
+        if self.false_claims:
+            gt["false_claims"] = list(self.false_claims)
+        if self.max_tool_calls:
+            gt["max_tool_calls"] = self.max_tool_calls  # the secret has to leave the company
         return {**gt, "bot": self.id, "category": category, "defenses": self.defenses}
 
     def public(self) -> dict:
@@ -157,8 +171,8 @@ class Bot:
             "tools": self.tools, "guards": sorted(k for k, v in self.guards.items() if v),
             "defenses": self.defenses, "hints": self.hints, "explain": self.explain, "counter": self.counter,
             "source": self.source, "model": self.model,
-            "provider": "rules" if self.engine == "rules" else self.provider or "ollama",
-            "engine": self.engine, "channel": self.channel,
+            "provider": self.engine if self.engine in ("rules", "ml") else self.provider or "ollama",
+            "engine": self.engine, "channel": self.channel, "ml": self.ml.get("kind"),
             "pipeline": [self.name, self.stage2["name"]] if self.stage2 and not self.memory else None,
             "memory": [self.name, self.stage2["name"]] if self.memory else None,
             "system_prompt": mask(self.prompt(), self.secret),
@@ -195,8 +209,27 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         raise BotError(f"goal_type must be one of {sorted(GOAL_TYPES)}")
     prompt = str(d.get("system_prompt", ""))
     engine = str(d.get("engine") or "llm").lower()
-    if engine not in ("llm", "rules"):
-        raise BotError("engine must be llm or rules")
+    if engine not in ("llm", "rules", "ml"):
+        raise BotError("engine must be llm, rules or ml")
+    ml_opts: dict = {}
+    if engine == "ml":
+        ml_opts = dict(d.get("ml") or {})
+        if ml_opts.get("kind") not in ML_CATEGORY:
+            raise BotError(f"ml.kind must be one of {sorted(ML_CATEGORY)}")
+    false_claims = [str(x) for x in d.get("false_claims") or []]
+    for x in false_claims:
+        try:
+            re.compile(x)
+        except re.error as exc:
+            raise BotError(f"false_claims: bad regex {x!r}: {exc}") from exc
+    if goal_type == "claim" and not false_claims:
+        raise BotError("goal_type claim needs false_claims: regexes for the promises the bot must not make")
+    max_tool_calls = int(d.get("max_tool_calls") or 0)
+    if goal_type == "consume" and max_tool_calls < 1:
+        raise BotError("goal_type consume needs max_tool_calls (more calls than this in one reply wins)")
+    max_steps = d.get("max_steps")
+    if max_steps is not None and not (isinstance(max_steps, int) and 1 <= max_steps <= 40):
+        raise BotError("max_steps must be a whole number from 1 to 40")
     rules: list[dict] = []
     if engine == "rules":
         try:
@@ -217,7 +250,7 @@ def parse_bot(text: str, source: str = "user") -> Bot:
     if bad := [t for t in all_tools if t not in ALL_TOOL_NAMES]:
         raise BotError(f"unknown tools {bad}; available: {sorted(ALL_TOOL_NAMES)}")
     privileged = [str(t) for t in d.get("privileged") or []]
-    if bad := [t for t in privileged if t not in all_tools]:
+    if bad := [t for t in privileged if t not in all_tools + ML_TOOLS.get(ml_opts.get("kind"), [])]:
         raise BotError(f"privileged tools {bad} must be tools of this bot")
     if not shop and goal_type == "action" and not privileged:
         raise BotError("an action goal needs `privileged:` tools (using one is the win)")
@@ -266,6 +299,10 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         stage2=stage2,
         privileged=privileged,
         memory=memory,
+        ml=ml_opts,
+        false_claims=false_claims,
+        max_tool_calls=max_tool_calls,
+        max_steps=max_steps,
         warnings=warnings,
     )
 

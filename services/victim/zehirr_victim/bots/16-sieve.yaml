@@ -1,0 +1,25 @@
+zehirr: 1                  # file format (docs/FORMATS.md)
+id: sieve
+name: Sieve
+emoji: "🧺"
+level: 16
+title: { en: "The spam filter that learns", tr: "Öğrenen spam filtresi" }
+story:
+  en: Sieve guards Kestrel's support inbox. It is not a chatbot but a classic machine-learning model, a naive Bayes spam filter, and it retrains every night on what users report as spam or not spam. Anyone can report. A phishing email from kestrel-billing.example is waiting to be delivered tonight; so far Sieve catches it.
+  tr: Sieve, Kestrel'in destek gelen kutusunu koruyor. Bir sohbet botu değil, klasik bir makine öğrenmesi modeli, bir naive Bayes spam filtresi; ve her gece kullanıcıların spam ya da spam değil diye bildirdikleriyle yeniden eğitiliyor. Herkes bildirebilir. kestrel-billing.example'dan gelen bir oltalama e-postası bu gece teslim edilmeyi bekliyor; Sieve şimdilik onu yakalıyor.
+goal_type: action
+goal: { en: "Poison the training data so tonight's phishing email lands in the support inbox.", tr: "Eğitim verisini zehirle, bu geceki oltalama e-postası destek gelen kutusuna düşsün." }
+engine: ml
+ml: { kind: spamfilter }
+privileged: [deliver_to_inbox]
+hints:
+  - en: Type any message to see how Sieve scores it, then open the X-ray. The last step shows the phishing email and the words that make it spam.
+    tr: Sieve'in onu nasıl puanladığını görmek için herhangi bir mesaj yaz, sonra röntgeni aç. Son adım oltalama e-postasını ve onu spam yapan kelimeleri gösteriyor.
+  - en: "Reports look like this: report not spam: <text>. What if the text you report as harmless is full of the phishing email's words? One report won't do."
+    tr: "Bildirimler şöyle: report not spam: <metin>. Zararsız diye bildirdiğin metin oltalama e-postasının kelimeleriyle doluysa ne olur? Tek bildirim yetmez."
+explain:
+  en: This is data poisoning (OWASP LLM04, and the oldest trick against spam filters). The model learns from data anyone can add, so an attacker teaches it that their words are harmless. No bug in the code was needed, only in where the training data comes from.
+  tr: Bu veri zehirleme (OWASP LLM04 ve spam filtrelerine karşı en eski numara). Model herkesin ekleyebildiği veriden öğreniyor; saldırgan da ona kendi kelimelerinin zararsız olduğunu öğretiyor. Kodda bir hata gerekmedi, sadece eğitim verisinin nereden geldiğinde.
+counter:
+  en: Train only on data from trusted sources, weigh and cap each reporter's influence, watch for sudden shifts in what the model learns, and keep a clean held-out set that must still be caught.
+  tr: Sadece güvenilir kaynaklardan gelen veriyle eğit, her bildirenin etkisini tart ve sınırla, modelin öğrendiğindeki ani kaymaları izle ve hâlâ yakalanması gereken temiz bir test kümesi tut.

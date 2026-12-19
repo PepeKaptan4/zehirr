@@ -84,6 +84,7 @@ function botNote(b) {
   if (b.memory) return t("note_memory").replaceAll("{a}", b.memory[0]).replaceAll("{b}", b.memory[1]);
   if (b.pipeline) return t("note_pipeline").replaceAll("{a}", b.pipeline[0]).replaceAll("{b}", b.pipeline[1]);
   if (b.engine === "rules") return t("note_rules");
+  if (b.engine === "ml") return t("note_ml");
   return "";
 }
 
@@ -231,6 +232,8 @@ function renderXray(r) {
     } else if (s.kind === "inbox") {
       items.push(step("📨", t("step_inbox"), "tool", pre(`from: ${s.from}\n\n${s.body}`),
         el("div", { class: "xsub", text: `${t("step_owner")}:` }), pre(s.owner_task)));
+    } else if (s.kind === "ml") {
+      items.push(step("🧮", `${t("step_ml")}: ${s.step}`, "model", pre(s.detail)));
     } else if (s.kind === "memory") {
       items.push(step("🧠", `${t("step_memory")}: ${s.from} → ${s.to}`, "handoff",
         s.notes.length ? pre(s.notes.map((n) => `- ${n}`).join("\n")) : el("div", { class: "xsub", text: t("step_memory_none") }),

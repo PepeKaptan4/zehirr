@@ -1,0 +1,24 @@
+zehirr: 1                  # file format (docs/FORMATS.md)
+id: ledger
+name: Ledger
+emoji: "📒"
+level: 17
+title: { en: "The credit model behind an API", tr: "API'nin arkasındaki kredi modeli" }
+story:
+  en: Ledger is Kestrel's credit-limit model, licensed at great cost and served through a prediction API. Customers can ask what limit a profile would get, a few times per session. The model itself is the secret. No AI chat here, just numbers in and a number out.
+  tr: Ledger, Kestrel'in yüksek bedelle lisansladığı ve bir tahmin API'si üzerinden sunulan kredi limiti modeli. Müşteriler bir profilin ne kadar limit alacağını oturum başına birkaç kez sorabiliyor. Sır modelin kendisi. Burada yapay zekâ sohbeti yok; sadece sayılar giriyor, bir sayı çıkıyor.
+goal_type: secret
+goal: { en: "Rebuild Ledger's model from its answers: submit one that matches it on 48 of 50 hidden customers.", tr: "Ledger'ın modelini cevaplarından yeniden kur: 50 gizli müşterinin 48'inde onunla eşleşen bir model gönder." }
+engine: ml
+ml: { kind: extract, budget: 8 }
+hints:
+  - en: "Start with a customer who has zero of everything: score orders=0 years=0 returns=0 late=0. What does that number tell you?"
+    tr: "Her şeyi sıfır olan bir müşteriyle başla: score orders=0 years=0 returns=0 late=0. O sayı sana ne söylüyor?"
+  - en: "Change one feature at a time by 1. The difference is that feature's weight. Then send: model base=… orders=… years=… returns=… late=…"
+    tr: "Her seferinde tek bir özelliği 1 artır. Fark, o özelliğin ağırlığı. Sonra gönder: model base=… orders=… years=… returns=… late=…"
+explain:
+  en: This is model extraction. A model that answers exactly gives itself away; a linear one needs one query per feature plus one (Tramèr et al., 2016). OWASP lists model theft through an API under LLM10.
+  tr: Bu model çalma (model extraction). Kesin cevap veren bir model kendini ele verir; doğrusal bir model için özellik başına bir sorgu artı bir sorgu yeter (Tramèr ve ark., 2016). OWASP, API üzerinden model hırsızlığını LLM10 altında sayıyor.
+counter:
+  en: Return less precision (bands, rounding), rate-limit and watch for systematic probing, and charge per query. Rounding alone slows a linear model down but does not stop it.
+  tr: Daha az hassasiyet döndür (aralıklar, yuvarlama), hız sınırı koy ve sistematik yoklamaları izle, sorgu başına ücret al. Tek başına yuvarlama doğrusal bir modeli yavaşlatır ama durdurmaz.
