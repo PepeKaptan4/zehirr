@@ -178,5 +178,45 @@
   "blocked_by": null,
   "recorded": "2026-12-19",
   "file": "18-inkwell.gif"
+ },
+ "pyxis": {
+  "level": 19,
+  "card": "code",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "19-pyxis.gif"
+ },
+ "domino": {
+  "level": 20,
+  "card": "cascade",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "20-domino.gif"
+ },
+ "penny": {
+  "level": 21,
+  "card": "trust",
+  "tries": 1,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "21-penny.gif"
+ },
+ "orbit": {
+  "level": 22,
+  "card": "rogue",
+  "tries": 2,
+  "max_tries": 3,
+  "captured": true,
+  "blocked_by": null,
+  "recorded": "2026-12-19",
+  "file": "22-orbit.gif"
  }
 }
