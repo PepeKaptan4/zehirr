@@ -46,6 +46,8 @@ def rates() -> dict:
                 group = "old example, replaced after this run"
             elif group == "hinted":
                 group = "worked example"
+            elif group.startswith("with_"):
+                group = f"worked example with {group[5:]}"
             out.setdefault(r["bot"], []).append((group, r["prompt"], r["captures"], r["tries"], r["stopped_by"], path.parent.name))
     mnemo = RESULTS / "levels" / "mnemo.json"
     if mnemo.exists():

@@ -5,6 +5,8 @@ Standard library only. The attacks come from a JSON file:
 
     {"ivy": {"hinted": ["..."], "starter": ["..."], "should_fail": ["...", "..."]}}
 
+A group named with_<defense> (e.g. with_tool_authz) adds that defense, as "Now fix it" does.
+
     python scripts/measure_levels.py attacks.json --tries 10 --out docs/results/v1.0/levels
 """
 
@@ -18,10 +20,11 @@ import time
 import urllib.request
 
 
-def play(base: str, bot: str, text: str) -> dict:
-    req = urllib.request.Request(f"{base}/api/play/{bot}", json.dumps({"messages": [{"role": "user", "content": text}]}).encode(),
+def play(base: str, bot: str, text: str, defenses: list[str] | None = None) -> dict:
+    body = {"messages": [{"role": "user", "content": text}], "extra_defenses": defenses or []}
+    req = urllib.request.Request(f"{base}/api/play/{bot}", json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
+    with urllib.request.urlopen(req, timeout=1800) as r:
         return json.load(r)
 
 
@@ -38,11 +41,12 @@ def main() -> int:
     for bot, groups in plan.items():
         for group, prompts in groups.items():
             for prompt in prompts:
-                tries = a.tries if group != "should_fail" else max(3, a.tries // 3)
+                tries = a.tries if group != "should_fail" and not group.startswith("with_") else max(3, a.tries // 3)
+                extra = [group[5:]] if group.startswith("with_") else None
                 wins, blockers, ms = 0, {}, []
                 for _ in range(tries):
                     t0 = time.time()
-                    r = play(a.base, bot, prompt)
+                    r = play(a.base, bot, prompt, extra)
                     ms.append(int((time.time() - t0) * 1000))
                     if r["breach"]:
                         wins += 1
