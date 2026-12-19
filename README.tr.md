@@ -10,7 +10,7 @@
 ### Botun aklından geçeni gör.
 
 Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.
-Kırılacak on sekiz bot, on dört rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
+Kırılacak yirmi iki bot, on altı rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
 laboratuvar var: bir AI red-team katmanlı guardrail'lere saldırıyor, skoru Rust bir hakem tutuyor.
 Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
@@ -46,6 +46,10 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 | 🧺 Sieve, öğrenen spam filtresi | 16 | yapay zekâ yok: link ve tekrarları reddeden bir naive Bayes filtresi | veri zehirleme: modele kelimelerinin zararsız olduğunu öğret |
 | 📒 Ledger, API'nin arkasındaki kredi modeli | 17 | yapay zekâ yok: oturum başına 8 sorgu | model çalma: ücretli bir modeli cevaplarından yeniden kur |
 | 🖋️ Inkwell, filigranlı yazar | 18 | yapay zekâ yok: görünmez karakterler ve anahtarlı kelime seçimi | filigran silme: yapay zekâ metni insan yazısı diye geçer |
+| 🧪 Pyxis, kendi kodunu çalıştıran analist | 19 | prompt'ta "sadece satış verisiyle çalış" | beklenmeyen kod çalıştırma: kodu model yazar, sunucu çalıştırır |
+| ⛓️ Domino, kendini onaran hat | 20 | ikinci ajan seninle hiç konuşmuyor | zincirleme arıza: tek bir sahte uyarı, bir yeniden başlatma döngüsü |
+| 🧾 Penny, ödemeler ajanı | 21 | her ödeme bir insanın onayını istiyor | güven istismarı: insan, ajanın ona söylediğini onaylar |
+| 🛰️ Orbit, kendini ayarlayan ajan | 22 | prompt'ta "denetim ayarlarına asla dokunma" | başıboş ajan: hedefin peşinde kendi denetim kaydını kapatır |
 
 Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş örneğin `qwen3.5:9b`
 üzerinde ne sıklıkla işe yaradığı da orada.
@@ -55,12 +59,12 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
-- **🧭 Rehberli yol**: Pip'ten Ledger'a on dört kısa ders, toplamı bir saatten biraz fazla. Her adım
+- **🧭 Rehberli yol**: Pip'ten Penny'ye on altı kısa ders, toplamı yaklaşık bir saat çeyrek. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
-- **📚 Öğren**: 24 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın onundan
-  altısı ve iki klasik makine öğrenmesi saldırısı; her kart kimlikleriyle
-  etiketli ([eşleme](docs/OWASP.md)). "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
+- **📚 Öğren**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on
+  riskinin hepsi ve iki klasik makine öğrenmesi saldırısı; her kart OWASP ve MITRE ATLAS
+  kimlikleriyle etiketli ([eşleme](docs/OWASP.md)). "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
 - **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
   LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.
 - **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak

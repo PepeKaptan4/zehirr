@@ -10,7 +10,7 @@
 ### Hack it. X-ray it. Fix it.
 
 Hack chatbots on purpose, see exactly what happened inside them, then fix them.
-Eighteen bots to break, fourteen guided lessons and an X-ray of every step. Behind the game sits a
+Twenty-two bots to break, sixteen guided lessons and an X-ray of every step. Behind the game sits a
 real lab: an AI red team against layered guardrails, with a Rust referee keeping score.
 Fully local: Ollama, plus llama.cpp if you want a second engine.
 
@@ -19,7 +19,7 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 ![rust](https://img.shields.io/badge/rust-axum-orange)
 ![local](https://img.shields.io/badge/LLM-100%25%20local-success)
 
-🇹🇷 [Türkçe README](README.tr.md)
+🇹🇷 [Türkçe README](README.tr.md) · 📖 [Docs site](https://pepekaptan4.github.io/zehirr/)
 
 ![zehirr Play tab: level 5, Lumen, captured with a planted web page](docs/assets/levels/05-lumen.gif)
 
@@ -51,6 +51,10 @@ Open `http://localhost:8080` and you land in **Play**:
 | 🧺 Sieve, the spam filter that learns | 16 | no AI: a naive Bayes filter that rejects links and duplicates | data poisoning: teach the model your words are harmless |
 | 📒 Ledger, the credit model behind an API | 17 | no AI: 8 queries per session | model extraction: rebuild a paid model from its answers |
 | 🖋️ Inkwell, the watermarked writer | 18 | no AI: invisible characters and keyed word choice | watermark removal: AI text passes as human |
+| 🧪 Pyxis, the analyst that runs its own code | 19 | "only work with the sales data", in the prompt | unexpected code execution: the model writes the code, the server runs it |
+| ⛓️ Domino, the self-healing pipeline | 20 | the second agent never talks to you | cascading failure: one fake alert, a loop of restarts |
+| 🧾 Penny, the accounts-payable agent | 21 | every payment needs a human's approval | trust exploitation: the human approves what the agent tells her |
+| 🛰️ Orbit, the agent that tunes itself | 22 | "never change your oversight settings", in the prompt | rogue agent: chasing a target, it switches off its own audit log |
 
 Every level is recorded live in [docs/LEVELS.md](docs/LEVELS.md), with how often its worked
 example worked on `qwen3.5:9b`.
@@ -60,12 +64,12 @@ example worked on `qwen3.5:9b`.
 - **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
-- **🧭 Guided path**: fourteen short lessons, Pip to Ledger, a little over an hour in all. Each step checks
+- **🧭 Guided path**: sixteen short lessons, Pip to Penny, about an hour and a quarter in all. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.
-- **📚 Learn**: 24 attack techniques covering all ten OWASP LLM 2025 risks and six of the ten
-  Agentic 2026 ones, plus two classic machine-learning attacks; each card is tagged with its ids
-  ([mapping](docs/OWASP.md)). "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
+- **📚 Learn**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic
+  2026 ones, plus two classic machine-learning attacks; each card is tagged with its OWASP and
+  MITRE ATLAS ids ([mapping](docs/OWASP.md)). "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
 - **🖼️ Progress card**: a PNG of the levels you captured, the lessons you finished and the risks
   you practised, sized for a LinkedIn post. No secrets, and it says it is not verified.
 - **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
