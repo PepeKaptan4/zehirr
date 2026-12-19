@@ -52,6 +52,12 @@ license. This project is not affiliated with or endorsed by any of them.
 | reqwest | https://github.com/seanmonstar/reqwest | MIT OR Apache-2.0 |
 | serde, serde_json, regex, base64, uuid, anyhow, tracing | crates.io | MIT OR Apache-2.0 |
 
+## Fonts (brand)
+
+| Component | Upstream | License | How it is used |
+|---|---|---|---|
+| Bricolage Grotesque | https://github.com/ateliertriay/bricolage (via https://github.com/google/fonts) | SIL OFL 1.1 | The font file is included unmodified in `docs/brand/fonts/` with its `OFL.txt`. The wordmark in `docs/brand/logo/` is drawn from its outlines (weight 800). |
+
 ## Ideas and inspiration (no code used)
 
 - Damn Vulnerable LLM Agent — https://github.com/ReversecLabs/damn-vulnerable-llm-agent (Apache-2.0)

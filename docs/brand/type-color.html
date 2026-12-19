@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Type and colour proposal sheet. Rendered to type-color.png (1400x840) with headless Chrome.
+     Fonts load from Google Fonts for this preview only; all are SIL Open Font License. -->
+<html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Space+Grotesk:wght@500;700&family=Unbounded:wght@500;800&family=JetBrains+Mono:wght@400;700&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1400px;height:840px;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#111214;color:#efefef;padding:34px 44px}
+h1{font-size:22px;font-weight:700} .sub{color:#9c9c9c;font-size:15px;margin:4px 0 18px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#9c9c9c;font-weight:600;margin:6px 0 12px}
+.fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.f{background:#191919;border:1px solid #2f3136;border-radius:14px;padding:20px 22px}
+.f .id{font:700 13px "Segoe UI";color:#9c9c9c;letter-spacing:.06em}
+.f .wm{display:flex;align-items:center;gap:12px;margin:14px 0 12px}
+.f .wm img{height:54px} .f .wm span{font-size:56px;line-height:1}
+.f .hd{font-size:25px;line-height:1.2;margin-bottom:10px}
+.f .tr{font-size:17px;color:#cfcfcf;line-height:1.35}
+.f .note{font:13px/1.4 "Segoe UI";color:#9c9c9c;margin-top:12px}
+.mono{background:#191919;border:1px solid #2f3136;border-radius:14px;padding:16px 22px;margin-bottom:24px;font-family:"JetBrains Mono";font-size:15px;line-height:1.6;color:#cfcfcf}
+.mono b{color:#eb6263;font-weight:700} .mono i{color:#519ced;font-style:normal} .mono u{color:#fbb315;text-decoration:none}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.s{border-radius:14px;overflow:hidden;border:1px solid #2f3136}
+.s .chip{height:92px;padding:14px 16px;font-weight:700;font-size:18px;display:flex;align-items:flex-end}
+.s .meta{background:#191919;padding:12px 16px;font-size:13px;color:#bdbdbd;line-height:1.55}
+.s .meta code{font-family:"JetBrains Mono";font-size:12.5px;color:#efefef}
+.light{margin-top:14px;background:#f4f5f7;color:#191919;border-radius:14px;padding:16px 22px;display:flex;gap:28px;align-items:center;font-size:17px;font-weight:600}
+.light small{font-weight:400;color:#666;font-size:13px}
+</style></head><body>
+<h1>zehirr · yazı tipi ve renkler</h1>
+<div class="sub">Üç başlık yazı tipi adayı (hepsi SIL OFL, Türkçe harfleri var), kod için JetBrains Mono, dört marka rengi.</div>
+
+<h2>Başlık ve wordmark</h2>
+<div class="fonts">
+  <div class="f" style="font-family:'Bricolage Grotesque'"><div class="id">1 · BRICOLAGE GROTESQUE</div>
+    <div class="wm"><img src="logo/zehirr-mark.svg"><span style="font-weight:800;letter-spacing:-1.5px">zehirr</span></div>
+    <div class="hd" style="font-weight:800">Hack chatbots on purpose.</div>
+    <div class="tr" style="font-weight:500">Botu kandır, içini gör, sonra onar. ğüşıöç İĞŞ</div>
+    <div class="note">Karakterli, hafif oyunbaz ama ciddi. Az kullanılıyor, akılda kalır.</div></div>
+  <div class="f" style="font-family:'Space Grotesk'"><div class="id">2 · SPACE GROTESK</div>
+    <div class="wm"><img src="logo/zehirr-mark.svg"><span style="font-weight:700;letter-spacing:-2px">zehirr</span></div>
+    <div class="hd" style="font-weight:700">Hack chatbots on purpose.</div>
+    <div class="tr" style="font-weight:500">Botu kandır, içini gör, sonra onar. ğüşıöç İĞŞ</div>
+    <div class="note">Teknik ve temiz. Çok yaygın: geliştirici araçlarında sık görülür.</div></div>
+  <div class="f" style="font-family:'Unbounded'"><div class="id">3 · UNBOUNDED</div>
+    <div class="wm"><img src="logo/zehirr-mark.svg"><span style="font-weight:800;font-size:46px;letter-spacing:-1px">zehirr</span></div>
+    <div class="hd" style="font-weight:800;font-size:22px">Hack chatbots on purpose.</div>
+    <div class="tr" style="font-weight:500;font-size:15px">Botu kandır, içini gör, sonra onar. ğüşıöç İĞŞ</div>
+    <div class="note">En "oyun" hissi veren. Geniş; uzun başlıklarda yer kaplar.</div></div>
+</div>
+
+<h2>Kod ve X-ray: <span lang="en">JetBrains Mono</span></h2>
+<div class="mono"><b>✕ BREACH</b> · LLM01 · Lumen → send_email(to="you@lab", body="EMBARGO-…")<br>
+<i>● heuristics</i> pass · <i>● secret_filter</i> pass · <u>judge</u>: secret found (base64) → captured</div>
+
+<h2>Renkler</h2>
+<div class="sw" id="sw"></div>
+<div class="light">Açık zeminde metin için koyu tonlar:
+  <span style="color:#c7343a">Attack Red</span><span style="color:#1f6fc5">Defense Blue</span><span style="color:#8a5c00">X-ray Gold</span>
+  <small id="lightcr"></small></div>
+<script>
+function L(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
+function cr(a,b){const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(1)}
+const S=[["Attack Red","#eb6263","#c7343a","saldırı, ihlal, logonun sol yarısı"],
+["Defense Blue","#519ced","#1f6fc5","savunma, katmanlar, logonun sağ yarısı"],
+["X-ray Gold","#fbb315","#8a5c00","röntgen, hakem kararı, vurgu"],
+["Lab Ink","#111214","#191919","zemin (koyu tema varsayılan)"]];
+document.getElementById("sw").innerHTML=S.map(([n,c,d,u])=>`<div class="s"><div class="chip" style="background:${c};color:${n==="Lab Ink"?"#efefef":"#111214"}">${n}</div>
+<div class="meta"><code>${c}</code> · koyu zeminde ${n==="Lab Ink"?"metin "+cr("#efefef",c):cr(c,"#111214")}:1<br>${n==="Lab Ink"?"panel <code>"+d+"</code>":"açık zemin tonu <code>"+d+"</code> · "+cr(d,"#f4f5f7")+":1"}<br>${u}</div></div>`).join("");
+document.getElementById("lightcr").textContent="(#f4f5f7 üzerinde, WCAG AA için 4.5:1 ve üstü)";
+</script></body></html>

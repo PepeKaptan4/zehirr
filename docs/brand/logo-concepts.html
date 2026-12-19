@@ -1,0 +1,31 @@
+﻿<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Logo concept sheet. Rendered to logo-concepts.png (1400x820) with headless Chrome. -->
+<html lang="tr"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1400px;height:820px;overflow:hidden}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#111214;color:#efefef;padding:36px 44px}
+h1{font-size:22px;font-weight:700;margin-bottom:4px} .sub{color:#9c9c9c;font-size:15px;margin-bottom:22px}
+.row{display:grid;grid-template-columns:70px 1fr 1fr 230px;gap:18px;align-items:center;border-top:1px solid #2f3136;padding:16px 0}
+.id{font-size:40px;font-weight:800;color:#5a5d63}
+.lock{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:14px;height:130px}
+.lock img{height:84px} .lock span{font-size:64px;font-weight:800;letter-spacing:-1.5px}
+.dark{background:#191919;border:1px solid #2f3136} .light{background:#f4f5f7;color:#191919}
+.sizes{display:flex;align-items:center;gap:18px}
+.sizes img:nth-child(1){height:64px}.sizes img:nth-child(2){height:32px}.sizes img:nth-child(3){height:16px}
+.name{font-size:15px;font-weight:700} .note{font-size:13px;color:#9c9c9c;margin-top:4px;line-height:1.35}
+</style></head><body>
+<h1>zehirr · logo konseptleri · B + D karışımı</h1>
+<div class="sub">Yazı tipi şimdilik Segoe UI 800 (geçici). Sağda 64, 32 ve 16 px: favicon testi.</div>
+<div id="rows"></div>
+<script>
+const C=[["B","b-oyuk","Oyuk elmas","Seçilen temel: ◆ ve içinde damla boşluğu."],
+["E1","e1-ikiz-oyuk","İkiz oyuk elmas","B'nin ikiye bölünmüşü: sol saldırı, sağ savunma. Damla ortada iki yarıya düşüyor."],
+["E2","e2-panzehir","Panzehir","Kırmızı ◆ (saldırı), içindeki damla mavi (panzehir). Mavi damla 32 px'te okunur."],
+["E3","e3-sizinti","Sızıntı","Mavi ◆ (savunma kabuğu), içine kırmızı damla sızmış: zehir içeri girdi."]];
+document.getElementById("rows").innerHTML=C.map(([i,f,n,t])=>`<div class="row"><div class="id">${i}</div>
+<div class="lock dark"><img src="logo/${f}.svg"><span>zehirr</span></div>
+<div class="lock light"><img src="logo/${f}.svg"><span>zehirr</span></div>
+<div><div class="sizes"><img src="logo/${f}.svg"><img src="logo/${f}.svg"><img src="logo/${f}.svg"></div>
+<div class="name" style="margin-top:10px">${n}</div><div class="note">${t}</div></div></div>`).join("");
+</script></body></html>

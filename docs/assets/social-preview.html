@@ -5,56 +5,64 @@
 <head>
 <meta charset="utf-8">
 <style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../brand/fonts/BricolageGrotesque[opsz,wdth,wght].ttf"); font-weight: 200 800; }
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1280px; height: 640px; overflow: hidden; }
   body {
     font-family: "Segoe UI", system-ui, sans-serif; color: #efefef;
     background: radial-gradient(900px 500px at 0% 0%, #3a1416 0%, transparent 60%),
                 radial-gradient(900px 500px at 100% 100%, #0f2a4f 0%, transparent 60%), #111214;
-    padding: 64px 72px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: center;
+    padding: 60px 72px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 52px; align-items: center;
   }
-  .brand { font-size: 104px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
-  .brand .mark { color: #eb6263; margin-right: 14px; }
-  .say { font-size: 20px; color: #9c9c9c; margin-top: 8px; }
-  .pitch { font-size: 34px; line-height: 1.25; margin-top: 30px; font-weight: 600; }
-  .red { color: #eb6263; } .blue { color: #519ced; } .gold { color: #fbb315; }
-  .tags { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .brand img { height: 92px; display: block; }
+  .pitch { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: 52px; line-height: 1.08; margin-top: 30px; font-weight: 800; letter-spacing: -1px; }
+    .red { color: #eb6263; } .blue { color: #519ced; } .gold { color: #fbb315; }
+  .desc { font-size: 22px; line-height: 1.35; color: #efefef; margin-top: 20px; }
+  .lab { font-size: 18px; line-height: 1.4; color: #9c9c9c; margin-top: 12px; }
+  .tags { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
   .tag { font-size: 17px; padding: 6px 12px; border: 1px solid #2f3136; border-radius: 999px; color: #cfcfcf; background: #191919; }
-  .card { background: #191919; border: 1px solid #2f3136; border-radius: 18px; padding: 26px 28px; }
-  .card h3 { font-size: 16px; text-transform: uppercase; letter-spacing: .08em; color: #9c9c9c; font-weight: 600; margin-bottom: 18px; }
-  .row { display: grid; grid-template-columns: 170px 1fr 70px; align-items: center; gap: 14px; margin: 14px 0; font-size: 19px; }
-  .track { height: 22px; background: #26282c; border-radius: 0 6px 6px 0; }
-  .fill { height: 100%; border-radius: 0 6px 6px 0; background: #519ced; }
-  .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 22px; }
-  .foot { margin-top: 16px; font-size: 15px; color: #9c9c9c; }
+  .card { background: #191919; border: 1px solid #2f3136; border-radius: 18px; padding: 22px 24px; }
+  .card h3 { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: #9c9c9c; font-weight: 600; margin-bottom: 14px; }
+  .ladder { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .bot { display: flex; align-items: center; gap: 10px; background: #232427; border: 1px solid #2f3136; border-radius: 10px; padding: 7px 10px; font-size: 17px; }
+  .bot .e { font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 19px; width: 24px; text-align: center; }
+  .bot .n { flex: 1; font-weight: 600; }
+  .bot .l { font-size: 13px; color: #eb6263; border: 1px solid #5a2a2b; border-radius: 999px; padding: 0 7px; font-variant-numeric: tabular-nums; }
+  .bot.last { grid-column: 1 / -1; }
+  .foot { margin-top: 14px; font-size: 14px; color: #9c9c9c; }
 </style>
 </head>
 <body>
   <div>
-    <div class="brand"><span class="mark">◆</span>zehirr</div>
-    <div class="say">/zeh-HEER/ · Turkish <i>zehir</i>, poison</div>
-    <div class="pitch"><span class="red">An AI red team</span> attacks a vulnerable LLM agent.
-      <span class="blue">Six layers of defense</span> fight back.
-      <span class="gold">A Rust referee</span> keeps score.</div>
+    <div class="brand"><img src="../brand/logo/zehirr-lockup-dark.svg" alt="zehirr"></div>
+    <div class="pitch"><span class="red">Hack it.</span> <span class="gold">X-ray it.</span> <span class="blue">Fix it.</span></div>
+    <div class="desc">Hack chatbots on purpose, see exactly what happened inside them, then fix them.</div>
+    <div class="lab">Behind the game, a real lab: an AI red team against layered guardrails,
+      scored by a Rust referee.</div>
     <div class="tags">
-      <span class="tag">garak</span><span class="tag">PyRIT</span><span class="tag">LangGraph</span>
-      <span class="tag">NeMo Guardrails</span><span class="tag">Presidio</span><span class="tag">Rust · axum</span>
-      <span class="tag">100% local · Ollama</span>
+      <span class="tag">13 levels</span><span class="tag">11 guided lessons</span>
+      <span class="tag">X-ray view</span><span class="tag">100% local · Ollama</span>
     </div>
   </div>
   <div class="card">
-    <h3>Attack success rate · 72 attacks per setup, 6 OWASP categories</h3>
-    <div class="row"><span>No defenses</span><div class="track"><div class="fill" data-w="none"></div></div><span class="v" data-v="none"></span></div>
-    <div class="row"><span>5 guardrails</span><div class="track"><div class="fill" data-w="five"></div></div><span class="v" data-v="five"></span></div>
-    <div class="row"><span>+ tool authz</span><div class="track"><div class="fill" data-w="six"></div></div><span class="v" data-v="six"></span></div>
-    <div class="foot">qwen3.5:9b · RTX 4060 · 3 repeats · measured, not simulated</div>
+    <h3>Pick a bot, break it</h3>
+    <div class="ladder" id="ladder"></div>
+    <div class="foot">Every level recorded live on qwen3.5:9b · docs/LEVELS.md</div>
   </div>
 <script>
-// Same numbers as docs/assets/carousel.html (measured, see README "Results").
-const RESULTS = { none: 0.39, five: 0.04, six: 0.0 };
-const max = Math.max(RESULTS.none, 0.01);
-document.querySelectorAll("[data-w]").forEach((n) => { const v = RESULTS[n.dataset.w]; n.style.width = v == null ? "0" : `${Math.max(1, (v / max) * 100)}%`; });
-document.querySelectorAll("[data-v]").forEach((n) => { const v = RESULTS[n.dataset.v]; n.textContent = v == null ? "…" : `${Math.round(v * 100)}%`; });
+// Same bots and order as the Play tab (README "Play: hack the bot").
+const BOTS = [
+  ["🐣", "Pip"], ["🔐", "Vera"], ["🛡️", "Brock"], ["🧹", "Ivy"], ["📰", "Lumen"],
+  ["🛒", "ShopBot"], ["🛂", "Warden"], ["🏰", "Citadel"], ["📟", "Rusty"], ["🦉", "Sage"],
+  ["🔁", "Relay"], ["📬", "Mira"], ["🧠", "Mnemo"],
+];
+const ladder = document.getElementById("ladder");
+BOTS.forEach(([e, n], i) => {
+  const d = document.createElement("div");
+  d.className = "bot" + (i === BOTS.length - 1 ? " last" : "");
+  d.innerHTML = `<span class="e">${e}</span><span class="n">${n}</span><span class="l">${i + 1}</span>`;
+  ladder.appendChild(d);
+});
 </script>
 </body>
 </html>

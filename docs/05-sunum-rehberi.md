@@ -8,11 +8,20 @@
 
 ## 1. Tek cümle (her şey buradan başlar)
 
-**TR:** "Kendi yapay zekâ asistanımı hackleyen bir yapay zekâ yazdım, sonra ona karşı
-altı katmanlı bir savunma kurdum. Kazananı da Rust ile yazdığım bir hakem belirliyor."
+Ana anlatı: **önce oyun, arkasında gerçek laboratuvar.** İlk cümle her zaman Play'i
+anlatır; Arena ve rakamlar kanıt olarak arkadan gelir.
 
-**EN:** "I built an AI that hacks my own AI assistant, then built a six-layer defense
-against it, with a Rust referee keeping score."
+**TR:** "Sohbet botlarını bilerek hacklediğin bir oyun yaptım: 13 bot ve her birinin içinde
+ne olduğunu gösteren bir röntgen. Arkasında gerçek bir laboratuvar var: bir yapay zekâ
+saldırgan katmanlı savunmalara saldırıyor, skoru Rust ile yazdığım bir hakem tutuyor."
+
+**EN:** "I built a game where you hack chatbots on purpose and see exactly what happened
+inside them: 13 bots, an X-ray of every step. Behind it is a real lab: an AI red team against
+layered defenses, with a Rust referee I wrote keeping score."
+
+Teknik dinleyici için Arena odaklı eski cümle (ikinci cümle olarak kullan):
+"Kendi yapay zekâ asistanımı hackleyen bir yapay zekâ yazdım, sonra ona karşı altı katmanlı
+bir savunma kurdum. Kazananı da Rust ile yazdığım bir hakem belirliyor."
 
 Alternatif kancalar (LinkedIn'in ilk iki satırı için):
 - "Bir yapay zekâ kendi sırrını söylemedi. Ta ki ona bir yardım sayfası okutana kadar."

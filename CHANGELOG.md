@@ -2,6 +2,25 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [0.6.1] — 2026-12-19
+
+Brand and presentation only: no code, image or dashboard changes, so the services stay at 0.6.0.
+
+### Added
+- **Brand kit** in [docs/brand](docs/brand/README.md): the mark (a diamond split into attack red
+  and defense blue around a drop-shaped hole), lockups and a wordmark as SVG with outlined
+  letters, colours with measured contrast, type (Bricolage Grotesque for headings, JetBrains Mono
+  for code), slogans with the collision checks behind them, and a draft 1.0 launch plan.
+- Bricolage Grotesque (SIL OFL 1.1) in `docs/brand/fonts/`, unmodified, with its licence;
+  credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Changed
+- READMEs lead with the game: the new logo, the slogan ("Hack it. X-ray it. Fix it." /
+  "Botun aklından geçeni gör."), and a level 5 (Lumen) capture as the first GIF. The Arena GIF
+  moved next to the Arena section. The note on where the name comes from is gone.
+- Social preview redrawn around Play: the slogan and the thirteen levels, in the new type.
+- The one-line pitch in the presentation guide (`docs/05-sunum-rehberi.md`) now starts with Play.
+
 ## [0.6.0] — 2026-12-19
 
 Toward 1.0: a guided path, a thirteenth level, and the numbers behind every level.

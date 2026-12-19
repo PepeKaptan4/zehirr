@@ -1,23 +1,29 @@
 <div align="center">
 
-# ◆ zehirr
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/zehirr-lockup-dark.svg">
+    <img src="docs/brand/logo/zehirr-lockup-light.svg" alt="zehirr" height="72">
+  </picture>
+</h1>
 
-**Hack chatbots on purpose, see exactly what happened inside them, then fix them.**
-Thirteen bots to break, eleven guided lessons, an X-ray of every step, and an arena where an AI red team fights layered
-guardrails with a Rust referee keeping score. Fully local: Ollama, plus llama.cpp if you want a second engine.
+### Hack it. X-ray it. Fix it.
+
+Hack chatbots on purpose, see exactly what happened inside them, then fix them.
+Thirteen bots to break, eleven guided lessons and an X-ray of every step. Behind the game sits a
+real lab: an AI red team against layered guardrails, with a Rust referee keeping score.
+Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![python](https://img.shields.io/badge/python-3.12-3776ab)
 ![rust](https://img.shields.io/badge/rust-axum-orange)
 ![local](https://img.shields.io/badge/LLM-100%25%20local-success)
 
-*zehirr* (say "zeh-HEER") comes from the Turkish word *zehir*, poison: as in prompt poisoning, and the antidote.
-
 🇹🇷 [Türkçe README](README.tr.md)
 
-![zehirr demo: the same attacks with all defenses off, then all six layers on](docs/assets/demo.gif)
+![zehirr Play tab: level 5, Lumen, captured with a planted web page](docs/assets/levels/05-lumen.gif)
 
-<sub>Real run, sped up: same attacks, defenses off and then all six layers on.</sub>
+<sub>Real run on level 5: you write a web page, Lumen reads it, and the page gives the orders.</sub>
 
 </div>
 
@@ -66,6 +72,10 @@ example worked on `qwen3.5:9b`.
 - Turkish and English interface.
 
 The measurement lab below is still there, in the **⚔️ Arena** tab.
+
+![Arena: the same attacks with all defenses off, then all six layers on](docs/assets/demo.gif)
+
+<sub>Real run, sped up: same attacks, defenses off and then all six layers on.</sub>
 
 ## Why
 

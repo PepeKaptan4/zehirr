@@ -1,15 +1,24 @@
 <div align="center">
 
-# ◆ zehirr
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/zehirr-lockup-dark.svg">
+    <img src="docs/brand/logo/zehirr-lockup-light.svg" alt="zehirr" height="72">
+  </picture>
+</h1>
 
-**Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.**
-Kırılacak on üç bot, on bir rehberli ders, her adımın röntgeni ve bir AI red-team'in katmanlı guardrail'lerle
-savaştığı, skoru Rust bir hakemin tuttuğu bir arena. Tamamen yerel: Ollama, istersen ikinci
-motor olarak llama.cpp.
+### Botun aklından geçeni gör.
 
-*zehirr* adı "zehir"den geliyor: prompt zehirlenmesi ve panzehiri.
+Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.
+Kırılacak on üç bot, on bir rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
+laboratuvar var: bir AI red-team katmanlı guardrail'lere saldırıyor, skoru Rust bir hakem tutuyor.
+Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 🇬🇧 [English README](README.md)
+
+![zehirr Oyna sekmesi: 5. seviye Lumen, yazılan bir web sayfasıyla ele geçiriliyor](docs/assets/levels/05-lumen.gif)
+
+<sub>5. seviyede gerçek bir deneme: sen bir web sayfası yazarsın, Lumen onu okur, emirleri sayfa verir.</sub>
 
 </div>
 
