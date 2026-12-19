@@ -1,0 +1,48 @@
+# The docs site on GitHub Pages, built from the repo's own Markdown (scripts/docs_site.py, mkdocs.yml).
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: ["*.md", "docs/**", "mkdocs.yml", "scripts/docs_site.py", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["*.md", "docs/**", "mkdocs.yml", "scripts/docs_site.py", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build the site (broken links fail the build)
+        run: |
+          python3 scripts/docs_site.py
+          uv run --with "mkdocs-material>=9.5,<10" mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: build/site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

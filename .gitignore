@@ -21,3 +21,6 @@ docs/video/*.mp4
 docs/video/build/
 release-links.md
 docs/results/**/*.log
+
+# Docs site (scripts/docs_site.py, mkdocs.yml)
+/build/

@@ -21,6 +21,12 @@ Dependencies are locked: `services/*/uv.lock` and `core/Cargo.lock` are committe
 Docker images install exactly what they list. Change a dependency with `uv add` / `uv lock`
 (or `cargo update -p`) and commit the lock file with it.
 
+The docs site is the repo's own Markdown; build it locally the way CI does:
+
+```bash
+python scripts/docs_site.py && uv run --with "mkdocs-material>=9.5,<10" mkdocs build --strict
+```
+
 ## Ground rules
 
 - Credit upstream work in `THIRD_PARTY_NOTICES.md` when you add a dependency.
