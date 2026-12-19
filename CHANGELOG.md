@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] — 2026-12-19
 
 All ten OWASP LLM 2025 risks are now playable, plus two classic machine-learning attacks.
 
