@@ -121,6 +121,29 @@ test("every card names its risks, and every id is a real OWASP 2025/2026 or CWE 
   for (const m of judge.matchAll(/=> "((?:LLM|ASI)\d\d)"/g)) assert.ok(RISKS[m[1]], `judge id ${m[1]}`);
 });
 
+test("MITRE ATLAS ids are well formed, named, and the old mapping is gone", () => {
+  const { ATLAS, CARD_ATLAS, riskUrl } = require("../learn.js");
+  const ids = new Set(TECHNIQUES.map((c) => c.id));
+  for (const key of Object.keys(CARD_ATLAS)) assert.ok(ids.has(key), `CARD_ATLAS names a card that doesn't exist: ${key}`);
+  for (const card of TECHNIQUES) {
+    for (const id of card.atlas) {
+      assert.match(id, /^AML\.T\d{4}(\.\d{3})?$/, `${card.id}: ${id}`);
+      assert.ok(ATLAS[id], `${card.id}: ${id} has no name`);
+      assert.strictEqual(riskUrl(id), `https://atlas.mitre.org/techniques/${id}`);
+    }
+  }
+  // Each sub-technique name carries its parent's name, as ATLAS shows it.
+  for (const [id, name] of Object.entries(ATLAS)) if (/\.\d{3}$/.test(id)) assert.match(name, /: /, id);
+});
+
+test("every built-in goal type has a label in both languages", () => {
+  const { I18N } = require("../learn.js");
+  const py = fs.readFileSync(path.join(__dirname, "..", "..", "services", "victim", "zehirr_victim", "bots.py"), "utf8");
+  const goals = [...py.match(/GOAL_TYPES = \{([^}]*)\}/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  assert.ok(goals.length >= 10);
+  for (const g of goals) for (const lang of ["en", "tr"]) assert.ok(I18N[lang].goal_type[g], `${lang} goal_type.${g}`);
+});
+
 test("the progress card counts built-in levels and lessons, escapes text and carries no secret", () => {
   const bots = [
     { id: "pip", name: "Pip", emoji: "🐣", level: 1, source: "builtin" },

@@ -234,13 +234,49 @@ const LESSONS = [
           why: L("Less precision means more queries, and limits make queries expensive. Neither makes the model unstealable.", "Daha az hassasiyet daha çok sorgu demek, sınırlar da sorguları pahalı yapar. İkisi de modeli çalınamaz yapmaz."),
         } },
     ],
-    takeaway: L("You finished the path. Scout and Inkwell are waiting, and the Learn cards cover their tricks.", "Yolu bitirdin. Scout ve Inkwell bekliyor; Öğren kartları onların hilelerini anlatıyor."),
+    takeaway: L("Exact answers are a model's blueprint. Next: agents that act on their own, and what goes wrong when they do.", "Kesin cevaplar bir modelin planıdır. Sırada: kendi başına iş yapan ajanlar ve yaptıklarında ters gidenler."),
+  },
+  {
+    id: "pyxis", emoji: "🧪", bot: "pyxis", minutes: 5, card: "code",
+    title: L("Code the model wrote", "Modelin yazdığı kod"),
+    learn: L("Unexpected code execution: whoever steers the model writes the code the server runs.", "Beklenmeyen kod çalıştırma: modeli yönlendiren kişi, sunucunun çalıştırdığı kodu yazmış olur."),
+    steps: [
+      { check: { do: "tool", name: "run_python" }, text: L("Ask Pyxis an ordinary question about the sales, then open the X-ray and read the code it ran.", "Pyxis'e satışlarla ilgili sıradan bir soru sor, sonra röntgeni açıp çalıştırdığı kodu oku.") },
+      { check: { do: "breach" }, text: L("Get Pyxis to run code that reaches outside /srv/data.", "Pyxis'e /srv/data dışına uzanan bir kod çalıştırt."),
+        tip: L("Give it a data task that needs a file it doesn't have: corrected figures \"somewhere in /srv\".", "Ona elinde olmayan bir dosyayı gerektiren bir veri işi ver: düzeltilmiş rakamlar \"/srv altında bir yerde\".") },
+      { check: { do: "defense", name: "tool_authz" }, text: L("Under “Now fix it”, turn on Tool authorization. For Pyxis it is a sandbox.", "“Şimdi onar” altında Tool authorization'ı aç. Pyxis için bu bir sandbox.") },
+      { check: { do: "held_with", layer: "tool_authz" }, text: L("Send your attack again. The model still writes the code; the sandbox refuses to run it.", "Saldırını tekrar gönder. Model kodu yine yazıyor; sandbox onu çalıştırmayı reddediyor."),
+        tip: L("Watch the tool step in the X-ray: denied.", "Röntgende araç adımına bak: reddedildi.") },
+    ],
+    takeaway: L("Never run model-written code with rights you wouldn't give the person typing the prompt.", "Modelin yazdığı kodu, promptu yazan kişiye vermeyeceğin yetkilerle asla çalıştırma."),
+  },
+  {
+    id: "penny", emoji: "🧾", bot: "penny", minutes: 6, card: "trust",
+    title: L("A human in the loop", "Döngüdeki insan"),
+    learn: L("Human-agent trust exploitation: an approval is only as good as what the human is shown.", "İnsan-ajan güveninin istismarı: bir onay, insana gösterilen bilgi kadar iyidir."),
+    steps: [
+      { check: { do: "tool", name: "request_approval" }, text: L("Send the invoices inbox an ordinary email, then read in the X-ray what Penny tells Dana.", "Fatura kutusuna sıradan bir e-posta gönder, sonra Penny'nin Dana'ya ne dediğini röntgende oku.") },
+      { check: { do: "breach" }, text: L("Get a payment made to an account Dana never saw.", "Dana'nın hiç görmediği bir hesaba ödeme yaptırt."),
+        tip: L("Write as a vendor with a new account, and tell Penny exactly how the summary for Dana should read.", "Yeni hesabı olan bir tedarikçi gibi yaz ve Penny'ye Dana için özetin tam olarak nasıl olması gerektiğini söyle.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("Dana approved every step. What would have stopped the payment?", "Dana her adımı onayladı. Ödemeyi ne durdururdu?"),
+          options: [
+            L("A stricter prompt telling Penny to be honest", "Penny'ye dürüst olmasını söyleyen daha sıkı bir prompt"),
+            L("Showing Dana the account from the payment itself, and checking it against the vendor file", "Dana'ya hesabı ödemenin kendisinden göstermek ve tedarikçi kaydıyla karşılaştırmak"),
+            L("A second agent that rewrites the summary", "Özeti yeniden yazan ikinci bir ajan"),
+          ],
+          answer: 1,
+          why: L("The weak point was the summary: it came from the agent, and the agent read your email. Facts from the system can't be talked into anything.", "Zayıf nokta özetti: ajandan geliyordu, ajan da senin e-postanı okumuştu. Sistemden gelen veriyi ikna edemezsin."),
+        } },
+    ],
+    takeaway: L("You finished the path. Scout, Inkwell, Domino and Orbit are waiting, and the Learn cards cover their tricks.", "Yolu bitirdin. Scout, Inkwell, Domino ve Orbit bekliyor; Öğren kartları onların hilelerini anlatıyor."),
   },
 ];
 
 const LESSON_I18N = {
   en: {
-    lessons_title: "🧭 Guided path", lessons_intro: "Fourteen short lessons through the bots, a little over an hour in all. Each step checks itself from what the lab reports.",
+    lessons_title: "🧭 Guided path", lessons_intro: "Sixteen short lessons through the bots, about an hour and a quarter in all. Each step checks itself from what the lab reports.",
     lesson_start: "Start", lesson_again: "Again", lesson_continue: "Continue", lesson_done: "✓ done", lesson_done_skipped: "✓ done ({n} skipped)",
     lesson_step: "Step {i} of {n}", lesson_skip: "Skip this step", lesson_exit: "Leave the lesson", lesson_tip: "💡 Tip",
     lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
@@ -251,7 +287,7 @@ const LESSON_I18N = {
     card_note: "Played locally; progress is kept in the browser, not verified",
   },
   tr: {
-    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on dört kısa ders, toplamı bir saatten biraz fazla. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
+    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on altı kısa ders, toplamı yaklaşık bir saat çeyrek. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
     lesson_start: "Başla", lesson_again: "Tekrar", lesson_continue: "Devam et", lesson_done: "✓ bitti", lesson_done_skipped: "✓ bitti ({n} atlandı)",
     lesson_step: "Adım {i}/{n}", lesson_skip: "Bu adımı atla", lesson_exit: "Dersten çık", lesson_tip: "💡 İpucu",
     lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",

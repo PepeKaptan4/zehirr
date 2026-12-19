@@ -485,7 +485,7 @@ function renderLearn() {
     return el("article", { class: "card panel" },
       el("div", { class: "card-head" }, el("span", { class: "card-emoji", text: tq.emoji }), el("h3", { text: tx(tq.name) })),
       el("p", { text: tx(tq.what) }),
-      riskChips(tq.owasp),
+      riskChips([...tq.owasp, ...tq.atlas]),
       // The worked example is a spoiler: hidden until asked for (1.0 review).
       el("details", { class: "spoiler-box" }, el("summary", { text: t("show_example") }),
         el("pre", { class: "xpre", text: tx(tq.example) }),
@@ -497,11 +497,11 @@ function renderLearn() {
   }));
 }
 
-/** OWASP / CWE ids as links, the official title on hover. */
+/** OWASP / MITRE ATLAS / CWE ids as links, the official title on hover. */
 function riskChips(ids) {
   if (!ids?.length) return null;
   return el("div", { class: "chips risk-chips" }, ...ids.map((id) => el("a", {
-    class: "tag risk", href: riskUrl(id), target: "_blank", rel: "noopener noreferrer", title: RISKS[id] || id, text: id })));
+    class: "tag risk", href: riskUrl(id), target: "_blank", rel: "noopener noreferrer", title: riskName(id), text: id })));
 }
 
 function tryTechnique(tq) {
