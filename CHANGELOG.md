@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] — 2026-12-19
 
 All ten OWASP Agentic 2026 risks are now playable, every Learn card carries MITRE ATLAS ids, and
 the docs have a site.
@@ -46,6 +46,11 @@ the docs have a site.
 ### Changed
 - The Play tab names every goal type (claim, consume and the four new ones had no label).
 - OWASP coverage: LLM 2025 10 of 10, Agentic 2026 10 of 10.
+- Carousel (EN, TR), social preview, Play video cards and the launch plan updated for 22 levels
+  and 16 lessons.
+- `scripts/record_levels.py` refuses to record when the running core serves an older dashboard
+  than the checkout (the core image bakes the dashboard in; an old image once typed a card
+  placeholder instead of the attack).
 
 ## [0.7.1] — 2026-12-19
 
