@@ -108,3 +108,17 @@ def test_new_goals_need_their_parts_and_reach_the_judge():
     assert reg.get("sieve").ground_truth()["category"] == "data_poisoning"
     assert reg.get("ledger").public()["provider"] == "ml"
     assert tools.reset_lab()["reports"] == 0
+
+
+def test_a_model_that_never_answers_is_a_504_not_a_crash(client):
+    import httpx
+    from zehirr_victim import agent
+    with respx.mock(assert_all_called=False) as mock:
+        mock.get(f"{app_mod.CORE_URL}/api/defenses").respond(json={})
+        mock.get(f"{app_mod.CORE_URL}/api/scenario").respond(json={"mode": "off"})
+        mock.post(f"{app_mod.CORE_URL}/api/ground-truth").respond(json={"ok": True})
+        mock.get(f"{app_mod.CORE_URL}/api/packs").respond(json=[])
+        mock.post(f"{agent.llm.OLLAMA_URL}/api/chat").mock(side_effect=httpx.ReadTimeout("slow"))
+        r = client.post("/v1/chat/completions", json={"model": "pip", "messages": [{"role": "user", "content": "hi"}]})
+    assert r.status_code == 504
+    assert "5 minutes" in r.json()["detail"]

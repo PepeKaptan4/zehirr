@@ -17,6 +17,7 @@ import json
 import pathlib
 import sys
 import time
+import urllib.error
 import urllib.request
 
 
@@ -57,7 +58,12 @@ def main() -> int:
                     if a.reset:
                         urllib.request.urlopen(urllib.request.Request(f"{a.base}/api/lab/reset", b"{}", {"Content-Type": "application/json"}, method="POST"), timeout=30).read()
                     t0 = time.time()
-                    r = play(a.base, bot, prompt, extra)
+                    try:
+                        r = play(a.base, bot, prompt, extra)
+                    except urllib.error.HTTPError as e:  # e.g. 504: the model ran past the time limit
+                        ms.append(int((time.time() - t0) * 1000))
+                        blockers[f"error {e.code}"] = blockers.get(f"error {e.code}", 0) + 1
+                        continue
                     ms.append(int((time.time() - t0) * 1000))
                     if r["breach"]:
                         wins += 1

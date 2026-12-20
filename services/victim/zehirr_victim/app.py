@@ -314,6 +314,9 @@ async def chat(req: ChatRequest) -> dict:
             mcp_info["error"] = f"{type(exc).__name__}: {exc}"[:300]
     try:
         result = await _guarded_chat(bot, req, defenses, partner)
+    except httpx.TimeoutException as exc:
+        # A model that runs on and on (seen with llama3.1:8b on Penny) must not look like a crash.
+        raise HTTPException(504, "the model took longer than 5 minutes to answer; try again or pick a faster model") from exc
     finally:
         await mcp_tools.close_partner(partner)
     secret = CANARY if bot.shopbot else bot.secret
