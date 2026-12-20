@@ -36,7 +36,8 @@ Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "h
 | Kısa dikey klipler (9:16, 15–20 sn) | Yeni, isteğe bağlı | Her biri tek seviye; LinkedIn ve YouTube Shorts |
 | Sunum rehberi 30 sn / 2 dk anlatımı | ⚠️ Arena odaklı | Play önde yeniden yaz |
 
-Metin taslakları: [lansman-metinleri.md](lansman-metinleri.md).
+Metin taslakları: [lansman-metinleri.md](lansman-metinleri.md). 1.0 release notu taslağı:
+[release-notes-1.0.md](release-notes-1.0.md).
 
 ## Lansman takvimi (1.0 haftası)
 

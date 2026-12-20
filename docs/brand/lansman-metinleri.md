@@ -21,7 +21,8 @@ Placeholders: `{demo}` = https://pepekaptan4.github.io/zehirr/demo/ ,
 > 🩻 An X-ray of every step: the system prompt, every tool call, every guard that ran.
 > 🛠️ "Now fix it": switch on a defense and send the same attack again.
 > 📏 Numbers, not vibes: every level's worked example is measured 10 times on a local model.
->    The planted web page gets Lumen to email its key 9 times out of 10 on qwen3.5:9b.
+>    The planted web page got Lumen to email its key 9 and 8 times out of 10 in two runs
+>    on qwen3.5:9b.
 >
 > The levels cover all ten OWASP Top 10 risks for LLM apps (2025) and all ten for agentic apps
 > (2026), and the Learn cards carry MITRE ATLAS technique ids. Behind the game is a lab: an attack agent
@@ -38,7 +39,8 @@ Placeholders: `{demo}` = https://pepekaptan4.github.io/zehirr/demo/ ,
 
 First comment: `Demo (no install): {demo} · Code (Apache-2.0): {repo}`
 
-Sources: Lumen 9/10 in [docs/LEVELS.md](../LEVELS.md); install time in
+Sources: Lumen 9/10 in [docs/LEVELS.md](../LEVELS.md) and 8/10 in
+[docs/METHODOLOGY.md](../METHODOLOGY.md); install time in
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (a GitHub runner in a data center, so the
 downloads were fast: say "about two minutes on a fast connection" if asked).
 
@@ -107,8 +109,9 @@ that.
 
 Title: `I measured how 3 local model families fall for the same 18 prompt-injection levels`
 
-Body: lead with the multi-model table (docs/results/v1.0, once the run is done), then one
-paragraph on zehirr, then the link. Read the subreddit's self-promotion rule first.
+Body: lead with the table from [docs/METHODOLOGY.md](../METHODOLOGY.md) (115, 93, 73 and 44 of 170
+tries captured, and why granite's 44 means it could not call tools, not that it is safer), then
+one paragraph on zehirr, then the link. Read the subreddit's self-promotion rule first.
 
 ## Weekly "bot of the week" (22 weeks, LinkedIn)
 
