@@ -137,6 +137,6 @@ jobs:
             $(printf "$image@sha256:%s " *)
           docker buildx imagetools inspect "$image:$version"
           echo "ref=$image@$(docker buildx imagetools inspect "$image:$version" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_ENV"
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
       - name: Sign the multi-arch image (keyless)
         run: cosign sign --yes "$ref"
