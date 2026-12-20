@@ -14,6 +14,18 @@ RTX 4060 laptop GPU with 8 GB). Your numbers will be close, not equal.
 | Memory inside Docker | Ollama 4.1 GB, the guardrail service 0.7 GB, the rest under 0.1 GB each | see `.env.laptop`: measured with 8 GB given to Docker |
 | Disk in all | about 19 GB free | about 16 GB free |
 
+**How long a fresh install takes.** Measured by `.github/workflows/install-time.yml` on a clean
+GitHub runner (4 CPUs, no GPU, so the laptop profile; zehirr 0.8.0, 2026-12-20). The runner sits
+in a data center, so on a home connection the two download steps take longer; the rest should not.
+
+| Step | Seconds |
+|---|---|
+| Pull the zehirr and Ollama images | 53 |
+| `scripts/start.sh`: model download (`qwen3.5:4b`, 3.3 GB) and containers up | 44 |
+| First reply from Pip (the model loads on CPU) | 26 |
+| **Until the first reply** | **123** |
+| `scripts/smoke_test.py` afterwards, all checks passed | 11 |
+
 `scripts/start.sh` (or `start.ps1`) picks the profile from your GPU. The optional engines
 (`compose.engines.yaml`: garak and PyRIT) add about 2.7 GB and are not needed to play.
 

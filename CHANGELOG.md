@@ -21,12 +21,17 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   output are refused, and each run is a separate process killed after 3 seconds, so one cell
   can no longer hang the victim service.
 
+### Fixed
+- `scripts/start.sh` was not executable in git, so the README's install step failed with
+  "Permission denied" on a fresh Linux or macOS checkout. Found by the install-time workflow.
+
 ### Added
 - [docs/STABILITY.md](docs/STABILITY.md): what 1.x keeps stable.
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): measured requirements and fixes, and how
   every level's worked example plays on the laptop model (`qwen3.5:4b`, 10 tries each) next to
   `qwen3.5:9b`: 93 of 170 tries captured against 120 of 170.
-- `.github/workflows/install-time.yml`: times a fresh install on a clean GitHub runner.
+- `.github/workflows/install-time.yml`: times a fresh install on a clean GitHub runner. First
+  run (0.8.0, 4 CPUs, no GPU): 123 s from nothing to Pip's first reply, smoke test passed.
 - `scripts/measure_levels.py --reset`: resets the lab before every try.
 
 ## [0.8.0] — 2026-12-19
