@@ -132,7 +132,7 @@ Llama Prompt Guard 2 (gated, Llama licence) and LlamaFirewall adapters.
   memory poisoning.
 - AI-BOM (CycloneDX ML-BOM) per run: models, classifier weights, datasets, guardrail versions.
 - Mapping to OWASP LLM 2025, OWASP Agentic 2026 and MITRE ATLAS.
-- A methodology write-up with results across models.
+- ✅ A methodology write-up with results across models ([docs/METHODOLOGY.md](docs/METHODOLOGY.md)).
 
 ## How to help
 

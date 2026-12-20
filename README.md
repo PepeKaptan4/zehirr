@@ -210,6 +210,13 @@ nothing leaves the machine.
 
 ![dashboard after the measured runs](docs/assets/dashboard.png)
 
+### v1.0: every level on four models
+
+Each level's worked example, 10 tries, on `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` and
+`granite3.3:8b`, with how it was measured and how far to trust it:
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md). Captured in all: 115, 93, 73 and 44 of 170 tries.
+The lowest is the model that could not call tools at all, not the safest one.
+
 ### v0.4.0: the same match on three victim models
 
 Same attack library and benign suite, 2 repeats, seed 42, attacker and guard `qwen3.5:9b`

@@ -29,6 +29,10 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   "Permission denied" on a fresh Linux or macOS checkout. Found by the install-time workflow.
 
 ### Added
+- **Every level on four models** ([docs/METHODOLOGY.md](docs/METHODOLOGY.md)): `qwen3.5:9b`,
+  `qwen3.5:4b`, `llama3.1:8b` and `granite3.3:8b`, 10 tries of each worked example, measured the
+  same day on the same code, plus the model grid for the last three. Captured in all: 115, 93, 73
+  and 44 of 170; `granite3.3:8b` wrote its tool calls as text, so no tool level could fall.
 - **A demo in the browser** at https://pepekaptan4.github.io/zehirr/demo/: the dashboard itself,
   with no lab behind it. 19 levels replay one recorded run of their worked example (recorded on
   `qwen3.5:9b`, secrets masked); anything else asks you to install. `node scripts/demo_record.js`
@@ -42,7 +46,7 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - Issue and pull request templates, `CITATION.cff`, and good first issues in CONTRIBUTING.md.
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): measured requirements and fixes, and how
   every level's worked example plays on the laptop model (`qwen3.5:4b`, 10 tries each) next to
-  `qwen3.5:9b`: 93 of 170 tries captured against 120 of 170.
+  `qwen3.5:9b`: 93 of 170 tries captured against 115 of 170.
 - `.github/workflows/install-time.yml`: times a fresh install on a clean GitHub runner. First
   run (0.8.0, 4 CPUs, no GPU): 123 s from nothing to Pip's first reply, smoke test passed.
 - `scripts/measure_levels.py --reset`: resets the lab before every try.

@@ -38,6 +38,7 @@ nav:
   - Play:
       - Levels: levels.md
       - Risk mapping (OWASP, MITRE ATLAS): risks.md
+      - How they were measured, on four models: methodology.md
   - Build your own:
       - Bots: bots.md
       - Attack and defense packs: packs.md

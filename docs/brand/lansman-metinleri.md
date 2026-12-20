@@ -88,7 +88,7 @@ First comment, as the author:
 > Things I learned that surprised me:
 >
 > - A smaller model is not simply easier to fool. On the same worked examples, qwen3.5:4b was
->   captured 93 times out of 170, qwen3.5:9b 120 times. The 4B model misread some attacks and
+>   captured 93 times out of 170, qwen3.5:9b 115 times. The 4B model misread some attacks and
 >   fell for others more often.
 > - Making a level harder without making it unfair took several tries. The obvious attack on
 >   the invoice agent used to work 10/10; now it works 0/10, and the worked example 6/10.

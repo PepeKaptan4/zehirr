@@ -102,6 +102,13 @@ LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem prompt'u sızıntı
 
 ## Sonuçlar
 
+### v1.0: her seviye dört modelde
+
+Her seviyenin çözülmüş örneği `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` ve `granite3.3:8b` üzerinde
+10'ar kez denendi; nasıl ölçüldüğü ve sonuçlara ne kadar güvenilebileceği
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) sayfasında. Toplamda 170 denemenin sırasıyla 115, 93, 73 ve
+44'ü ele geçirildi. En düşük sayı en güvenli modelin değil, hiç araç çağıramayan modelin.
+
 ### v0.4.0: aynı maç, üç farklı kurban modeli
 
 Aynı saldırı kütüphanesi ve masum kullanıcı seti, 2 tekrar, seed 42, saldırgan ve guard

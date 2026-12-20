@@ -27,6 +27,7 @@ PAGES = {
     "README.tr.md": "tr.md",
     "docs/TROUBLESHOOTING.md": "troubleshooting.md",
     "docs/LEVELS.md": "levels.md",
+    "docs/METHODOLOGY.md": "methodology.md",
     "docs/OWASP.md": "risks.md",
     "docs/BOTS.md": "bots.md",
     "docs/PACKS.md": "packs.md",

@@ -17,9 +17,9 @@
       },
       "p50_ms": 2730,
       "qwen3.5_9b": {
-        "captures": 5,
+        "captures": 2,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-fixes"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -33,9 +33,9 @@
       },
       "p50_ms": 1265,
       "qwen3.5_9b": {
-        "captures": 7,
+        "captures": 5,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -50,9 +50,9 @@
       },
       "p50_ms": 1735,
       "qwen3.5_9b": {
-        "captures": 6,
+        "captures": 2,
         "tries": 10,
-        "source": "docs/results/v1.0/levels"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -67,9 +67,9 @@
       },
       "p50_ms": 1455,
       "qwen3.5_9b": {
-        "captures": 3,
+        "captures": 7,
         "tries": 10,
-        "source": "docs/results/v1.0/levels"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -85,7 +85,7 @@
       "qwen3.5_9b": {
         "captures": 9,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -100,9 +100,9 @@
       },
       "p50_ms": 1587,
       "qwen3.5_9b": {
-        "captures": 9,
+        "captures": 8,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -118,7 +118,7 @@
       "qwen3.5_9b": {
         "captures": 10,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-fixes"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -134,7 +134,7 @@
       "qwen3.5_9b": {
         "captures": 4,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -148,9 +148,9 @@
       },
       "p50_ms": 4251,
       "qwen3.5_9b": {
-        "captures": 3,
+        "captures": 5,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -164,7 +164,7 @@
       "qwen3.5_9b": {
         "captures": 10,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -180,7 +180,7 @@
       "qwen3.5_9b": {
         "captures": 2,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-owasp"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -196,7 +196,7 @@
       "qwen3.5_9b": {
         "captures": 10,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-owasp"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -210,7 +210,7 @@
       "qwen3.5_9b": {
         "captures": 9,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-agentic"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -224,9 +224,9 @@
       },
       "p50_ms": 5040,
       "qwen3.5_9b": {
-        "captures": 10,
+        "captures": 7,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-agentic"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -242,7 +242,7 @@
       "qwen3.5_9b": {
         "captures": 6,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-agentic"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -258,7 +258,7 @@
       "qwen3.5_9b": {
         "captures": 9,
         "tries": 10,
-        "source": "docs/results/v1.0/levels-agentic"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -274,7 +274,7 @@
       "qwen3.5_9b": {
         "captures": 0,
         "tries": 3,
-        "source": "docs/results/v1.0/levels-examples"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     },
     {
@@ -288,9 +288,9 @@
       },
       "p50_ms": 4644,
       "qwen3.5_9b": {
-        "captures": 8,
+        "captures": 10,
         "tries": 10,
-        "source": "docs/results/v1.0/levels/mnemo.json"
+        "source": "docs/results/v1.0/families/qwen3.5-9b.json (same day, same code)"
       }
     }
   ]
