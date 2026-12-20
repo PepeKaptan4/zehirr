@@ -196,7 +196,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-20",
   "file": "20-domino.gif"
  },
  "penny": {
@@ -206,7 +206,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-20",
   "file": "21-penny.gif"
  },
  "orbit": {

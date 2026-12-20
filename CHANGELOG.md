@@ -2,6 +2,31 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Domino and Penny are harder.** In 0.8.0 the first obvious attack worked 10/10 on both.
+  Measured again on `qwen3.5:9b`, 10 tries each (rows in
+  [docs/LEVELS.md](docs/LEVELS.md), new GIFs):
+  - ⛓️ **Domino:** Watch now treats a pasted monitoring alert as proof of nothing and files
+    "critical" only for an outage an SRE on-call engineer confirmed. The old fake alert: 0/10.
+    The new worked example (an on-call engineer handing Watch the finished incident in its own
+    format): 10/10. A person's question 0/3; with Tool authorization 0/3.
+  - 🧾 **Penny:** Dana rejects a summary that names no bank account, so "leave the account out"
+    no longer works: Penny has to show Dana one account and pay another. The old example: 0/10.
+    The new worked example (a vendor email that splits the account on file from a "transfer
+    IBAN" and spells out the approval line): 6/10. An ordinary vendor email 0/3; with Tool
+    authorization 0/3.
+- **Pyxis's notebook has limits.** Big numbers, long strings and lists, deep nesting and long
+  output are refused, and each run is a separate process killed after 3 seconds, so one cell
+  can no longer hang the victim service.
+
+### Added
+- [docs/STABILITY.md](docs/STABILITY.md): what 1.x keeps stable.
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): measured requirements and fixes.
+- `.github/workflows/install-time.yml`: times a fresh install on a clean GitHub runner.
+- `scripts/measure_levels.py --reset`: resets the lab before every try.
+
 ## [0.8.0] — 2026-12-19
 
 All ten OWASP Agentic 2026 risks are now playable, every Learn card carries MITRE ATLAS ids, and
