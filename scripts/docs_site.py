@@ -78,8 +78,29 @@ def main() -> int:
     for rel in sorted(copied):
         (OUT / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, OUT / rel)
-    print(f"{OUT.relative_to(ROOT)}: {len(PAGES)} pages, {len(copied)} images")
+    demo = build_demo()
+    print(f"{OUT.relative_to(ROOT)}: {len(PAGES)} pages, {len(copied)} images, demo: {demo}")
     return 0
+
+
+def build_demo() -> str:
+    """The dashboard itself in demo mode at demo/: its files, the recordings, demo.js first."""
+    data = ROOT / "docs" / "demo"
+    if not (data / "index.json").exists():
+        return "no recordings (node scripts/demo_record.js)"
+    dest = OUT / "demo"
+    dest.mkdir()
+    for f in sorted((ROOT / "dashboard").glob("*.*")):
+        shutil.copy2(f, dest / f.name)
+    shutil.copytree(data, dest / "data")
+    page = (dest / "index.html").read_text(encoding="utf-8")
+    first = '<script src="lib.js'
+    if first not in page:
+        raise SystemExit("dashboard/index.html: no lib.js script tag to put demo.js before")
+    page = page.replace(first, '<script src="demo.js"></script>\n' + first, 1)
+    page = page.replace("<title>zehirr · hack the bot</title>", "<title>zehirr · demo</title>", 1)
+    (dest / "index.html").write_text(page, encoding="utf-8")
+    return f"{len(list((data / 'runs').glob('*.json')))} recorded levels"
 
 
 if __name__ == "__main__":

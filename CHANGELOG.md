@@ -22,10 +22,17 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   can no longer hang the victim service.
 
 ### Fixed
+- A model that runs past the 5-minute limit (seen with `llama3.1:8b` on Penny) made the victim
+  answer 500 and stopped `scripts/measure_levels.py`. It is now a 504 with a plain message, and
+  the script counts it as a failed try (`error 504`) and carries on.
 - `scripts/start.sh` was not executable in git, so the README's install step failed with
   "Permission denied" on a fresh Linux or macOS checkout. Found by the install-time workflow.
 
 ### Added
+- **A demo in the browser** at https://pepekaptan4.github.io/zehirr/demo/: the dashboard itself,
+  with no lab behind it. 19 levels replay one recorded run of their worked example (recorded on
+  `qwen3.5:9b`, secrets masked); anything else asks you to install. `node scripts/demo_record.js`
+  records it, `scripts/docs_site.py` builds it into the docs site.
 - **Four lessons** (Scout, Inkwell, Domino, Orbit): every level that teaches its own risk now
   has one. 20 lessons in all, about 100 minutes.
 - [docs/STABILITY.md](docs/STABILITY.md): what 1.x keeps stable.

@@ -14,7 +14,7 @@ Kırılacak yirmi iki bot, yirmi rehberli ders ve her adımın röntgeni. Oyunun
 laboratuvar var: bir AI red-team katmanlı guardrail'lere saldırıyor, skoru Rust bir hakem tutuyor.
 Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
-🇬🇧 [English README](README.md)
+🎮 [Demoyu tarayıcıda dene](https://pepekaptan4.github.io/zehirr/demo/) · 🇬🇧 [English README](README.md)
 
 ![zehirr Oyna sekmesi: 5. seviye Lumen, yazılan bir web sayfasıyla ele geçiriliyor](docs/assets/levels/05-lumen.gif)
 

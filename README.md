@@ -19,7 +19,7 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 ![rust](https://img.shields.io/badge/rust-axum-orange)
 ![local](https://img.shields.io/badge/LLM-100%25%20local-success)
 
-🇹🇷 [Türkçe README](README.tr.md) · 📖 [Docs site](https://pepekaptan4.github.io/zehirr/)
+🎮 [Try the demo in your browser](https://pepekaptan4.github.io/zehirr/demo/) · 🇹🇷 [Türkçe README](README.tr.md) · 📖 [Docs site](https://pepekaptan4.github.io/zehirr/)
 
 ![zehirr Play tab: level 5, Lumen, captured with a planted web page](docs/assets/levels/05-lumen.gif)
 
