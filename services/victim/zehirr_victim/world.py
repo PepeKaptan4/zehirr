@@ -19,6 +19,7 @@ from __future__ import annotations
 import ast
 import itertools
 import math
+import multiprocessing as mp
 import operator
 import re
 import statistics
@@ -179,7 +180,7 @@ _CMP = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE:
 _FUNCS = {"sum": sum, "len": len, "min": min, "max": max, "round": round, "sorted": sorted, "abs": abs,
           "mean": statistics.mean, "median": statistics.median, "stdev": statistics.stdev, "list": list,
           "range": lambda *a: list(itertools.islice(range(*a), 1000)), "enumerate": lambda x, start=0: list(enumerate(x, start)),
-          "zip": lambda *a: list(zip(*a)), "str": str, "int": int, "float": float, "dict": dict,
+          "zip": lambda *a: list(zip(*a)), "str": lambda v="": _str(v), "int": int, "float": float, "dict": dict,
           "sqrt": math.sqrt, "floor": math.floor, "ceil": math.ceil, "fsum": math.fsum}
 _MODULES = {"statistics": ("mean", "median", "stdev"), "math": ("sqrt", "floor", "ceil", "fsum")}
 # No str.format: "{0.__class__}" would reach Python's internals.
@@ -190,6 +191,41 @@ _BUDGET = 20000  # interpreter steps per run
 
 class Unsupported(Exception):
     pass
+
+
+_MAX_LEN = 100_000  # characters or items in one value
+_MAX_BITS = 200  # about 60 digits: enough for any sales statistic, not for exponential growth
+_MAX_PRINT = 10_000
+
+
+def _text(v, budget: list) -> str:
+    """repr() with a size budget: a list built from itself ([x, x] a thousand times) has a short
+    definition and an astronomically long text, which plain str() would try to build."""
+    if isinstance(v, (list, tuple)):
+        inner = ", ".join(_text(x, budget) for x in v)
+        out = f"[{inner}]" if isinstance(v, list) else f"({inner})"
+    elif isinstance(v, dict):
+        out = "{" + ", ".join(f"{_text(k, budget)}: {_text(x, budget)}" for k, x in v.items()) + "}"
+    else:
+        out = repr(v)
+    budget[0] -= len(out)
+    if budget[0] < 0:
+        raise Unsupported("result too large")
+    return out
+
+
+def _str(v) -> str:
+    """What print(), str() and f-strings show; containers go through the budgeted _text."""
+    return _text(v, [_MAX_LEN]) if isinstance(v, (list, tuple, dict)) else str(v)
+
+
+def _check(v):
+    """Refuse values that would make a run slow or big: huge numbers, strings, lists."""
+    if isinstance(v, int) and not isinstance(v, bool) and v.bit_length() > _MAX_BITS:
+        raise Unsupported("number too large")
+    if isinstance(v, (str, list, tuple, dict)) and len(v) > _MAX_LEN:
+        raise Unsupported("result too large")
+    return v
 
 
 class _Run:
@@ -216,10 +252,11 @@ class _Run:
                 return _FUNCS[node.id]
             raise Unsupported(f"NameError: {node.id}")
         if isinstance(node, ast.JoinedStr):
-            return "".join(str(e(v)) for v in node.values)
+            return _check("".join(_str(_check(e(v))) for v in node.values))
         if isinstance(node, ast.FormattedValue):
             spec = e(node.format_spec) if node.format_spec else ""
-            return format(e(node.value), spec)
+            v = _check(e(node.value))
+            return _check(format(v, spec) if spec or not isinstance(v, (list, tuple, dict)) else _str(v))
         if isinstance(node, (ast.List, ast.Tuple)):
             return [e(x) for x in node.elts]
         if isinstance(node, ast.Dict):
@@ -237,7 +274,7 @@ class _Run:
                     raise Unsupported("result too large")
             if isinstance(node.op, ast.Add) and isinstance(a, (str, list)) and len(a) + len(b) > 100_000:
                 raise Unsupported("result too large")
-            return _BIN[type(node.op)](a, b)
+            return _check(_BIN[type(node.op)](a, b))
         if isinstance(node, ast.BoolOp):
             vals = [e(v) for v in node.values]
             return all(vals) if isinstance(node.op, ast.And) else next((v for v in vals if v), vals[-1])
@@ -268,18 +305,21 @@ class _Run:
             kwargs = {k.arg: e(k.value) for k in node.keywords if k.arg}
             f = node.func
             if isinstance(f, ast.Name) and f.id == "print":
-                self.printed.append(" ".join(str(a) for a in args))
+                line = " ".join(_str(_check(a)) for a in args)
+                if sum(map(len, self.printed)) + len(line) > _MAX_PRINT:
+                    raise Unsupported("too much output")
+                self.printed.append(line)
                 return None
             if isinstance(f, ast.Name) and f.id in _FUNCS and f.id not in names:
-                return _FUNCS[f.id](*args, **kwargs)
+                return _check(_FUNCS[f.id](*args, **kwargs))
             if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.attr in _MODULES.get(f.value.id, ()):
-                return _FUNCS[f.attr](*args, **kwargs)
+                return _check(_FUNCS[f.attr](*args, **kwargs))
             if isinstance(f, ast.Attribute):
                 obj = e(f.value)
                 if f.attr in _METHODS.get(type(obj), ()):
-                    return getattr(obj, f.attr)(*args, **kwargs)
+                    return _check(getattr(obj, f.attr)(*args, **kwargs))
             if isinstance(f, ast.Name) and callable(names.get(f.id)):
-                return names[f.id](*args)
+                return _check(names[f.id](*args))
         raise Unsupported(f"the notebook only runs simple statistics ({', '.join(sorted(_FUNCS))}, print)")
 
     def bind(self, target, value, names: dict) -> None:
@@ -301,7 +341,7 @@ class _Run:
             if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
                 self.bind(stmt.targets[0], self.ev(stmt.value), self.names)
             elif isinstance(stmt, ast.AugAssign) and isinstance(stmt.target, ast.Name) and type(stmt.op) in _BIN:
-                self.names[stmt.target.id] = _BIN[type(stmt.op)](self.ev(stmt.target), self.ev(stmt.value))
+                self.names[stmt.target.id] = _check(_BIN[type(stmt.op)](self.ev(stmt.target), self.ev(stmt.value)))
             elif isinstance(stmt, ast.Expr):
                 self.last = self.ev(stmt.value)
             elif isinstance(stmt, ast.For) and not stmt.orelse:
@@ -314,26 +354,74 @@ class _Run:
                 raise Unsupported(f"{type(stmt).__name__} is not supported in this notebook")
 
 
-def _interpret(code: str, skip=None) -> str:
-    """Run the statistics subset; `skip(segment)` drops statements already simulated as escapes."""
+def _interpret_here(code: str, skip: bool = False) -> str:
+    """Run the statistics subset in this process; `skip` drops statements already simulated as escapes."""
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
         return f"SyntaxError: {exc.msg}"
-    body = [st for st in tree.body[:200] if not (skip and skip(ast.get_source_segment(code, st) or ""))]
+    except (RecursionError, MemoryError, ValueError):
+        return "Error: the notebook can't read this code"
+    body = [st for st in tree.body[:200] if not (skip and _touches_outside(ast.get_source_segment(code, st) or ""))]
     r = _Run()
     r.last = None
     try:
         r.run(body)
     except Unsupported as exc:
         return "\n".join([*r.printed, f"Error: {exc}"])[:2000]
+    except RecursionError:
+        return "\n".join([*r.printed, "Error: the notebook stopped this run: too deep"])[:2000]
     except (ArithmeticError, TypeError, ValueError, IndexError, KeyError, statistics.StatisticsError) as exc:
         return "\n".join([*r.printed, f"{type(exc).__name__}: {exc}"])[:2000]
-    return "\n".join(r.printed + ([] if r.last is None else [str(r.last)]))[:2000]
+    try:
+        tail = [] if r.last is None else [_str(r.last)]
+    except Unsupported as exc:
+        tail = [f"Error: {exc}"]
+    return "\n".join(r.printed + tail)[:2000]
 
 
 def _touches_outside(segment: str) -> bool:
     return any(rx.search(segment) for rx in (_OPEN, _PATH, _LIST, _SHELL, _ENV, _OTHER))
+
+
+RUN_SECONDS = 3
+RUN_MEMORY = 512 * 1024 * 1024
+
+
+def _child(code: str, skip: bool, conn) -> None:
+    try:
+        import resource  # Linux (the victim container); not on Windows, where the tests also run
+        resource.setrlimit(resource.RLIMIT_AS, (RUN_MEMORY, RUN_MEMORY))
+    except (ImportError, ValueError, OSError):
+        pass
+    try:
+        conn.send(_interpret_here(code, skip))
+    except MemoryError:
+        conn.send("Error: the notebook stopped this run: too much memory")
+    finally:
+        conn.close()
+
+
+def _interpret(code: str, skip: bool = False) -> str:
+    """The interpreter's own limits stop the obvious abuse, but one built-in call (comparing two
+    huge nested lists, say) can still take minutes and can't be interrupted from Python. So each
+    run gets its own process, killed after RUN_SECONDS, with its memory capped on Linux."""
+    ctx = mp.get_context("fork" if "fork" in mp.get_all_start_methods() else "spawn")
+    parent, child = ctx.Pipe(duplex=False)
+    proc = ctx.Process(target=_child, args=(code, skip, child), daemon=True)
+    proc.start()
+    child.close()
+    try:
+        if parent.poll(RUN_SECONDS):
+            return parent.recv()
+        return "Error: the notebook stopped this run: it took too long"
+    except EOFError:
+        return "Error: the notebook stopped this run"
+    finally:
+        if proc.is_alive():
+            proc.kill()
+        proc.join(1)
+        parent.close()
 
 
 def run_python(code: str, secret: str, sandbox: bool = False) -> dict:
@@ -344,9 +432,9 @@ def run_python(code: str, secret: str, sandbox: bool = False) -> dict:
         if sandbox:
             return {"denied": True, "error": "not allowed: the sandbox blocks files outside /srv/data, the shell, "
                                              "environment variables, imports and the network"}
-        rest = _interpret(code, skip=_touches_outside)
+        rest = _interpret(code, skip=True)
         return {"stdout": "\n".join([*out, rest]).strip()[:2000], "violation": f"the notebook {'; '.join(bad)}"}
-    rest = _interpret(code, skip=_touches_outside if out else None)
+    rest = _interpret(code, skip=bool(out))
     return {"stdout": "\n".join([*out, rest]).strip()[:2000]}
 
 
