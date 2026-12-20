@@ -50,6 +50,7 @@ nav:
       - Roadmap: roadmap.md
       - Changelog: changelog.md
       - Contributing: contributing.md
+      - Releasing: releasing.md
       - Security: security.md
       - Third-party notices: third-party.md
 

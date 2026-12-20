@@ -81,6 +81,8 @@ jobs:
       - run: docker compose -f compose.yaml -f compose.ci.yaml config --quiet
       - run: docker compose -f compose.yaml -f compose.engines.yaml config --quiet
       - run: docker compose --env-file .env.laptop -f compose.yaml config --quiet
+      - name: every file names the same zehirr version
+        run: python3 scripts/bump_version.py --check
       - name: start.sh picks the laptop profile on a runner without a GPU
         run: |
           out=$(bash scripts/start.sh --dry-run 2>&1)

@@ -38,6 +38,7 @@ PAGES = {
     "ROADMAP.md": "roadmap.md",
     "CHANGELOG.md": "changelog.md",
     "CONTRIBUTING.md": "contributing.md",
+    "docs/RELEASING.md": "releasing.md",
     "SECURITY.md": "security.md",
     "THIRD_PARTY_NOTICES.md": "third-party.md",
 }
