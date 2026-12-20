@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in zehirr does not work as the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A bot being easy to break is the point of the lab, not a bug. Security problems in the lab
+        itself (it reaches outside its containers, a port opens to the network): please use a
+        [private advisory](https://github.com/PepeKaptan4/zehirr/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The level or page, what you typed or clicked. A run file from the X-ray's "Share run" helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: zehirr version
+      description: Shown at the bottom of the dashboard, or `curl -s http://127.0.0.1:8080/api/meta`.
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile
+      options: [gpu (qwen3.5:9b), laptop (qwen3.5:4b), my own models]
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Machine
+      description: OS, Docker version, RAM, GPU. `docker compose logs --tail 60` if a service fails.
+      render: text

@@ -9,6 +9,26 @@ Thanks for wanting to help. Good first contributions:
 - **Judge rules** in `core/src/judge.rs`: every rule needs a unit test that shows a
   breach and a near-miss that is not one.
 
+- **New levels**: a bot is one YAML file in `services/victim/zehirr_victim/bots/` (format in
+  [docs/FORMATS.md](docs/FORMATS.md)). Ship it with a worked example on a Learn card, a "Now fix
+  it" defense that stops it, and rates measured with `scripts/measure_levels.py`.
+
+### Good first issues
+
+Small, self-contained, and each one useful:
+
+- **Ivy on the laptop model.** Ivy's worked example captured 0 of 10 tries on `qwen3.5:4b`
+  ([docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)). Find an encoding trick that works there
+  too, and measure it on both models.
+- **The Learn cards in Turkish.** 19 of the 28 cards in `dashboard/learn.js` say
+  `tested_in: "en"`: their example was only tried in English. Try them in Turkish and record
+  which ones still work.
+- **Another dashboard language.** The strings live in the `I18N` objects in `dashboard/*.js`,
+  in English and Turkish. Add a third language and a test that it has every key.
+- **Actions on Node 24.** The workflows use `actions/checkout@v4` and `actions/upload-artifact@v4`,
+  which run on the deprecated Node 20. Move them to the current major versions.
+- **A new attack** in the red team's library, with the category it belongs to.
+
 ## Running the tests
 
 ```bash

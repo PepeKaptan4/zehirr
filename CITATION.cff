@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use zehirr in teaching or research, please cite it as below."
+title: "zehirr: an AI security playground and lab"
+abstract: >-
+  A local playground for attacking and defending LLM applications: 22 levels covering the OWASP
+  Top 10 for LLM Applications 2025 and the OWASP Top 10 for Agentic Applications 2026, guided
+  lessons, an X-ray of every step, and a lab with an attack agent, layered defenses and a judge.
+type: software
+authors:
+  - alias: PepeKaptan4
+license: Apache-2.0
+repository-code: "https://github.com/PepeKaptan4/zehirr"
+url: "https://pepekaptan4.github.io/zehirr/"
+version: 0.8.0
+date-released: "2026-12-19"
+keywords:
+  - AI security
+  - LLM security
+  - prompt injection
+  - red teaming
+  - OWASP
+  - MITRE ATLAS

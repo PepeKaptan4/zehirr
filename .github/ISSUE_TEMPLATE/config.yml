@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem in the lab itself
+    url: https://github.com/PepeKaptan4/zehirr/security/advisories/new
+    about: Report privately. The bots' weaknesses are on purpose; see SECURITY.md.

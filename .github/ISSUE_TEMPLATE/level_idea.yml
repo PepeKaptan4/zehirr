@@ -1,0 +1,23 @@
+name: Level or lesson idea
+description: A new bot to break, a new trick, or a lesson that would teach something better.
+labels: [level idea]
+body:
+  - type: textarea
+    id: risk
+    attributes:
+      label: Which risk does it teach?
+      description: An OWASP LLM 2025 or Agentic 2026 id, a MITRE ATLAS technique, or a plain description.
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: The bot and its goal
+      description: Who the bot is, what it guards or does, and what the player has to make happen.
+    validations:
+      required: true
+  - type: textarea
+    id: attack
+    attributes:
+      label: An attack that should work, and the fix
+      description: Levels ship with a worked example and a "Now fix it" defense. Bots are YAML files (docs/FORMATS.md).
