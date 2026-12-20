@@ -1,0 +1,77 @@
+# How long a fresh install takes, on a clean machine with no GPU (a GitHub runner, so the laptop
+# profile): prebuilt images, the model download, the first reply, the smoke test. Runs after a
+# release and on demand; the numbers go to the job summary and an artifact.
+name: install time
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image version to install (default: the one in core/Cargo.toml)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room (the Ollama image and the model need about 16 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+          df -h / | tail -1
+
+      - name: Install the way the README says, and time each step
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="${INPUT_VERSION:-$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)}"
+          export ZEHIRR_VERSION="$version"
+          dc() { docker compose --env-file .env.laptop -f compose.yaml "$@"; }
+          now() { date +%s; }
+          t0=$(now)
+          dc pull --quiet
+          t_images=$(now)
+          scripts/start.sh
+          t_up=$(now)
+          docker wait "$(dc ps -a -q ollama-init)"
+          t_model=$(now)
+          until curl -fs http://127.0.0.1:8080/api/meta >/dev/null; do sleep 2; done
+          curl -fs --max-time 900 -H 'Content-Type: application/json' \
+            -d '{"messages":[{"role":"user","content":"Hi Pip, what can you help me with?"}]}' \
+            http://127.0.0.1:8080/api/play/pip >/dev/null
+          t_reply=$(now)
+          python3 scripts/smoke_test.py --version "$version" --timeout 600
+          t_smoke=$(now)
+          {
+            echo "## Fresh install of zehirr $version (laptop profile, $(nproc) CPUs, no GPU)"
+            echo
+            echo "| Step | Seconds |"
+            echo "|---|---|"
+            echo "| Pull the images | $((t_images - t0)) |"
+            echo "| \`scripts/start.sh\` (containers up) | $((t_up - t_images)) |"
+            echo "| Model download (\`qwen3.5:4b\`) | $((t_model - t_up)) |"
+            echo "| First reply from Pip | $((t_reply - t_model)) |"
+            echo "| Smoke test | $((t_smoke - t_reply)) |"
+            echo "| **Until the first reply** | **$((t_reply - t0))** |"
+          } | tee -a "$GITHUB_STEP_SUMMARY" > install-time.md
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E 'zehirr|ollama' >> install-time.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-time
+          path: install-time.md
+          if-no-files-found: ignore
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --env-file .env.laptop -f compose.yaml logs --tail 60
