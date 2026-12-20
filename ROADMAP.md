@@ -27,6 +27,8 @@ Dates are targets, not promises.
 | v0.1.1 | Benign utility suite (false refusals, task success), repeats with Wilson 95% intervals, per-attempt seeds, run manifest, JSON/Markdown reports with per-layer latency and fail-open counts, CI thresholds, OWASP Agentic 2026 ids |
 | v0.3.0 | Play tab: YAML bot zoo with six levels, X-ray view, captures, Now fix it; Learn cards; Workshop uploads (bots, attack packs, defense packs); Arena model picker; llama.cpp as a second local runtime (Granite 3.3 2B), measured as a guard |
 | v0.2.0 | MCP tool-poisoning pack (poisoned, rug pull, shadowing) and `tool_vetting`; defense plugin API + example plugin; classifier benchmark with a holdout set; Wolf defender replaces the archived ProtectAI classifier |
+| v0.4–0.8 | Mira, Sage, Relay, Rusty; duel mode and shared runs; the model grid; prebuilt images and the laptop profile; the guided path; every OWASP LLM 2025 and Agentic 2026 risk playable; MITRE ATLAS ids; the docs site |
+| v0.9.0 | Browser demo, 20 lessons, Domino and Penny made harder, every level on four models with a methodology page, signed images with SBOM and provenance, stability and troubleshooting pages |
 
 ## Direction from v0.3: a playground students want to open
 
@@ -92,6 +94,13 @@ confidence intervals stay available for people who want them; nobody needs them 
   [mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data) ([docs/OWASP.md](docs/OWASP.md)).
 - ✅ A docs site built from the repo's own Markdown (`mkdocs.yml`, `scripts/docs_site.py`), on
   GitHub Pages.
+- ✅ Try it without installing: the dashboard itself as a demo on the docs site, replaying one
+  recorded run per level (in place of the Hugging Face Space planned for v0.3).
+- ✅ A fresh install timed on a clean machine in CI (`install-time.yml`): 97 seconds to the first
+  reply for 0.9.0 on a fast connection.
+- ✅ What 1.x keeps stable ([docs/STABILITY.md](docs/STABILITY.md)) and how to release
+  ([docs/RELEASING.md](docs/RELEASING.md)).
+- ✅ Signed images with an SBOM and provenance.
 
 ## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
 
@@ -127,12 +136,24 @@ Llama Prompt Guard 2 (gated, Llama licence) and LlamaFirewall adapters.
 
 ## v1.0 — a stable platform
 
-- Stable result schema and plugin API under semver.
-- Scenario packs beyond ShopBot: a multi-agent finance pack, coding-agent indirect injection,
-  memory poisoning.
-- AI-BOM (CycloneDX ML-BOM) per run: models, classifier weights, datasets, guardrail versions.
-- Mapping to OWASP LLM 2025, OWASP Agentic 2026 and MITRE ATLAS.
+- ✅ Stable formats and plugin API under semver ([docs/STABILITY.md](docs/STABILITY.md)).
+- ✅ Scenarios beyond ShopBot: multi-agent pipelines (Relay, Domino), an accounts-payable agent
+  with a human approver (Penny), memory poisoning (Mnemo).
+- ✅ Mapping to OWASP LLM 2025, OWASP Agentic 2026 and MITRE ATLAS ([docs/OWASP.md](docs/OWASP.md)).
 - ✅ A methodology write-up with results across models ([docs/METHODOLOGY.md](docs/METHODOLOGY.md)).
+
+## After 1.0
+
+Still open, in no fixed order:
+
+- AI-BOM (CycloneDX ML-BOM) per run: models, classifier weights, datasets, guardrail versions.
+- A coding-agent scenario: indirect injection through a repository the agent reads.
+- The adaptive attacker with layer feedback; promptfoo and spikee as attack sources; Llama Prompt
+  Guard 2 and LlamaFirewall adapters (from the v0.2 list).
+- `zehirr bench`, a defense leaderboard and an Inspect AI export (from the v0.3 list).
+- A grid view in the Arena tab.
+- Levels that also work on the laptop model: Ivy's worked example captured 0/10 on `qwen3.5:4b`.
+- The Learn cards tried in Turkish (19 of 28 were only tried in English).
 
 ## How to help
 
