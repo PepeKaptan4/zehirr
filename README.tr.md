@@ -186,6 +186,9 @@ derlemek için `--build` ekle. İlk açılışta model (yaklaşık 6.6 GB, dizü
 ve sınıflandırıcı ağırlıkları da iner. Dizüstü profili sadece CPU'da ölçüldü (i9-14900HX,
 Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~28 sn, sonrakiler 6-12 sn.
 
+Bellek, GPU ve disk ihtiyacı, Docker ya da GPU sorun çıkarınca ne yapılacağı:
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (İngilizce).
+
 **garak ve PyRIT** (Arena'da ⚙ işaretli kaynaklar) red imajına yaklaşık 2.7 GB ekler, bu yüzden
 varsayılan imajda yoklar: `docker compose -f compose.yaml -f compose.engines.yaml up -d`.
 

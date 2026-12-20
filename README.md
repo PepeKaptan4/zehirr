@@ -177,6 +177,9 @@ otherwise; add `--build` to always build from source. The first start also downl
 The laptop profile was measured on CPU only (i9-14900HX, Docker with 8 GB RAM): about 11
 tokens/s, replies in 6-12 s after a first one of ~28 s while the model loads.
 
+Memory, GPU and disk needs, and what to do when Docker or the GPU misbehaves:
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
 **garak and PyRIT** (Arena sources marked ⚙) add about 2.7 GB to the red image, so they are
 not in the default one: `docker compose -f compose.yaml -f compose.engines.yaml up -d`.
 

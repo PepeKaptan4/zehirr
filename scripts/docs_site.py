@@ -25,6 +25,7 @@ REPO = "https://github.com/PepeKaptan4/zehirr"
 PAGES = {
     "README.md": "index.md",
     "README.tr.md": "tr.md",
+    "docs/TROUBLESHOOTING.md": "troubleshooting.md",
     "docs/LEVELS.md": "levels.md",
     "docs/OWASP.md": "risks.md",
     "docs/BOTS.md": "bots.md",
@@ -32,6 +33,7 @@ PAGES = {
     "docs/PLUGINS.md": "plugins.md",
     "docs/FORMATS.md": "formats.md",
     "docs/API.md": "api.md",
+    "docs/STABILITY.md": "stability.md",
     "ROADMAP.md": "roadmap.md",
     "CHANGELOG.md": "changelog.md",
     "CONTRIBUTING.md": "contributing.md",

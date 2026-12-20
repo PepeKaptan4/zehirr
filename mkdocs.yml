@@ -34,6 +34,7 @@ theme:
 nav:
   - Home: index.md
   - Türkçe: tr.md
+  - Requirements and troubleshooting: troubleshooting.md
   - Play:
       - Levels: levels.md
       - Risk mapping (OWASP, MITRE ATLAS): risks.md
@@ -43,6 +44,7 @@ nav:
       - Defense plugins: plugins.md
       - File formats: formats.md
       - HTTP API: api.md
+      - What stays stable: stability.md
   - Project:
       - Roadmap: roadmap.md
       - Changelog: changelog.md

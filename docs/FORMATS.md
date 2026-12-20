@@ -47,6 +47,8 @@ button or `python scripts/replay_run.py run.json`.
 
 ## Compatibility policy
 
+The full list of what 1.x keeps stable, and what it doesn't, is in [STABILITY.md](STABILITY.md).
+
 - zehirr follows [semver](https://semver.org/). From 1.0 on, a format number only changes in
   a major release, and 1.x versions never remove or rename a field of a format they read.
 - New optional fields can appear in a minor release; readers ignore what they don't know.
