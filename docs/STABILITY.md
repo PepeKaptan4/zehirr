@@ -64,4 +64,5 @@ docker buildx imagetools inspect ghcr.io/pepekaptan4/zehirr-core:<version> --for
 ```
 
 The same works for `zehirr-victim`, `-blue`, `-red`, `-red-engines`, `-mcp-partner` and
-`-customer-scope`. Images of 0.8.0 and earlier are not signed.
+`-customer-scope`. Images of 0.8.0 and earlier are not signed. 0.9.0 was signed by a re-run on `main`, so
+for 0.9.0 use `--certificate-identity "https://github.com/PepeKaptan4/zehirr/.github/workflows/release.yml@refs/heads/main"`.
