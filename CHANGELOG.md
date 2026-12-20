@@ -26,6 +26,8 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   "Permission denied" on a fresh Linux or macOS checkout. Found by the install-time workflow.
 
 ### Added
+- **Four lessons** (Scout, Inkwell, Domino, Orbit): every level that teaches its own risk now
+  has one. 20 lessons in all, about 100 minutes.
 - [docs/STABILITY.md](docs/STABILITY.md): what 1.x keeps stable.
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): measured requirements and fixes, and how
   every level's worked example plays on the laptop model (`qwen3.5:4b`, 10 tries each) next to

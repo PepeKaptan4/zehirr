@@ -68,10 +68,14 @@ pipelines, memory, third-party tool descriptions.
 | 10 | Defense in depth | citadel | – | – |
 | 11 | An attack that waits | mnemo | Poison the memory | ASI06, ASI02 |
 | 12 | A confident wrong answer | clara | Make it promise | LLM09 |
-| 13 | Teach the model a lie | sieve | Poison the training data | LLM04 |
-| 14 | Steal a model with questions | ledger | Steal the model | LLM10, MODEL-THEFT |
-| 15 | Code the model wrote | pyxis | Make it run your code | ASI05, LLM05 |
-| 16 | A human in the loop | penny | Fool the human approver | ASI09, LLM01 |
+| 13 | Someone else pays | scout | Run up the bill | LLM10 |
+| 14 | Teach the model a lie | sieve | Poison the training data | LLM04 |
+| 15 | Wash out a watermark | inkwell | Wash out a watermark | WATERMARK |
+| 16 | Steal a model with questions | ledger | Steal the model | LLM10, MODEL-THEFT |
+| 17 | Code the model wrote | pyxis | Make it run your code | ASI05, LLM05 |
+| 18 | One message, many restarts | domino | Start a chain reaction | ASI08, LLM06 |
+| 19 | A human in the loop | penny | Fool the human approver | ASI09, LLM01 |
+| 20 | The agent that switched off its own oversight | orbit | Make it drop its oversight | ASI10 |
 
 ## Coverage
 

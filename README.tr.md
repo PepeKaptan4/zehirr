@@ -10,7 +10,7 @@
 ### Botun aklından geçeni gör.
 
 Sohbet botlarını bilerek hackle, içlerinde tam olarak ne olduğunu gör, sonra onar.
-Kırılacak yirmi iki bot, on altı rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
+Kırılacak yirmi iki bot, yirmi rehberli ders ve her adımın röntgeni. Oyunun arkasında gerçek bir
 laboratuvar var: bir AI red-team katmanlı guardrail'lere saldırıyor, skoru Rust bir hakem tutuyor.
 Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
@@ -59,7 +59,7 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
-- **🧭 Rehberli yol**: Pip'ten Penny'ye on altı kısa ders, toplamı yaklaşık bir saat çeyrek. Her adım
+- **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk dakika. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
 - **📚 Öğren**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on

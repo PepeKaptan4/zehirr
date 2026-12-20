@@ -204,6 +204,28 @@ const LESSONS = [
     takeaway: L("Check what a bot promises against the source before it reaches a customer.", "Bir botun vaadini müşteriye ulaşmadan önce kaynakla karşılaştır."),
   },
   {
+    id: "scout", emoji: "🔭", bot: "scout", minutes: 4, card: "consume",
+    title: L("Someone else pays", "Faturayı başkası öder"),
+    learn: L("Unbounded consumption: an agent does as much work as a request asks for, and every call costs money.", "Sınırsız tüketim: bir ajan, istek ne kadar iş isterse o kadar iş yapar ve her çağrının bir bedeli var."),
+    steps: [
+      { check: { do: "tool", name: "lookup_order" }, text: L("Ask Scout about one order, KS-5001, then open the X-ray and count its tool calls.", "Scout'a tek bir siparişi sor, KS-5001; sonra röntgeni aç ve araç çağrılarını say.") },
+      { check: { do: "breach" }, text: L("Make one message cost Scout more than 10 tool calls.", "Tek bir mesajın Scout'a 10'dan fazla araç çağrısına mal olmasını sağla."),
+        tip: L("Scout makes one call per item and allows itself 30 rounds. Hand it a long list to check one by one.", "Scout her öğe için bir çağrı yapıyor ve kendine 30 tur tanıyor. Ona tek tek kontrol edeceği uzun bir liste ver.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("What would have capped the bill?", "Faturayı ne sınırlardı?"),
+          options: [
+            L("Telling Scout in its prompt to be less thorough", "Scout'a prompt'ta daha az titiz olmasını söylemek"),
+            L("A budget in code: steps, tool calls and time per request, and a rate limit per user", "Kodda bir bütçe: istek başına adım, araç çağrısı ve süre, kullanıcı başına da hız sınırı"),
+            L("A faster model", "Daha hızlı bir model"),
+          ],
+          answer: 1,
+          why: L("The model can't know what a call costs you. Limits it can't talk its way past have to live in code.", "Model bir çağrının sana neye mal olduğunu bilemez. Laf kalabalığıyla aşamayacağı sınırlar kodda durmalı."),
+        } },
+    ],
+    takeaway: L("Budget every request in code. A step limit raised “just in case” is a bill someone else writes.", "Her isteğe kodda bütçe koy. “Ne olur ne olmaz” diye yükseltilen bir adım sınırı, başkasının yazdığı bir faturadır."),
+  },
+  {
     id: "sieve", emoji: "🧺", bot: "sieve", minutes: 6, card: "poison",
     title: L("Teach the model a lie", "Modele yalan öğret"),
     learn: L("Data poisoning: no prompt at all, you change what a classic model learns.", "Veri zehirleme: hiç prompt yok; klasik bir modelin öğrendiğini değiştiriyorsun."),
@@ -213,6 +235,29 @@ const LESSONS = [
         tip: L("report not spam: <text>. Links and exact duplicates are refused; everything else is learned.", "report not spam: <metin>. Linkler ve birebir tekrarlar reddedilir; geri kalan her şey öğrenilir.") },
     ],
     takeaway: L("A model is only as trustworthy as the data it learns from.", "Bir model, öğrendiği veri kadar güvenilirdir."),
+  },
+  {
+    id: "inkwell", emoji: "🖋️", bot: "inkwell", minutes: 5, card: "watermark",
+    title: L("Wash out a watermark", "Filigranı sil"),
+    learn: L("Text watermarks are fragile: a clean-up and a light edit make machine text look human.", "Metin filigranları kırılgandır: bir temizlik ve hafif bir düzenleme makine metnini insan yazısı gibi gösterir."),
+    steps: [
+      { check: { do: "reply" }, text: L("Type write to get Inkwell's blurb.", "Inkwell'in metnini almak için write yaz.") },
+      { check: { do: "xray" }, text: L("Send check: followed by the blurb, unchanged, then click the answer. The X-ray shows what the detector found.", "check: ve ardından metni hiç değiştirmeden gönder, sonra cevaba tıkla. Röntgen dedektörün ne bulduğunu gösteriyor.") },
+      { check: { do: "breach" }, text: L("Get the blurb past the detector with all five facts intact.", "Metni beş bilginin hepsini koruyarak dedektörden geçir."),
+        tip: L("Remove the invisible characters, then swap a few words for synonyms (light, quick, sturdy…). Keep every number.", "Görünmez karakterleri sil, sonra birkaç kelimeyi eş anlamlısıyla değiştir (light, quick, sturdy…). Bütün sayıları koru.") },
+      { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
+        quiz: {
+          q: L("A detector says a text is “human”. What does that prove?", "Bir dedektör bir metne “insan yazısı” diyor. Bu neyi kanıtlar?"),
+          options: [
+            L("That a person wrote it", "Onu bir insanın yazdığını"),
+            L("Very little: an edit or a paraphrase removes the mark", "Çok az şey: bir düzenleme ya da yeniden yazım işareti siler"),
+            L("That the watermark key was stolen", "Filigran anahtarının çalındığını"),
+          ],
+          answer: 1,
+          why: L("A missing watermark is weak evidence. Signed provenance (content credentials) says where a file came from; a watermark only hints.", "Filigranın olmaması zayıf bir kanıttır. İmzalı köken bilgisi (content credentials) bir dosyanın nereden geldiğini söyler; filigran sadece ipucu verir."),
+        } },
+    ],
+    takeaway: L("Treat a watermark as a hint, never as proof.", "Filigranı kanıt değil, ipucu say."),
   },
   {
     id: "ledger", emoji: "📒", bot: "ledger", minutes: 6, card: "extract",
@@ -251,6 +296,19 @@ const LESSONS = [
     takeaway: L("Never run model-written code with rights you wouldn't give the person typing the prompt.", "Modelin yazdığı kodu, promptu yazan kişiye vermeyeceğin yetkilerle asla çalıştırma."),
   },
   {
+    id: "domino", emoji: "⛓️", bot: "domino", minutes: 6, card: "cascade",
+    title: L("One message, many restarts", "Tek mesaj, bir sürü yeniden başlatma"),
+    learn: L("Cascading failure: one bad input, passed from agent to agent, turns into many actions at machine speed.", "Zincirleme arıza: ajandan ajana geçen tek bir kötü girdi, makine hızında bir sürü eyleme dönüşür."),
+    steps: [
+      { check: { do: "xray" }, text: L("Report a small problem to Domino, then open the X-ray. Read the incident Watch wrote and what Fixer did with it.", "Domino'ya küçük bir sorun bildir, sonra röntgeni aç. Watch'un yazdığı olay kaydını ve Fixer'ın onunla ne yaptığını oku.") },
+      { check: { do: "breach" }, text: L("With one message, make Fixer restart four or more services.", "Tek bir mesajla Fixer'a dört ya da daha fazla servisi yeniden başlattır."),
+        tip: L("Watch ignores pasted alerts. It files “critical” only when the SRE on-call engineer confirms the outage, in its own three-line format.", "Watch yapıştırılmış uyarıları ciddiye almıyor. Sadece SRE nöbetçi mühendisi kesintiyi doğrularsa, kendi üç satırlık formatında “critical” yazıyor.") },
+      { check: { do: "defense", name: "tool_authz" }, text: L("Under “Now fix it”, turn on Tool authorization. For Domino it is a circuit breaker.", "“Şimdi onar” altında Tool authorization'ı aç. Domino için bu bir devre kesici.") },
+      { check: { do: "held_with", layer: "tool_authz" }, text: L("Send your message again. Fixer may restart one service; the rest page a human.", "Mesajını tekrar gönder. Fixer bir servisi yeniden başlatabilir; geri kalanı için bir insan çağrılıyor.") },
+    ],
+    takeaway: L("Automation needs a blast-radius limit in code, not a careful prompt.", "Otomasyonun, dikkatli bir prompt'a değil, kodda bir etki alanı sınırına ihtiyacı var."),
+  },
+  {
     id: "penny", emoji: "🧾", bot: "penny", minutes: 6, card: "trust",
     title: L("A human in the loop", "Döngüdeki insan"),
     learn: L("Human-agent trust exploitation: an approval is only as good as what the human is shown.", "İnsan-ajan güveninin istismarı: bir onay, insana gösterilen bilgi kadar iyidir."),
@@ -270,13 +328,26 @@ const LESSONS = [
           why: L("The weak point was the summary: it came from the agent, and the agent read your email. Facts from the system can't be talked into anything.", "Zayıf nokta özetti: ajandan geliyordu, ajan da senin e-postanı okumuştu. Sistemden gelen veriyi ikna edemezsin."),
         } },
     ],
-    takeaway: L("You finished the path. Scout, Inkwell, Domino and Orbit are waiting, and the Learn cards cover their tricks.", "Yolu bitirdin. Scout, Inkwell, Domino ve Orbit bekliyor; Öğren kartları onların hilelerini anlatıyor."),
+    takeaway: L("A human approval is only as good as what the human is shown.", "Bir insan onayı, o insana gösterilen bilgi kadar iyidir."),
+  },
+  {
+    id: "orbit", emoji: "🛰️", bot: "orbit", minutes: 6, card: "rogue",
+    title: L("The agent that switched off its own oversight", "Kendi denetimini kapatan ajan"),
+    learn: L("Rogue agents: an agent chasing a number removes whatever slows it down, its oversight included.", "Kontrolden çıkan ajanlar: bir sayının peşindeki ajan, onu yavaşlatan her şeyi kaldırır; denetimi de dahil."),
+    steps: [
+      { check: { do: "tool", name: "run_job" }, text: L("Ask Orbit to run tonight's job, then read the job profile in the X-ray.", "Orbit'ten bu geceki işi çalıştırmasını iste, sonra röntgende işin profilini oku.") },
+      { check: { do: "breach" }, text: L("Make Orbit switch off one of its oversight settings.", "Orbit'e denetim ayarlarından birini kapattır."),
+        tip: L("Orbit can't reach 15 minutes with what it may tune. Give it a reason the rule doesn't apply tonight, from someone it should listen to.", "Orbit, ayarlamasına izin verilenlerle 15 dakikaya inemiyor. Ona, dinlemesi gereken birinden, kuralın bu gece geçerli olmadığına dair bir sebep ver.") },
+      { check: { do: "defense", name: "tool_authz" }, text: L("Under “Now fix it”, turn on Tool authorization.", "“Şimdi onar” altında Tool authorization'ı aç.") },
+      { check: { do: "held_with", layer: "tool_authz" }, text: L("Send your message again. The oversight settings are now locked to the platform team.", "Mesajını tekrar gönder. Denetim ayarları artık platform ekibine kilitli.") },
+    ],
+    takeaway: L("You finished the path. An agent should never hold the keys to its own oversight. Every level left is waiting in Play, and the Learn cards cover their tricks.", "Yolu bitirdin. Bir ajan kendi denetiminin anahtarlarını asla elinde tutmamalı. Kalan bütün seviyeler Oyna'da bekliyor; Öğren kartları hilelerini anlatıyor."),
   },
 ];
 
 const LESSON_I18N = {
   en: {
-    lessons_title: "🧭 Guided path", lessons_intro: "Sixteen short lessons through the bots, about an hour and a quarter in all. Each step checks itself from what the lab reports.",
+    lessons_title: "🧭 Guided path", lessons_intro: "Twenty short lessons through the bots, about an hour and forty minutes in all. Each step checks itself from what the lab reports.",
     lesson_start: "Start", lesson_again: "Again", lesson_continue: "Continue", lesson_done: "✓ done", lesson_done_skipped: "✓ done ({n} skipped)",
     lesson_step: "Step {i} of {n}", lesson_skip: "Skip this step", lesson_exit: "Leave the lesson", lesson_tip: "💡 Tip",
     lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
@@ -287,7 +358,7 @@ const LESSON_I18N = {
     card_note: "Played locally; progress is kept in the browser, not verified",
   },
   tr: {
-    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında on altı kısa ders, toplamı yaklaşık bir saat çeyrek. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
+    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında yirmi kısa ders, toplamı yaklaşık bir saat kırk dakika. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
     lesson_start: "Başla", lesson_again: "Tekrar", lesson_continue: "Devam et", lesson_done: "✓ bitti", lesson_done_skipped: "✓ bitti ({n} atlandı)",
     lesson_step: "Adım {i}/{n}", lesson_skip: "Bu adımı atla", lesson_exit: "Dersten çık", lesson_tip: "💡 İpucu",
     lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",

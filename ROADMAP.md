@@ -76,7 +76,7 @@ confidence intervals stay available for people who want them; nobody needs them 
 - ✅ Stable, documented formats ([docs/FORMATS.md](docs/FORMATS.md), [docs/API.md](docs/API.md)).
 - ✅ Tested on Windows, macOS and Linux in CI, plus a model-free smoke test of the whole lab.
 - ✅ Two in-between levels before Citadel (Ivy, Warden), measured.
-- ✅ A guided path: sixteen short lessons through the bots that check themselves from what the
+- ✅ A guided path: twenty short lessons through the bots that check themselves from what the
   lab reports, with quizzes and a takeaway each.
 - ✅ Level 13, Mnemo: memory poisoning (OWASP ASI06), with a lesson and a Learn card.
 - ✅ OWASP LLM 2025 / Agentic 2026 ids on every Learn card ([docs/OWASP.md](docs/OWASP.md)).

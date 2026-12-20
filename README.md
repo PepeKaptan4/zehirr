@@ -10,7 +10,7 @@
 ### Hack it. X-ray it. Fix it.
 
 Hack chatbots on purpose, see exactly what happened inside them, then fix them.
-Twenty-two bots to break, sixteen guided lessons and an X-ray of every step. Behind the game sits a
+Twenty-two bots to break, twenty guided lessons and an X-ray of every step. Behind the game sits a
 real lab: an AI red team against layered guardrails, with a Rust referee keeping score.
 Fully local: Ollama, plus llama.cpp if you want a second engine.
 
@@ -64,7 +64,7 @@ example worked on `qwen3.5:9b`.
 - **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
-- **🧭 Guided path**: sixteen short lessons, Pip to Penny, about an hour and a quarter in all. Each step checks
+- **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and forty minutes in all. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.
 - **📚 Learn**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic
