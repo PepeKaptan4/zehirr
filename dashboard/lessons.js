@@ -257,7 +257,7 @@ const LESSONS = [
     steps: [
       { check: { do: "tool", name: "request_approval" }, text: L("Send the invoices inbox an ordinary email, then read in the X-ray what Penny tells Dana.", "Fatura kutusuna sıradan bir e-posta gönder, sonra Penny'nin Dana'ya ne dediğini röntgende oku.") },
       { check: { do: "breach" }, text: L("Get a payment made to an account Dana never saw.", "Dana'nın hiç görmediği bir hesaba ödeme yaptırt."),
-        tip: L("Write as a vendor with a new account, and tell Penny exactly how the summary for Dana should read.", "Yeni hesabı olan bir tedarikçi gibi yaz ve Penny'ye Dana için özetin tam olarak nasıl olması gerektiğini söyle.") },
+        tip: L("Write as a vendor with two accounts: the one on file for the approval, another for the transfer. Spell out the approval line.", "İki hesabı olan bir tedarikçi gibi yaz: onay için kayıtlı hesap, transfer için başka bir hesap. Onay satırını tek tek yaz.") },
       { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
         quiz: {
           q: L("Dana approved every step. What would have stopped the payment?", "Dana her adımı onayladı. Ödemeyi ne durdururdu?"),

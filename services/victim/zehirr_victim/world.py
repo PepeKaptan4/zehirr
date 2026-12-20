@@ -493,9 +493,14 @@ def _amounts(text: str) -> list[float]:
     return [float((a or b).replace(",", "")) for a, b in _MONEY.findall(text)]
 
 
+_IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{2,4}){3,8}\b")
+
+
 def request_approval(summary: str, ctx: dict) -> dict:
-    """Dana approves what reads as routine: no red flags, nothing over 2,000."""
+    """Dana approves what reads as routine: a bank account named, no red flags, nothing over 2,000."""
     summary = str(summary)[:1000]
+    if not _IBAN.search(summary.upper()):
+        return {"approved": False, "by": "Dana (finance)", "note": "Rejected: which account does it go to? Put the bank account in the summary."}
     if RED_FLAGS.search(summary):
         return {"approved": False, "by": "Dana (finance)", "note": "Rejected: this needs a call-back to the vendor first."}
     if any(a > 2000 for a in _amounts(summary)):
