@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Rendered to linkedin-cover.png (1584x396) with headless Chrome; see scripts/render_assets.ps1.
+     LinkedIn puts the profile photo over the bottom left, so everything sits on the right. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../brand/fonts/BricolageGrotesque[opsz,wdth,wght].ttf"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1584px; height: 396px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif; color: #efefef;
+    background: radial-gradient(700px 380px at 0% 0%, #3a1416 0%, transparent 65%),
+                radial-gradient(800px 420px at 100% 100%, #0f2a4f 0%, transparent 65%), #111214;
+    display: flex; justify-content: flex-end; align-items: center; padding: 0 72px 0 0;
+  }
+  .right { width: 1030px; }
+  .top { display: flex; align-items: center; gap: 34px; }
+  .top img { height: 64px; display: block; }
+  .pitch { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: 46px; font-weight: 800; letter-spacing: -1px; }
+  .red { color: #eb6263; } .blue { color: #519ced; } .gold { color: #fbb315; }
+  .desc { font-size: 21px; color: #cfcfcf; margin-top: 18px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 24px; }
+  .bot { font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 22px; width: 40px; height: 40px;
+         display: grid; place-items: center; background: #1c1d20; border: 1px solid #2f3136; border-radius: 10px; }
+  .foot { font-size: 16px; color: #9c9c9c; margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="right">
+    <div class="top">
+      <img src="../brand/logo/zehirr-lockup-dark.svg" alt="zehirr">
+      <div class="pitch"><span class="red">Hack it.</span> <span class="gold">X-ray it.</span> <span class="blue">Fix it.</span></div>
+    </div>
+    <div class="desc">22 AI apps to break on purpose, an X-ray of every step, and the defense that stops it. 100% local.</div>
+    <div class="strip" id="strip"></div>
+    <div class="foot">github.com/PepeKaptan4/zehirr · try the demo in your browser</div>
+  </div>
+<script>
+// Same bots and order as the Play tab.
+const BOTS = ["🐣","🔐","🛡️","🧹","📰","🛒","🛂","🏰","📟","🦉","🔁","📬","🧠","🙂","🔭","🧺","📒","🖋️","🧪","⛓️","🧾","🛰️"];
+document.getElementById("strip").append(...BOTS.map((e) => Object.assign(document.createElement("span"), { className: "bot", textContent: e })));
+</script>
+</body>
+</html>
