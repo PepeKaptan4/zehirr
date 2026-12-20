@@ -1,6 +1,9 @@
 # Prebuilt images on GHCR for every release tag (v1.2.3), for linux/amd64 and linux/arm64.
 # Each architecture builds on its own native runner and pushes by digest; a second job joins
 # them into one multi-arch tag per image (docs: docker/build-push-action, "multi-platform").
+# Every image carries an SBOM and SLSA provenance (BuildKit attestations), and each multi-arch
+# tag is signed with cosign, keyless: the certificate names this workflow and the tag. How to
+# check both: docs/STABILITY.md, "Verifying the images".
 name: release images
 
 on:
@@ -85,6 +88,8 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=Apache-2.0
           outputs: type=image,name=${{ steps.names.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=max
+          sbom: true
           cache-from: type=gha,scope=${{ matrix.image.name }}-${{ steps.names.outputs.pair }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image.name }}-${{ steps.names.outputs.pair }}
       - name: Keep the digest
@@ -105,6 +110,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write  # keyless cosign signing (Sigstore Fulcio certificate for this workflow)
     strategy:
       fail-fast: false
       matrix:
@@ -130,3 +136,7 @@ jobs:
           docker buildx imagetools create -t "$image:$version" -t "$image:latest" \
             $(printf "$image@sha256:%s " *)
           docker buildx imagetools inspect "$image:$version"
+          echo "ref=$image@$(docker buildx imagetools inspect "$image:$version" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@v4
+      - name: Sign the multi-arch image (keyless)
+        run: cosign sign --yes "$ref"

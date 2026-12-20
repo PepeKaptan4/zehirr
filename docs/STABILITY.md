@@ -47,3 +47,21 @@ These change whenever it makes the lab better, in any release:
 - A security fix may break a stable promise in a minor or patch release if there is no other way
   to fix it. The changelog says so in a **Security** section. Report issues privately as described
   in [SECURITY.md](../SECURITY.md).
+
+## Verifying the images
+
+From the first release after 0.8.0, every image on GHCR carries an SBOM and SLSA provenance, and
+every version tag is signed with [cosign](https://docs.sigstore.dev/) without a long-lived key:
+the signature's certificate names the release workflow and the tag it ran for.
+
+```bash
+cosign verify ghcr.io/pepekaptan4/zehirr-core:<version> \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity "https://github.com/PepeKaptan4/zehirr/.github/workflows/release.yml@refs/tags/v<version>"
+
+docker buildx imagetools inspect ghcr.io/pepekaptan4/zehirr-core:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/pepekaptan4/zehirr-core:<version> --format '{{ json .Provenance }}'
+```
+
+The same works for `zehirr-victim`, `-blue`, `-red`, `-red-engines`, `-mcp-partner` and
+`-customer-scope`. Images of 0.8.0 and earlier are not signed.
