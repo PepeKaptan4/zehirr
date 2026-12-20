@@ -45,7 +45,8 @@ jobs:
           docker wait "$(dc ps -a -q ollama-init)"
           t_model=$(now)
           until curl -fs http://127.0.0.1:8080/api/meta >/dev/null; do sleep 2; done
-          curl -fs --max-time 900 -H 'Content-Type: application/json' \
+          # the victim service may still be starting: core answers 502 until it is up
+          curl -fs --max-time 900 --retry 60 --retry-delay 5 -H 'Content-Type: application/json' \
             -d '{"messages":[{"role":"user","content":"Hi Pip, what can you help me with?"}]}' \
             http://127.0.0.1:8080/api/play/pip >/dev/null
           t_reply=$(now)
