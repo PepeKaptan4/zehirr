@@ -4,6 +4,9 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
+
 ### Added
 - `scripts/bump_version.py`: sets the version in every file that names it, or checks (`--check`,
   now in CI and in the release workflow) that they all agree. [docs/RELEASING.md](docs/RELEASING.md):

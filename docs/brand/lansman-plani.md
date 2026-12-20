@@ -31,7 +31,7 @@ Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "h
 | README hero (Lumen GIF + logo + slogan) | ✅ Hazır | — |
 | LinkedIn carousel (`docs/assets/carousel-en.pdf`, `-tr.pdf`) | ✅ Hazır (19 Aralık) | 8 sayfa: slogan → Lumen → X-ray → onar → 22 seviyenin dersleri → Arena → 3 ders → dene. Kaynak `carousel.html`, üretim `scripts/render_assets.ps1` |
 | Play videosu (`docs/video/zehirr-play-en.mp4`, `-tr.mp4`, 75 sn, sessiz) | ✅ Hazır (19 Aralık) | Kartlar + gerçek seviye kayıtları (Lumen, Citadel) + Arena. Üretim: `python docs/video/build_play_video.py`. MP4'ler gitignore'da; LinkedIn'e yerelden yükle. Eski showcase videosu Arena anlatısında kaldı |
-| Dashboard'daki ◆ ve favicon | ⚠️ Eski | Yeni işaret (dashboard'u düzenleyen oturum yapmalı) |
+| Dashboard'daki ◆ ve favicon | ✅ Hazır (20 Aralık) | Yeni işaret `index.html` içinde satır içi SVG ve favicon |
 | LinkedIn kapak görseli 1584×396 | Yeni | Lockup + slogan + bot merdiveni şeridi |
 | Kısa dikey klipler (9:16, 15–20 sn) | Yeni, isteğe bağlı | Her biri tek seviye; LinkedIn ve YouTube Shorts |
 | Sunum rehberi 30 sn / 2 dk anlatımı | ⚠️ Arena odaklı | Play önde yeniden yaz |
