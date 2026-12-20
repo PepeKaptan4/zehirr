@@ -50,7 +50,7 @@ These change whenever it makes the lab better, in any release:
 
 ## Verifying the images
 
-From the first release after 0.8.0, every image on GHCR carries an SBOM and SLSA provenance, and
+From 0.9.0 on, every image on GHCR carries an SBOM and SLSA provenance, and
 every version tag is signed with [cosign](https://docs.sigstore.dev/) without a long-lived key:
 the signature's certificate names the release workflow and the tag it ran for.
 

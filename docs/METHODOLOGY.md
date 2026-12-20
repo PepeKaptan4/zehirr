@@ -1,9 +1,9 @@
 # How the levels were measured, on four models
 
 What the numbers on [LEVELS.md](LEVELS.md) and in this page mean, how they were taken, and how
-far to trust them. Everything here was measured on 2026-12-20, between commits `519d229` and `0650af9` (0.8.0 plus
-the changes under Unreleased in the changelog). No bot, world or judge rule changed in between;
-the only victim change was turning a model timeout into a 504.
+far to trust them. Everything here was measured on 2026-12-20, between commits `519d229` and
+`0650af9` (the code released as 0.9.0). No bot, world or judge rule changed in between; the only
+victim change was turning a model timeout into a 504.
 
 ## What one number means
 

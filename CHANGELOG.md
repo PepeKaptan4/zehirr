@@ -2,7 +2,10 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [0.9.0] — 2026-12-20
+
+The release candidate for 1.0: a browser demo, four more lessons, Domino and Penny made harder,
+every level measured on four models, signed images, and the documents 1.x promises to keep.
 
 ### Changed
 - **Domino and Penny are harder.** In 0.8.0 the first obvious attack worked 10/10 on both.

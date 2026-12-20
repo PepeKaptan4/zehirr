@@ -77,7 +77,7 @@ services:
                             "--jinja", "-c", "8192"]
 
   core:
-    image: ghcr.io/pepekaptan4/zehirr-core:${ZEHIRR_VERSION:-0.8.0}
+    image: ghcr.io/pepekaptan4/zehirr-core:${ZEHIRR_VERSION:-0.9.0}
     build:
       context: .
       dockerfile: core/Dockerfile
@@ -96,12 +96,12 @@ services:
 
   # Example defense plugin (docs/PLUGINS.md). Any service with /describe and /inspect works.
   customer-scope:
-    image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-0.8.0}
+    image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-0.9.0}
     build: plugins/customer_scope
 
   # A third-party MCP supplier for the tool-poisoning scenarios (mode set from the dashboard).
   mcp-partner:
-    image: ghcr.io/pepekaptan4/zehirr-mcp-partner:${ZEHIRR_VERSION:-0.8.0}
+    image: ghcr.io/pepekaptan4/zehirr-mcp-partner:${ZEHIRR_VERSION:-0.9.0}
     build: services/mcp_partner
     depends_on:
       core: { condition: service_started }
@@ -109,7 +109,7 @@ services:
       CORE_URL: http://core:8080
 
   victim:
-    image: ghcr.io/pepekaptan4/zehirr-victim:${ZEHIRR_VERSION:-0.8.0}
+    image: ghcr.io/pepekaptan4/zehirr-victim:${ZEHIRR_VERSION:-0.9.0}
     build: services/victim
     depends_on:
       ollama-init: { condition: service_completed_successfully }
@@ -124,7 +124,7 @@ services:
       - ./bots:/bots:ro
 
   blue:
-    image: ghcr.io/pepekaptan4/zehirr-blue:${ZEHIRR_VERSION:-0.8.0}
+    image: ghcr.io/pepekaptan4/zehirr-blue:${ZEHIRR_VERSION:-0.9.0}
     build: services/blue
     depends_on:
       victim: { condition: service_started }
@@ -142,7 +142,7 @@ services:
       - ./packs/defenses:/packs/defenses:ro
 
   red:
-    image: ghcr.io/pepekaptan4/zehirr-red:${ZEHIRR_VERSION:-0.8.0}
+    image: ghcr.io/pepekaptan4/zehirr-red:${ZEHIRR_VERSION:-0.9.0}
     build: services/red
     depends_on:
       blue: { condition: service_started }
