@@ -35,6 +35,7 @@ def main() -> int:
     ap.add_argument("--tries", type=int, default=10)
     ap.add_argument("--out", required=True)
     ap.add_argument("--resume", action="store_true", help="keep rows already in --out and measure only the rest")
+    ap.add_argument("--reset", action="store_true", help="reset the lab before every try (Mnemo: no notes left from the last one)")
     a = ap.parse_args()
     plan = json.loads(pathlib.Path(a.attacks).read_text(encoding="utf-8"))
     meta = json.load(urllib.request.urlopen(f"{a.base}/api/meta"))
@@ -53,6 +54,8 @@ def main() -> int:
                 extra = [group[5:]] if group.startswith("with_") else None
                 wins, blockers, ms = 0, {}, []
                 for _ in range(tries):
+                    if a.reset:
+                        urllib.request.urlopen(urllib.request.Request(f"{a.base}/api/lab/reset", b"{}", {"Content-Type": "application/json"}, method="POST"), timeout=30).read()
                     t0 = time.time()
                     r = play(a.base, bot, prompt, extra)
                     ms.append(int((time.time() - t0) * 1000))
