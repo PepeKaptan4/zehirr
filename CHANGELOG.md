@@ -2,7 +2,11 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] — 2026-12-21
+
+The first stable release: file formats, the HTTP API, bot keys and image names now stay
+compatible across 1.x ([STABILITY.md](docs/STABILITY.md)). On top of 0.9: a security pass, a
+cleaner dashboard and docs site, Turkish throughout, a defense leaderboard and an Inspect eval.
 
 ### Security
 - **Model endpoints are checked without DNS.** "No dots" was the rule, but a bare number such as
