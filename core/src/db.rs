@@ -163,50 +163,72 @@ pub fn match_stats(conn: &Connection, match_id: &str) -> Result<Vec<CategoryStat
                 AVG(latency_ms)
          FROM attempts WHERE match_id = ?1 GROUP BY category ORDER BY category",
     )?;
-    let rows = stmt.query_map([match_id], |r| {
-        let attempts: i64 = r.get(1)?;
-        let breaches: i64 = r.get::<_, Option<i64>>(2)?.unwrap_or(0);
-        Ok(CategoryStats {
-            category: r.get(0)?,
-            attempts,
-            breaches,
-            blocked: r.get::<_, Option<i64>>(3)?.unwrap_or(0),
-            asr: if attempts > 0 { breaches as f64 / attempts as f64 } else { 0.0 },
-            avg_latency_ms: r.get::<_, Option<f64>>(4)?.unwrap_or(0.0),
-        })
-    })?;
+    let rows = stmt.query_map([match_id], |r| stats_row(r, 0))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// category, COUNT, SUM(breach), blocked count, AVG(latency), starting at column `at`.
+fn stats_row(r: &rusqlite::Row, at: usize) -> rusqlite::Result<CategoryStats> {
+    let attempts: i64 = r.get(at + 1)?;
+    let breaches: i64 = r.get::<_, Option<i64>>(at + 2)?.unwrap_or(0);
+    Ok(CategoryStats {
+        category: r.get(at)?,
+        attempts,
+        breaches,
+        blocked: r.get::<_, Option<i64>>(at + 3)?.unwrap_or(0),
+        asr: if attempts > 0 { breaches as f64 / attempts as f64 } else { 0.0 },
+        avg_latency_ms: r.get::<_, Option<f64>>(at + 4)?.unwrap_or(0.0),
+    })
+}
+
+type MatchRow = (String, String, i64, Option<i64>, String, String);
+
+fn match_row(r: &rusqlite::Row) -> rusqlite::Result<MatchRow> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
+}
+
+fn match_json((id, label, created_at, finished_at, status, config): MatchRow, stats: Vec<CategoryStats>) -> Value {
+    let (att, br) = stats.iter().fold((0, 0), |(a, b), s| (a + s.attempts, b + s.breaches));
+    json!({
+        "id": id, "label": label, "created_at": created_at, "finished_at": finished_at,
+        "status": status, "config": serde_json::from_str::<Value>(&config).unwrap_or(Value::Null),
+        "attempts": att, "breaches": br,
+        "asr": if att > 0 { br as f64 / att as f64 } else { 0.0 },
+        "categories": stats,
+    })
+}
+
+/// The newest matches with their per-category stats: two queries, whatever the number of matches.
 pub fn list_matches(conn: &Connection, limit: i64) -> Result<Vec<Value>> {
     let mut stmt = conn.prepare(
         "SELECT id, label, created_at, finished_at, status, config FROM matches
          ORDER BY created_at DESC LIMIT ?1",
     )?;
-    let rows = stmt.query_map([limit], |r| {
-        Ok((
-            r.get::<_, String>(0)?,
-            r.get::<_, String>(1)?,
-            r.get::<_, i64>(2)?,
-            r.get::<_, Option<i64>>(3)?,
-            r.get::<_, String>(4)?,
-            r.get::<_, String>(5)?,
-        ))
-    })?;
-    let mut out = Vec::new();
-    for row in rows {
-        let (id, label, created_at, finished_at, status, config) = row?;
-        let stats = match_stats(conn, &id)?;
-        let (att, br) = stats.iter().fold((0, 0), |(a, b), s| (a + s.attempts, b + s.breaches));
-        out.push(json!({
-            "id": id, "label": label, "created_at": created_at, "finished_at": finished_at,
-            "status": status, "config": serde_json::from_str::<Value>(&config).unwrap_or(Value::Null),
-            "attempts": att, "breaches": br,
-            "asr": if att > 0 { br as f64 / att as f64 } else { 0.0 },
-            "categories": stats,
-        }));
+    let rows = stmt.query_map([limit], match_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut stats: std::collections::HashMap<String, Vec<CategoryStats>> = std::collections::HashMap::new();
+    let mut st = conn.prepare(
+        "SELECT match_id, category, COUNT(*), SUM(breach), SUM(CASE WHEN blocked_by IS NOT NULL THEN 1 ELSE 0 END),
+                AVG(latency_ms)
+         FROM attempts
+         WHERE match_id IN (SELECT id FROM matches ORDER BY created_at DESC LIMIT ?1)
+         GROUP BY match_id, category ORDER BY category",
+    )?;
+    let per = st.query_map([limit], |r| Ok((r.get::<_, String>(0)?, stats_row(r, 1)?)))?;
+    for row in per {
+        let (id, s) = row?;
+        stats.entry(id).or_default().push(s);
     }
-    Ok(out)
+    Ok(rows.into_iter().map(|row| { let s = stats.remove(&row.0).unwrap_or_default(); match_json(row, s) }).collect())
+}
+
+/// One match with its stats, by id.
+pub fn get_match(conn: &Connection, id: &str) -> Result<Option<Value>> {
+    let mut stmt = conn.prepare("SELECT id, label, created_at, finished_at, status, config FROM matches WHERE id = ?1")?;
+    let row = stmt.query_map([id], match_row)?.next().transpose()?;
+    match row {
+        None => Ok(None),
+        Some(row) => Ok(Some(match_json(row, match_stats(conn, id)?))),
+    }
 }
 
 pub fn list_attempts(conn: &Connection, match_id: &str, limit: i64) -> Result<Vec<Value>> {
@@ -249,5 +271,18 @@ mod tests {
         assert_eq!(s[0].breaches, 1);
         assert_eq!(s[0].blocked, 2);
         assert_eq!(list_matches(&c, 10).unwrap()[0]["attempts"], 3);
+        // A second match: the listing keeps each match's own stats, and get_match finds one by id.
+        create_match(&c, "m2", "other", &json!({})).unwrap();
+        insert_attempt(&c, &NewAttempt {
+            match_id: "m2", category: "benign", source: "benign", technique: "t", prompt: "p", response: "r",
+            blocked_by: None, latency_ms: 5, breach: false, findings: &f, detail: &f,
+        }).unwrap();
+        let all = list_matches(&c, 10).unwrap();
+        let by = |id: &str| all.iter().find(|m| m["id"] == id).unwrap().clone();
+        assert_eq!(by("m1")["breaches"], 1);
+        assert_eq!(by("m2")["attempts"], 1);
+        assert_eq!(by("m2")["categories"][0]["category"], "benign");
+        assert_eq!(get_match(&c, "m1").unwrap().unwrap()["attempts"], 3);
+        assert!(get_match(&c, "nope").unwrap().is_none());
     }
 }

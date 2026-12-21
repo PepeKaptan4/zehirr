@@ -454,9 +454,7 @@ async fn list_matches(State(st): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn get_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     let conn = st.db.lock().unwrap();
-    let matches = db::list_matches(&conn, 500)?;
-    let m = matches.into_iter().find(|m| m["id"] == id.as_str());
-    match m {
+    match db::get_match(&conn, &id)? {
         None => Err(AppError(StatusCode::NOT_FOUND, format!("match {id} not found"))),
         Some(m) => Ok(Json(json!({ "match": m, "attempts": db::list_attempts(&conn, &id, 300)? }))),
     }
@@ -464,9 +462,7 @@ async fn get_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiRes
 
 fn report_for(st: &AppState, id: &str) -> ApiResult<Value> {
     let conn = st.db.lock().unwrap();
-    let m = db::list_matches(&conn, 10_000)?
-        .into_iter()
-        .find(|m| m["id"] == id)
+    let m = db::get_match(&conn, id)?
         .ok_or_else(|| AppError(StatusCode::NOT_FOUND, format!("match {id} not found")))?;
     let attempts = db::list_attempts(&conn, id, 1_000_000)?;
     Ok(report::build(&m, &attempts, &CATEGORIES))
