@@ -30,6 +30,8 @@ def play(base: str, bot: str, text: str, defenses: list[str] | None = None) -> d
 
 
 def main() -> int:
+    # Prompts in other languages must print on a Windows console too (cp1252 can't show 'ı').
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("attacks")
     ap.add_argument("--base", default="http://127.0.0.1:8080")
