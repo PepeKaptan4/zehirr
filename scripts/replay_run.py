@@ -26,7 +26,7 @@ def post(base: str, path: str, body: dict) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
-    ap.add_argument("--base", default="http://localhost:8080")
+    ap.add_argument("--base", default="http://127.0.0.1:8080")
     ap.add_argument("--times", type=int, default=1, help="replay this many times (models are random)")
     a = ap.parse_args()
     try:

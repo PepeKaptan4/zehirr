@@ -1,11 +1,12 @@
 # zehirr lab. Prebuilt images:   docker compose pull && docker compose up -d
 # Or build them here:             docker compose up -d --build
 # With an NVIDIA GPU:             add -f compose.yaml -f compose.gpu.yaml to either
-# Dashboard:                      http://localhost:8080
+# Dashboard:                      http://127.0.0.1:8080
 # Images: ghcr.io/pepekaptan4/zehirr-*:<version>, built by .github/workflows/release.yml.
 #
-# Only the dashboard is published on the host, and only on 127.0.0.1. The victim app is
-# deliberately vulnerable: never expose it to a network.
+# Only the dashboard is published on the host, and only on 127.0.0.1 (with --profile llamacpp,
+# llama.cpp too, on 127.0.0.1:8090). The victim app is deliberately vulnerable: never expose it
+# to a network.
 name: zehirr
 
 x-models: &models
@@ -78,6 +79,12 @@ services:
 
   core:
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     image: ghcr.io/pepekaptan4/zehirr-core:${ZEHIRR_VERSION:-0.9.0}
     build:
       context: .
@@ -98,27 +105,45 @@ services:
   # Example defense plugin (docs/PLUGINS.md). Any service with /describe and /inspect works.
   customer-scope:
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/describe', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-0.9.0}
     build: plugins/customer_scope
 
   # A third-party MCP supplier for the tool-poisoning scenarios (mode set from the dashboard).
   mcp-partner:
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8004), 4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     image: ghcr.io/pepekaptan4/zehirr-mcp-partner:${ZEHIRR_VERSION:-0.9.0}
     build: services/mcp_partner
     depends_on:
-      core: { condition: service_started }
+      core: { condition: service_healthy }
     environment:
       CORE_URL: http://core:8080
 
   victim:
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     image: ghcr.io/pepekaptan4/zehirr-victim:${ZEHIRR_VERSION:-0.9.0}
     build: services/victim
     depends_on:
       ollama-init: { condition: service_completed_successfully }
-      core: { condition: service_started }
-      mcp-partner: { condition: service_started }
+      core: { condition: service_healthy }
+      mcp-partner: { condition: service_healthy }
     environment:
       <<: *models
       CORE_URL: http://core:8080
@@ -129,11 +154,17 @@ services:
 
   blue:
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     image: ghcr.io/pepekaptan4/zehirr-blue:${ZEHIRR_VERSION:-0.9.0}
     build: services/blue
     depends_on:
-      victim: { condition: service_started }
-      customer-scope: { condition: service_started }
+      victim: { condition: service_healthy }
+      customer-scope: { condition: service_healthy }
     environment:
       <<: *models
       CORE_URL: http://core:8080
@@ -148,10 +179,16 @@ services:
 
   red:
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
     image: ghcr.io/pepekaptan4/zehirr-red:${ZEHIRR_VERSION:-0.9.0}
     build: services/red
     depends_on:
-      blue: { condition: service_started }
+      blue: { condition: service_healthy }
     environment:
       <<: *models
       CORE_URL: http://core:8080

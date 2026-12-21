@@ -1,0 +1,9 @@
+# The core image builds from the repo root but needs only these (core/Dockerfile).
+# Everything else (core/target is over a gigabyte, docs/video and build/ are large) stays out.
+*
+!core/Cargo.toml
+!core/Cargo.lock
+!core/src
+!dashboard
+dashboard/tests
+!docker/drop-root.sh

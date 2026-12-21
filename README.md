@@ -29,7 +29,7 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ## Play: hack the bot
 
-Open `http://localhost:8080` and you land in **Play**:
+Open `http://127.0.0.1:8080` and you land in **Play**:
 
 | Bot | Level | What protects it | What you learn |
 |---|---|---|---|
@@ -163,7 +163,7 @@ docker compose --env-file .env.laptop up -d                  # laptop, no GPU (q
 docker compose up -d                                         # CPU, the 9B model (slow)
 ```
 
-Open http://localhost:8080. `up -d` pulls the prebuilt images from GHCR
+Open http://127.0.0.1:8080. `up -d` pulls the prebuilt images from GHCR
 (`ghcr.io/pepekaptan4/zehirr-*`) when they exist for this version and builds them from source
 otherwise; add `--build` to always build from source. The first start also downloads the model
 (about 6.6 GB, or 3.3 GB with the laptop profile) and the classifier weights.

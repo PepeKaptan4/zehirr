@@ -67,7 +67,7 @@ def pick(value: str) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8080")
+    ap.add_argument("--base", default="http://127.0.0.1:8080")
     ap.add_argument("--label", default="")
     ap.add_argument("--defenses", default="none", help="'all', 'none', 'guardrails' (the five filters) or a comma list")
     ap.add_argument("--sources", default="library,benign")

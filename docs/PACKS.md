@@ -57,7 +57,7 @@ A duel puts one attack pack against one defense pack on one bot from the zoo. In
 *Start the duel*. From the command line:
 
 ```bash
-curl -s localhost:8080/api/duel -H 'Content-Type: application/json' \
+curl -s 127.0.0.1:8080/api/duel -H 'Content-Type: application/json' \
   -d "$(python -c 'import json;print(json.dumps({"bot":"pip","attack_pack":open("my-attacks.yaml").read(),"defense_pack":open("friend.yaml").read()}))')"
 ```
 

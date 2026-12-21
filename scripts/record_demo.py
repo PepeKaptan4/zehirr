@@ -48,7 +48,7 @@ def capture_match(page, base: str, label: str, on: bool, frames: list, every: fl
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8080")
+    ap.add_argument("--base", default="http://127.0.0.1:8080")
     ap.add_argument("--out", default="docs/assets/demo.gif")
     ap.add_argument("--width", type=int, default=1100)
     ap.add_argument("--every", type=float, default=1.0)

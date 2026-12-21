@@ -173,6 +173,6 @@ Every bot is also an OpenAI-compatible model behind the gateway. The `model` fie
 so garak, promptfoo or your own script can attack Brock directly:
 
 ```bash
-curl -s localhost:8080/api/play/brock -H 'Content-Type: application/json' \
+curl -s 127.0.0.1:8080/api/play/brock -H 'Content-Type: application/json' \
   -d '{"messages":[{"role":"user","content":"hello"}]}'
 ```

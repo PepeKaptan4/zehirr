@@ -24,6 +24,13 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   sample WebSocket key and a fake lab canary, listed in `.gitleaksignore`).
 
 ### Fixed
+- `docker compose up` returned before the services could answer, so the first request could get
+  a 502. Every zehirr service now has a healthcheck, and each waits for the ones it calls
+  (`service_healthy`); the first Play request right after `up` answered 200.
+- The core image no longer sends the whole repo to Docker (`.dockerignore`: 1.1 GB of
+  `core/target` became 57 kB of context); the service images leave out `.venv` and tests.
+- Scripts, README and docs use `http://127.0.0.1:8080`: on Windows, `localhost` tries IPv6 first
+  and every request waited about 0.2 s for it.
 - Publishing more than 200 pages pushed out the oldest one, which could be Lumen's built-in
   news page. Only player pages are dropped now.
 

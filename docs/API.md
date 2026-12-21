@@ -1,4 +1,4 @@
-# HTTP API (core, `http://localhost:8080`)
+# HTTP API (core, `http://127.0.0.1:8080`)
 
 The dashboard uses this API, and so can your scripts. It only answers on this machine:
 `Host` must be `localhost`, `127.0.0.1`, `[::1]` or a compose service name, and a browser

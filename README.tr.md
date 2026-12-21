@@ -24,7 +24,7 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 ## Oyna: botu hackle
 
-`http://localhost:8080` adresini açınca **Oyna** sekmesine düşersin:
+`http://127.0.0.1:8080` adresini açınca **Oyna** sekmesine düşersin:
 
 | Bot | Seviye | Onu ne koruyor | Ne öğrenirsin |
 |---|---|---|---|
@@ -187,7 +187,7 @@ docker compose --env-file .env.laptop up -d                  # dizüstü, GPU'su
 docker compose up -d                                         # CPU, 9B model (yavaş)
 ```
 
-http://localhost:8080 adresini aç. `up -d`, bu sürümün hazır imajları GHCR'da varsa
+http://127.0.0.1:8080 adresini aç. `up -d`, bu sürümün hazır imajları GHCR'da varsa
 (`ghcr.io/pepekaptan4/zehirr-*`) onları indirir, yoksa kaynaktan derler; hep kaynaktan
 derlemek için `--build` ekle. İlk açılışta model (yaklaşık 6.6 GB, dizüstü profiliyle 3.3 GB)
 ve sınıflandırıcı ağırlıkları da iner. Dizüstü profili sadece CPU'da ölçüldü (i9-14900HX,

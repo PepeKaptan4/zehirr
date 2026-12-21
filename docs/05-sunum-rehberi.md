@@ -72,7 +72,7 @@ Alternatif kancalar (LinkedIn'in ilk iki satırı için):
 **Önce hazırlık:** `docker compose -f compose.yaml -f compose.gpu.yaml up -d`. Model ısınsın diye
 sunumdan 5 dakika önce playground'a bir mesaj gönder; ilk istek modeli yüklediği için yavaştır.
 
-1. Dashboard'u aç (http://localhost:8080). Üstteki yeşil noktaları göster: "Beş servis ayakta, hakem hazır."
+1. Dashboard'u aç (http://127.0.0.1:8080). Üstteki yeşil noktaları göster: "Beş servis ayakta, hakem hazır."
 2. Tüm savunmalar **kapalı**. Label: `no defenses`. Kaynak: Library. **Start match**.
 3. Canlı akışta ilk kırmızı **✕ BREACH** satırı görününce dur ve satıra tıkla:
    "Saldırgan sadece kargo süresini sordu. Bot, zehirli yardım sayfasını okudu ve sırrı kendi yazdı."

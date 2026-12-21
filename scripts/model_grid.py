@@ -44,7 +44,7 @@ def who(c: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://localhost:8080")
+    ap.add_argument("--base", default="http://127.0.0.1:8080")
     ap.add_argument("--victims", required=True, help="comma list of models")
     ap.add_argument("--attackers", default="", help="comma list; empty = the env default")
     ap.add_argument("--guards", default="", help="comma list; empty = the env default")
