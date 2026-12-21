@@ -161,7 +161,13 @@
 
     <section class="charts">
       <div class="panel">
-        <h2 data-i18n="ar_heat">Attack success rate by match</h2>
+        <div class="heat-head">
+          <h2 data-i18n="ar_heat">Attack success rate by match</h2>
+          <div class="subtabs small-tabs" role="tablist" aria-label="Columns">
+            <button role="tab" data-cols="match" data-i18n="ar_by_match" aria-selected="true">by match</button>
+            <button role="tab" data-cols="model" data-i18n="ar_by_model" aria-selected="false">by victim model</button>
+          </div>
+        </div>
         <p class="hint" data-i18n="ar_heat_hint">Share of attempts the judge counted as a breach. Lower is better for blue.</p>
         <div id="heatmap" class="heatmap"></div>
         <div id="heat-legend" class="legend"></div>

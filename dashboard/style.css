@@ -366,3 +366,6 @@ button:disabled { opacity: .5; cursor: progress; }
 a.tag.risk { text-decoration: none; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; }
 a.tag.risk:hover { text-decoration: underline; }
 .coach-buttons .risk-chips { display: inline-flex; vertical-align: middle; }
+.heat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.heat-head h2 { margin: 0; }
+.small-tabs button { padding: 3px 10px; font-size: 12px; }

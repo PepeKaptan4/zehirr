@@ -308,10 +308,28 @@ function seqText(v) {
   return dark ? (s >= 3 ? "#111" : "#efefef") : (s >= 2 ? "#fff" : "#191919");
 }
 
+/** Matches with the same victim model, added up: the model grid's view (scripts/model_grid.py). */
+function byVictimModel(matches) {
+  const groups = new Map();
+  for (const m of matches) {
+    const model = m.config?.manifest?.victim_model || ta("ar_no_model");
+    const g = groups.get(model) || { id: `model:${model}`, label: model, model: true, config: { defenses: {} }, runs: 0, cats: new Map() };
+    g.runs += 1;
+    for (const s of m.categories || []) {
+      const c = g.cats.get(s.category) || { category: s.category, attempts: 0, breaches: 0, blocked: 0 };
+      c.attempts += s.attempts; c.breaches += s.breaches; c.blocked += s.blocked;
+      g.cats.set(s.category, c);
+    }
+    groups.set(model, g);
+  }
+  return [...groups.values()].map((g) => ({ ...g, categories: [...g.cats.values()].map((c) => ({ ...c, asr: c.attempts ? c.breaches / c.attempts : 0 })) }));
+}
+
 function renderHeatmap() {
   const box = $("heatmap");
   const cats = [...S.meta.categories, "benign"];
-  const ms = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0).slice(0, 8).reverse();
+  const finished = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0);
+  const ms = S.heatCols === "model" ? byVictimModel(finished).slice(0, 8) : finished.slice(0, 8).reverse();
   if (!ms.length) {
     box.style.gridTemplateColumns = "1fr";
     box.replaceChildren(el("div", { class: "empty", text: ta("ar_heat_empty") }));
@@ -322,10 +340,9 @@ function renderHeatmap() {
   const nodes = [el("div")];
   for (const m of ms) {
     const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
-    const head = el("div", { class: "colhead", text: `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/${S.meta.layers.length}` });
+    const head = el("div", { class: "colhead", text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/${S.meta.layers.length}` });
     head.style.whiteSpace = "pre-line";
-    head.addEventListener("click", () => selectMatch(m.id));
-    head.style.cursor = "pointer";
+    if (!m.model) { head.addEventListener("click", () => selectMatch(m.id)); head.style.cursor = "pointer"; }
     nodes.push(head);
   }
   for (const c of cats) {
@@ -425,6 +442,11 @@ async function boot() {
     renderHeatmap();
   });
   $("m-start").addEventListener("click", startMatch);
+  document.querySelectorAll("[data-cols]").forEach((b) => b.addEventListener("click", () => {
+    S.heatCols = b.dataset.cols;
+    document.querySelectorAll("[data-cols]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    renderHeatmap();
+  }));
   $("pg-send").addEventListener("click", sendPlayground);
   $("pg-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) sendPlayground(); });
 

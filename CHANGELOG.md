@@ -54,6 +54,8 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
 
 ### Added
+- The Arena heatmap can show one column per victim model, adding up every match on it: the
+  model grid's view in the dashboard.
 - **`zehirr bench` and a defense leaderboard.** `scripts/bench.py` runs one frozen protocol
   (the attack library, a held-out attack set that no defense was tuned on, the benign customers;
   seed 42, two repeats) against eight defense stacks and writes one JSON with a SHA-256 of itself
