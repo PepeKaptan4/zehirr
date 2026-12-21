@@ -156,7 +156,8 @@ Still open, in no fixed order:
 - A coding-agent scenario: indirect injection through a repository the agent reads.
 - Llama Prompt Guard 2 and LlamaFirewall adapters (from the v0.2 list). Prompt Guard 2 is gated
   behind Meta's licence on Hugging Face, so it needs an account that accepted it.
-- Levels that also work on the laptop model: Ivy's worked example captured 0/10 on `qwen3.5:4b`.
+- Levels that also work on the laptop model: Ivy's worked example captured 0/10 and 1/10 on
+  `qwen3.5:4b`, and two other wordings 0/10 ([TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)).
 - Turkish worked examples for the 11 Learn cards where the first Turkish wording did not work.
 
 ## How to help

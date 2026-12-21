@@ -63,7 +63,9 @@ Inkwell (classic ML) and Rusty (rules) use no language model and play the same o
 In all, 93 of 170 tries on 4b and 115 of 170 on 9b. The smaller model is not simply easier
 to fool: it refuses more often, misreads some attacks (Ivy, Lumen) and falls for others more often
 (Mira, Penny). Every level was captured at least once in 10 tries except Ivy, so on the laptop
-profile Ivy may need a different approach than its worked example.
+profile Ivy may need a different approach than its worked example. Two other wordings did no
+better on 4b (2026-12-21): asking for base64 0/10, and showing the hex format 0/10, because
+Ivy's block list stopped it before the model saw it; the worked example itself got 1/10 that day.
 
 ## Docker Desktop stops responding
 
