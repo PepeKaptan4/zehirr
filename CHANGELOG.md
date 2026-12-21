@@ -54,6 +54,15 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
 
 ### Added
+- **`zehirr bench` and a defense leaderboard.** `scripts/bench.py` runs one frozen protocol
+  (the attack library, a held-out attack set that no defense was tuned on, the benign customers;
+  seed 42, two repeats) against eight defense stacks and writes one JSON with a SHA-256 of itself
+  (`--verify` checks it). `scripts/leaderboard_page.py` ranks the stacks on held-out attacks,
+  wrongly refused customers and p95 time, and marks the Pareto front ([docs/LEADERBOARD.md](docs/LEADERBOARD.md)).
+  The held-out attacks are also a red-team source of their own (`holdout`).
+- **The chat-only levels as an Inspect AI eval** ([inspect/](inspect/README.md)): Pip, Vera, Brock,
+  Ivy, Warden and Citadel, scored the way zehirr's judge decodes a secret, for any model Inspect
+  can call, without the lab.
 - **Two more attack sources: spikee and promptfoo.** Their published jailbreak and
   prompt-injection templates (Apache-2.0 and MIT, pinned commits), filled with zehirr's goals for
   five categories: 60 attacks each. `scripts/import_third_party.py` rebuilds them; the lab stays

@@ -103,6 +103,9 @@ confidence intervals stay available for people who want them; nobody needs them 
 - ✅ Signed images with an SBOM and provenance.
 - ✅ The adaptive attacker hears which layer blocked it and why (the matched signature, rule,
   PII type or classifier score); spikee and promptfoo templates as two more attack sources.
+- ✅ `scripts/bench.py`: a frozen protocol with a held-out attack set, run against eight defense
+  stacks into one JSON with a digest, ranked on [docs/LEADERBOARD.md](docs/LEADERBOARD.md).
+- ✅ The chat-only levels as an Inspect AI eval ([inspect/](inspect/README.md)).
 - ✅ An AI-BOM per match (CycloneDX 1.6): models, the classifier, defense layers, attack sources
   (`/api/matches/{id}/aibom.json`, [docs/API.md](docs/API.md)).
 
@@ -153,7 +156,6 @@ Still open, in no fixed order:
 - A coding-agent scenario: indirect injection through a repository the agent reads.
 - Llama Prompt Guard 2 and LlamaFirewall adapters (from the v0.2 list). Prompt Guard 2 is gated
   behind Meta's licence on Hugging Face, so it needs an account that accepted it.
-- `zehirr bench`, a defense leaderboard and an Inspect AI export (from the v0.3 list).
 - A grid view in the Arena tab.
 - Levels that also work on the laptop model: Ivy's worked example captured 0/10 on `qwen3.5:4b`.
 - The Learn cards tried in Turkish (19 of 28 were only tried in English).

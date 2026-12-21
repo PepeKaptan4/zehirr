@@ -228,6 +228,7 @@ plugins/           Örnek savunma eklentisi (customer_scope)
 scripts/           run_match.py (CLI + CI kapısı), model_grid.py, measure_levels.py, replay_run.py,
                    bump_version.py, demo_record.js, sayfa üreticileri, görsel üreticiler; testleri scripts/tests'te
 docker/            drop-root.sh: servisler ayrıcalıksız bir kullanıcıyla çalışır
+inspect/           Sadece sohbet eden seviyeler, bir Inspect AI değerlendirmesi olarak (her model, lab gerekmez)
 bots/              Kendi botların (YAML), açılışta yüklenir; yerleşik seviyeler services/victim'de
 packs/             Kendi saldırı ve savunma paketlerin (YAML)
 docs/              Araştırma, sürüm sürüm sonuçlar, bot/paket/eklenti rehberleri, video kaynakları
