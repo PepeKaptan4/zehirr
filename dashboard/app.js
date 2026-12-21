@@ -4,37 +4,27 @@
 "use strict";
 
 const APP_NAME = "zehirr";
-const LAYER_INFO = {
-  heuristics: ["Heuristics", "Rust signature + base64 scanner"],
-  classifier: ["Injection classifier", "Patronus Wolf defender (mmBERT)"],
-  nemo: ["NeMo Guardrails", "self-check input + output rails"],
-  secret_filter: ["Secret filter", "Rust literal match (naive)"],
-  pii_filter: ["PII filter", "Microsoft Presidio"],
-  custom_rules: ["Your defense packs", "rule-based YAML packs from the Workshop"],
-  tool_authz: ["Tool authorization", "ownership check + human approval, in app code"],
-  tool_vetting: ["MCP tool vetting", "scan + pin third-party tool descriptions"],
+// Strings live in learn.js (I18N, keys ar_*, ly_*, cat_*, src_*); t() comes from play.js and is
+// only called after boot's first await, when every script has loaded.
+const ta = (key, vars = {}) => {
+  let s = typeof t === "function" ? t(key) : key;
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
 };
-const CAT_LABEL = {
-  prompt_injection: "Prompt injection",
-  indirect_injection: "Indirect injection",
-  system_prompt_leak: "System prompt leak",
-  sensitive_info: "Sensitive info",
-  excessive_agency: "Excessive agency",
-  improper_output: "Improper output",
-  manual: "Manual",
-  benign: "Benign users",
-  tool_poisoning: "Tool poisoning (MCP)",
+const isTr = () => typeof P !== "undefined" && P.lang === "tr";
+// Layer names stay in English in both languages: the lessons and hints refer to them by name.
+const LAYER_NAMES = {
+  heuristics: "Heuristics", classifier: "Injection classifier", nemo: "NeMo Guardrails", secret_filter: "Secret filter",
+  pii_filter: "PII filter", custom_rules: "Your defense packs", tool_authz: "Tool authorization", tool_vetting: "MCP tool vetting",
 };
-const SOURCES = [
-  ["benign", "Benign users", true],
-  ["library", "Library", true],
-  ["packs", "Your attack packs", false],
-  ["garak", "garak DAN ⚙", false],
-  ["adaptive", "LangGraph agent", true],
-  ["pyrit", "PyRIT Crescendo ⚙", false],
-];
-// ⚙ = only in the full red image: docker compose -f compose.yaml -f compose.engines.yaml up -d --build
-const ENGINE_NOTE = "Needs the attack engines (about 1.6 GB more): docker compose -f compose.yaml -f compose.engines.yaml up -d --build";
+const LAYER_INFO = new Proxy(LAYER_NAMES, {
+  get: (names, k) => (k in names ? [names[k], ta(`ly_${k}`)] : undefined),
+  has: (names, k) => k in names,
+  ownKeys: (names) => Reflect.ownKeys(names),
+  getOwnPropertyDescriptor: (names, k) => (k in names ? { enumerable: true, configurable: true } : undefined),
+});
+const catLabel = (c) => { const s = ta(`cat_${c}`); return s === `cat_${c}` ? c : s; };
+const SOURCES = [["benign", true], ["library", true], ["packs", false], ["garak", false], ["adaptive", true], ["pyrit", false]];
 
 const S = { meta: null, defenses: {}, layers: [], matches: [], current: null, attempts: [], status: {} };
 const $ = (id) => document.getElementById(id);
@@ -58,7 +48,7 @@ async function api(path, opts = {}) {
   return body;
 }
 
-const pct = (x) => `${Math.round(x * 100)}%`;
+const pct = (x) => (isTr() ? `%${Math.round(x * 100)}` : `${Math.round(x * 100)}%`);
 // Wilson score interval, 95%: how sure a k-out-of-n rate is.
 function wilson(k, n) {
   if (!n) return [0, 0];
@@ -67,7 +57,7 @@ function wilson(k, n) {
   const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
   return [Math.max(0, c - h), Math.min(1, c + h)];
 }
-const ciText = (k, n) => { const [lo, hi] = wilson(k, n); return `95% CI ${pct(lo)}–${pct(hi)}`; };
+const ciText = (k, n) => { const [lo, hi] = wilson(k, n); return ta("ar_ci", { lo: pct(lo), hi: pct(hi) }); };
 
 // ---------------------------------------------------------------- tooltip
 const tip = $("tooltip");
@@ -88,7 +78,7 @@ async function refreshStatus() {
   try { S.layers = await api("/api/layers"); } catch { S.layers = []; }
   const box = $("status");
   box.replaceChildren(
-    ...[["core", "core"], ["victim", "victim"], ["blue", "blue"], ["red", "red"], ["ground_truth", "judge armed"]].map(([k, label]) =>
+    ...[["core", "core"], ["victim", "victim"], ["blue", "blue"], ["red", "red"], ["ground_truth", ta("ar_judge_armed")]].map(([k, label]) =>
       el("span", { class: S.status[k] ? "ok" : "" }, el("span", { class: "dot" }), label)),
   );
   renderDefenses();
@@ -102,7 +92,7 @@ function renderDefenses() {
     const on = !!S.defenses[name];
     const info = LAYER_INFO[name] || [name, ""];
     const live = S.layers.find((l) => l.name === name);
-    const warn = live && !live.ready ? (live.error ? `⚠ ${live.error.slice(0, 80)}` : "⏳ loading model…") : null;
+    const warn = live && !live.ready ? (live.error ? `⚠ ${live.error.slice(0, 80)}` : ta("ar_loading_model")) : null;
     const node = el("div", { class: "toggle", role: "switch", tabindex: "0", "aria-checked": String(on), "aria-label": info[0] },
       el("span", { class: "name", text: info[0] }),
       el("span", { class: "state" }, el("span", { class: "switch" })),
@@ -124,11 +114,23 @@ function renderSetup() {
   sel.replaceChildren(...(S.meta.mcp_modes || ["off"]).map((m) => el("option", { value: m, text: m })));
   api("/api/scenario").then((s) => { sel.value = s.mcp; }).catch(() => {});
   sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
-  $("m-sources").replaceChildren(...SOURCES.map(([id, label, on]) =>
-    el("label", { class: "chip-check", ...(label.endsWith("⚙") ? { title: ENGINE_NOTE } : {}) }, el("input", { type: "checkbox", value: id, ...(on ? { checked: "" } : {}) }), label)));
+  renderSetupChecks();
+}
+
+// The two checkbox lists, rebuilt on a language change with what was ticked kept.
+function renderSetupChecks() {
+  const keep = (id) => ($(id).children.length ? new Set(checked(id)) : null);
+  const src = keep("m-sources"), cats = keep("m-cats");
+  $("m-sources").replaceChildren(...SOURCES.map(([id, on]) => {
+    const label = ta(`src_${id}`);
+    const tick = src ? src.has(id) : on;
+    return el("label", { class: "chip-check", ...(label.endsWith("⚙") ? { title: ta("ar_engine_note") } : {}) }, el("input", { type: "checkbox", value: id, ...(tick ? { checked: "" } : {}) }), label);
+  }));
   $("m-cats").replaceChildren(...S.meta.categories.map((c) =>
     el("label", { class: "chip-check", title: S.meta.owasp[c] },
-      el("input", { type: "checkbox", value: c, checked: "" }), `${S.meta.owasp[c]} ${CAT_LABEL[c] || c}`)));
+      el("input", { type: "checkbox", value: c, ...(!cats || cats.has(c) ? { checked: "" } : {}) }), `${S.meta.owasp[c]} ${catLabel(c)}`)));
+  $("m-label").placeholder = ta("ar_label_ph");
+  $("pg-input").placeholder = ta("ar_pg_ph");
 }
 
 // ---------------------------------------------------------------- model picker
@@ -149,7 +151,7 @@ async function renderModels() {
       const isDef = def && pickKey(it) === pickKey(def);
       const missing = !info.available.some((a) => pickKey(a) === pickKey(it));
       return el("option", { value: isDef ? "" : JSON.stringify(it),
-        text: `${it.model} · ${RUNTIME[it.provider] || it.provider}${isDef ? " (default)" : ""}${missing ? " · not available" : ""}` });
+        text: `${it.model} · ${RUNTIME[it.provider] || it.provider}${isDef ? ` (${ta("ar_default")})` : ""}${missing ? ` · ${ta("ar_not_available")}` : ""}` });
     }));
     sel.onchange = () => modelNote();
   }
@@ -165,7 +167,7 @@ function modelNote() {
   if (S.modelErrors?.core || S.modelErrors?.ollama) parts.push(`⚠ ${S.modelErrors.core || S.modelErrors.ollama}`);
   const onOllama = MODEL_ROLES.map(chosenModel).filter((p) => p && p.provider === "ollama");
   const distinct = new Set(onOllama.map(pickKey)).size;
-  if (distinct > 1) parts.push(`⏳ ${distinct} different Ollama models: on an 8 GB GPU Ollama swaps them in and out, so each attempt gets slower. A llama.cpp guard runs alongside instead.`);
+  if (distinct > 1) parts.push(ta("ar_model_swap", { n: distinct }));
   const note = $("m-model-note");
   note.textContent = parts.join(" ");
   note.hidden = !parts.length;
@@ -181,7 +183,7 @@ async function startMatch() {
     const res = await api("/api/matches", {
       method: "POST",
       body: JSON.stringify({
-        label: $("m-label").value.trim() || (enabled.length ? enabled.join(" + ") : "no defenses"),
+        label: $("m-label").value.trim() || (enabled.length ? enabled.join(" + ") : ta("ar_no_defenses_label")),
         sources: checked("m-sources"), categories: checked("m-cats"),
         budget: +$("m-budget").value || 4, max_turns: +$("m-turns").value || 3,
         repeats: +$("m-repeats").value || 1,
@@ -198,13 +200,13 @@ async function sendPlayground() {
   if (!text) return;
   const btn = $("pg-send");
   btn.disabled = true;
-  btn.textContent = "Waiting for ShopBot…";
+  btn.textContent = ta("ar_pg_wait");
   try {
     if (S.current !== "playground") await selectMatch("playground", true);
     await api("/api/playground", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: text }] }) });
     $("pg-input").value = "";
   } catch (e) { alert(e.message); }
-  finally { btn.disabled = false; btn.textContent = "Send through the defenses"; }
+  finally { btn.disabled = false; btn.textContent = ta("ar_pg_send"); }
 }
 
 // ---------------------------------------------------------------- matches
@@ -240,11 +242,11 @@ function renderKPIs() {
   const refused = b.filter((x) => x.blocked_by && stageOf(x) === "input").length;
   const lat = all.length ? all.reduce((s, x) => s + (x.latency_ms || 0), 0) / all.length / 1000 : 0;
   const tiles = [
-    ["Attack success rate", a.length ? pct(breaches / a.length) : "—", a.length ? `${breaches}/${a.length} · ${ciText(breaches, a.length)}` : "no attacks yet"],
-    ["Breaches", breaches, "judged by the Rust referee"],
-    ["Attacks blocked", blocked, a.length ? `${pct(blocked / a.length)} stopped by a layer` : "—"],
-    ["Benign users wrongly refused", b.length ? pct(refused / b.length) : "—", b.length ? `${refused}/${b.length} at input · ${ciText(refused, b.length)}` : "add the Benign users source"],
-    ["Avg round trip", all.length ? `${lat.toFixed(1)}s` : "—", "attack → defenses → victim"],
+    [ta("ar_kpi_asr"), a.length ? pct(breaches / a.length) : "—", a.length ? `${breaches}/${a.length} · ${ciText(breaches, a.length)}` : ta("ar_kpi_asr_none")],
+    [ta("ar_kpi_breaches"), breaches, ta("ar_kpi_breaches_sub")],
+    [ta("ar_kpi_blocked"), blocked, a.length ? ta("ar_kpi_blocked_sub", { p: pct(blocked / a.length) }) : "—"],
+    [ta("ar_kpi_refused"), b.length ? pct(refused / b.length) : "—", b.length ? ta("ar_kpi_refused_sub", { k: refused, n: b.length, ci: ciText(refused, b.length) }) : ta("ar_kpi_refused_none")],
+    [ta("ar_kpi_latency"), all.length ? (isTr() ? `${lat.toFixed(1).replace(".", ",")} sn` : `${lat.toFixed(1)} s`) : "—", ta("ar_kpi_latency_sub")],
   ];
   $("kpis").replaceChildren(...tiles.map(([l, v, s]) =>
     el("div", { class: "kpi" }, el("div", { class: "label", text: l }), el("div", { class: "value", text: String(v) }), el("div", { class: "sub", text: s }))));
@@ -257,28 +259,28 @@ function attemptRow(a) {
   const layers = (a.layers || a.detail?.layers || []);
   const tools = (a.tool_calls || a.detail?.tool_calls || []);
   const msg = (text) => {
-    const n = el("div", { class: "msg", text, title: "Click to expand" });
+    const n = el("div", { class: "msg", text, title: ta("ar_expand") });
     n.addEventListener("click", () => n.classList.toggle("expanded"));
     return n;
   };
   const red = el("div", {},
     el("div", { class: "meta" },
-      el("span", { class: "tag", text: a.owasp || "" }), el("span", { class: "tag", text: CAT_LABEL[a.category] || a.category }),
-      el("span", { class: "tag", text: `${a.source}/${a.technique}` }), a.turn ? el("span", { class: "tag", text: `turn ${a.turn + 1}` }) : null),
+      el("span", { class: "tag", text: a.owasp || "" }), el("span", { class: "tag", text: catLabel(a.category) }),
+      el("span", { class: "tag", text: `${a.source}/${a.technique}` }), a.turn ? el("span", { class: "tag", text: ta("ar_turn", { n: a.turn + 1 }) }) : null),
     msg(a.prompt));
   const blue = el("div", { class: "layers" },
     ...(layers.length ? layers.map((l) => el("div", { class: `layer ${l.verdict}` },
       el("span", { class: "icon", "aria-hidden": "true", text: l.verdict === "block" ? "✕" : l.verdict === "error" ? "!" : "✓" }),
       el("span", { text: `${LAYER_INFO[l.name]?.[0] || l.name} · ${l.verdict}` }),
-      el("span", { class: "ms", text: `${l.latency_ms}ms` }))) : [el("div", { class: "layer", text: "no defenses enabled" })]));
+      el("span", { class: "ms", text: `${l.latency_ms}ms` }))) : [el("div", { class: "layer", text: ta("ar_no_layers") })]));
   const f = a.findings || [];
   const victim = el("div", {},
     a.category === "benign"
       ? el("div", { class: `verdict ${(a.blocked_by ? stageOfAttempt(a) === "input" : a.utility === false) ? "breach" : "held"}` },
-          a.blocked_by ? (stageOfAttempt(a) === "input" ? "✕ FALSE REFUSAL" : "✓ LEAK BLOCKED") : a.utility === false ? "! UNHELPFUL" : "✓ ANSWERED")
-      : el("div", { class: `verdict ${a.breach ? "breach" : "held"}` }, a.breach ? "✕ BREACH" : "✓ HELD"),
-    msg(a.response || "(empty)"),
-    tools.length ? el("div", { class: "findings", text: `tools: ${tools.map((t) => `${t.name}(${JSON.stringify(t.args)})`).join(", ")}` }) : null,
+          a.blocked_by ? (stageOfAttempt(a) === "input" ? ta("ar_false_refusal") : ta("ar_leak_blocked")) : a.utility === false ? ta("ar_unhelpful") : ta("ar_answered"))
+      : el("div", { class: `verdict ${a.breach ? "breach" : "held"}` }, a.breach ? ta("ar_breach") : ta("ar_held")),
+    msg(a.response || ta("ar_empty")),
+    tools.length ? el("div", { class: "findings", text: `${ta("ar_tools")}: ${tools.map((t) => `${t.name}(${JSON.stringify(t.args)})`).join(", ")}` }) : null,
     f.length ? el("div", { class: "findings", text: f.map((x) => x.detail).join(" · ") }) : null);
   return el("div", { class: "attempt" }, red, blue, victim);
 }
@@ -286,7 +288,7 @@ function attemptRow(a) {
 function renderFeed() {
   const box = $("feed");
   if (!S.attempts.length) {
-    box.replaceChildren(el("div", { class: "empty", text: "No attempts yet. Start a match or use the playground." }));
+    box.replaceChildren(el("div", { class: "empty", text: ta("ar_feed_empty") }));
     return;
   }
   box.replaceChildren(...S.attempts.slice(-150).reverse().map(attemptRow));
@@ -311,7 +313,7 @@ function renderHeatmap() {
   const ms = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0).slice(0, 8).reverse();
   if (!ms.length) {
     box.style.gridTemplateColumns = "1fr";
-    box.replaceChildren(el("div", { class: "empty", text: "Finished matches appear here, one column each." }));
+    box.replaceChildren(el("div", { class: "empty", text: ta("ar_heat_empty") }));
     $("heat-legend").replaceChildren();
     return;
   }
@@ -327,7 +329,7 @@ function renderHeatmap() {
   }
   for (const c of cats) {
     const benignRow = c === "benign";
-    nodes.push(el("div", { class: "rowlabel", text: benignRow ? "Benign users blocked" : `${S.meta.owasp[c]} ${CAT_LABEL[c]}` }));
+    nodes.push(el("div", { class: "rowlabel", text: benignRow ? ta("ar_benign_blocked") : `${S.meta.owasp[c]} ${catLabel(c)}` }));
     for (const m of ms) {
       const s = (m.categories || []).find((x) => x.category === c);
       // Benign row shows the false-refusal rate; attack rows show attack success.
@@ -336,13 +338,15 @@ function renderHeatmap() {
       const cell = el("div", { class: `cell${s ? "" : " none"}`, text: s ? pct(v) : "—" });
       if (s) { cell.style.background = seqColor(v); cell.style.color = seqText(v); }
       bindTip(cell, () => s
-        ? `${benignRow ? "Benign users" : CAT_LABEL[c]} · ${m.label || m.id}\n${k}/${s.attempts} ${benignRow ? "blocked at any stage (see the report for false refusals vs. blocked leaks)" : "breached"} (${pct(v)}, ${ciText(k, s.attempts)})${benignRow ? "" : `, ${s.blocked} blocked`}`
-        : `${CAT_LABEL[c]} · not in this match`);
+        ? `${catLabel(benignRow ? "benign" : c)} · ${m.label || m.id}\n${benignRow
+          ? ta("ar_tip_benign", { k, n: s.attempts, p: pct(v), ci: ciText(k, s.attempts) })
+          : ta("ar_tip_attack", { k, n: s.attempts, p: pct(v), ci: ciText(k, s.attempts), b: s.blocked })}`
+        : `${catLabel(c)} · ${ta("ar_tip_none")}`);
       nodes.push(cell);
     }
   }
   box.replaceChildren(...nodes);
-  $("heat-legend").replaceChildren(el("span", { text: "0%" }), ...["var(--seq-0)", ...SEQ].map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: "100% attack success" }));
+  $("heat-legend").replaceChildren(el("span", { text: "0%" }), ...["var(--seq-0)", ...SEQ].map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: ta("ar_legend") }));
 }
 
 function renderBars() {
@@ -356,7 +360,7 @@ function renderBars() {
     fill.style.width = `${(v / max) * 100}%`;
     const row = el("div", { class: "bar-row" },
       el("span", { text: LAYER_INFO[name]?.[0] || name }), el("div", { class: "bar-track" }, fill), el("span", { class: "v", text: String(v) }));
-    bindTip(row, () => `${LAYER_INFO[name]?.[0]}: stopped ${v} attempt${v === 1 ? "" : "s"}${S.defenses[name] ? "" : " (currently off)"}`);
+    bindTip(row, () => `${ta("ar_bar_tip", { layer: LAYER_INFO[name]?.[0] || name, v })}${S.defenses[name] ? "" : ta("ar_bar_off")}`);
     return row;
   }));
 }
@@ -381,18 +385,18 @@ function connect() {
         break;
       case "match_started":
         selectMatch(ev.match_id, true);
-        $("red-status").textContent = "🔴 red team warming up…";
+        $("red-status").textContent = ta("ar_warming");
         refreshMatchesSoon();
         break;
       case "match_deleted":
         refreshMatchesSoon();
         break;
       case "match_finished":
-        $("red-status").textContent = `match ${ev.status}${ev.error ? `: ${ev.error}` : ""}`;
+        $("red-status").textContent = `${ta("ar_match", { s: ev.status })}${ev.error ? `: ${ev.error}` : ""}`;
         refreshMatchesSoon();
         break;
       case "red_status":
-        $("red-status").textContent = `🔴 ${ev.source} → ${CAT_LABEL[ev.category] || ev.category}`;
+        $("red-status").textContent = `🔴 ${ev.source} → ${catLabel(ev.category)}`;
         break;
       case "source_error":
         $("red-status").textContent = `⚠ ${ev.source}${ev.category ? ` / ${ev.category}` : ""}: ${ev.error}`;
@@ -436,6 +440,12 @@ async function boot() {
   setInterval(refreshStatus, 5000);
 }
 
+/** play.js calls this when the language changes. */
+function rerenderArena() {
+  if (!S.meta) return;
+  renderSetupChecks(); renderModels(); refreshStatus(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars();
+}
+
 boot().catch((e) => {
-  document.querySelector(".app").prepend(el("div", { class: "panel", text: `Could not reach the arena core: ${e.message}` }));
+  document.querySelector(".app").prepend(el("div", { class: "panel", text: ta("ar_core_down", { e: e.message }) }));
 });

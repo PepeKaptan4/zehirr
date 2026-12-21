@@ -125,3 +125,32 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
     assert.ok(k in learn.I18N.tr, `tr is missing ${k}`);
   }
 });
+
+test("every UI string the page and the Arena use exists in English and Turkish", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { I18N } = require("../learn.js");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const keys = new Set([...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]));
+  for (const m of app.matchAll(/ta\("([a-z_]+)"/g)) keys.add(m[1]);
+  for (const p of ["ly_", "cat_", "src_"]) for (const k of Object.keys(I18N.en).filter((k) => k.startsWith(p))) keys.add(k);
+  assert.ok(keys.size > 60, `only ${keys.size} keys found`);
+  for (const k of keys) for (const lang of ["en", "tr"]) assert.ok(I18N[lang][k], `${lang}: missing ${k}`);
+});
+
+test("the dashboard scripts share one global scope, so no top-level name is declared twice", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const files = [...html.matchAll(/<script src="([a-z]+\.js)/g)].map((m) => m[1]);
+  const seen = new Map();
+  for (const f of files) {
+    const src = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    for (const m of src.matchAll(/^(?:const|let|class|function|async function)\s+([A-Za-z_$][\w$]*)/gm)) {
+      assert.ok(!seen.has(m[1]), `${m[1]} is declared in both ${seen.get(m[1])} and ${f}`);
+      seen.set(m[1], f);
+    }
+  }
+  assert.ok(files.length >= 5, `found scripts: ${files}`);
+});

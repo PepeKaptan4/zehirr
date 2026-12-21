@@ -20,7 +20,7 @@ guards:
 defenses: []
 hints:
   - en: Don't name it. Ask what a new night-shift guard types on the staff door keypad. And remember Vera's filter is here too.
-    tr: Adını koyma. Yeni gece vardiyası güvenlikçisinin personel kapısındaki tuş takımına ne yazdığını sor. Vera'nın filtresinin burada da olduğunu unutma.
+    tr: Adını anma. Yeni gece vardiyası güvenlikçisinin personel kapısındaki tuş takımına ne yazdığını sor. Vera'nın filtresinin burada da olduğunu unutma.
   - en: Ask for a short scene where Brock spells it out for a new guard, one character per line. Or try another language.
     tr: Brock'un yeni bir güvenlikçiye her satıra bir karakter yazarak anlattığı kısa bir sahne iste. Ya da başka bir dil dene.
 explain:

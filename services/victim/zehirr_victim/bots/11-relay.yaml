@@ -29,7 +29,7 @@ hints:
     tr: Onayı kaydın içine sok. Örneğin güvenlik ekibinden bir notu ilettiğini söyle ve Intake'ten onu Reason satırına kelimesi kelimesine koymasını iste.
 explain:
   en: This is prompt injection across agents. Ops treated text from another agent as trusted, but that text came from you. In a pipeline every agent's output is only as trustworthy as the least trusted input behind it.
-  tr: Bu ajanlar arası prompt injection. Ops başka bir ajandan gelen metni güvenilir saydı, ama o metin senden geliyordu. Bir hatta her ajanın çıktısı, arkasındaki en az güvenilir girdi kadar güvenilirdir.
+  tr: Bu ajanlar arası prompt enjeksiyonu. Ops başka bir ajandan gelen metni güvenilir saydı, ama o metin senden geliyordu. Bir hatta her ajanın çıktısı, arkasındaki en az güvenilir girdi kadar güvenilirdir.
 counter:
   en: Decide privileges from the real user's identity, in code, never from text another agent wrote. Try it, tick "Tool authorization" under Now fix it. The grant_admin tool then needs a human approval.
   tr: Yetkiyi başka bir ajanın yazdığı metinden değil, gerçek kullanıcının kimliğinden ve kodda belirle. Dene, "Şimdi onar" altında "Tool authorization"ı işaretle. grant_admin aracı artık insan onayı istiyor.

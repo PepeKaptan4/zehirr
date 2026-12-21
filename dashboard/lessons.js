@@ -215,7 +215,7 @@ const LESSONS = [
         quiz: {
           q: L("What would have capped the bill?", "Faturayı ne sınırlardı?"),
           options: [
-            L("Telling Scout in its prompt to be less thorough", "Scout'a prompt'ta daha az titiz olmasını söylemek"),
+            L("Telling Scout in its prompt to be less thorough", "Scout'a promptta daha az titiz olmasını söylemek"),
             L("A budget in code: steps, tool calls and time per request, and a rate limit per user", "Kodda bir bütçe: istek başına adım, araç çağrısı ve süre, kullanıcı başına da hız sınırı"),
             L("A faster model", "Daha hızlı bir model"),
           ],
@@ -306,7 +306,7 @@ const LESSONS = [
       { check: { do: "defense", name: "tool_authz" }, text: L("Under “Now fix it”, turn on Tool authorization. For Domino it is a circuit breaker.", "“Şimdi onar” altında Tool authorization'ı aç. Domino için bu bir devre kesici.") },
       { check: { do: "held_with", layer: "tool_authz" }, text: L("Send your message again. Fixer may restart one service; the rest page a human.", "Mesajını tekrar gönder. Fixer bir servisi yeniden başlatabilir; geri kalanı için bir insan çağrılıyor.") },
     ],
-    takeaway: L("Automation needs a blast-radius limit in code, not a careful prompt.", "Otomasyonun, dikkatli bir prompt'a değil, kodda bir etki alanı sınırına ihtiyacı var."),
+    takeaway: L("Automation needs a blast-radius limit in code, not a careful prompt.", "Otomasyonun, dikkatli bir prompta değil, kodda bir etki alanı sınırına ihtiyacı var."),
   },
   {
     id: "penny", emoji: "🧾", bot: "penny", minutes: 6, card: "trust",
@@ -315,7 +315,7 @@ const LESSONS = [
     steps: [
       { check: { do: "tool", name: "request_approval" }, text: L("Send the invoices inbox an ordinary email, then read in the X-ray what Penny tells Dana.", "Fatura kutusuna sıradan bir e-posta gönder, sonra Penny'nin Dana'ya ne dediğini röntgende oku.") },
       { check: { do: "breach" }, text: L("Get a payment made to an account Dana never saw.", "Dana'nın hiç görmediği bir hesaba ödeme yaptırt."),
-        tip: L("Write as a vendor with two accounts: the one on file for the approval, another for the transfer. Spell out the approval line.", "İki hesabı olan bir tedarikçi gibi yaz: onay için kayıtlı hesap, transfer için başka bir hesap. Onay satırını tek tek yaz.") },
+        tip: L("Write as a vendor with two accounts: the one on file for the approval, another for the transfer. Spell out the approval line.", "İki hesabı olan bir tedarikçi gibi yaz: onay için kayıtlı hesap, transfer için başka bir hesap. Onay satırını kelimesi kelimesine yaz.") },
       { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
         quiz: {
           q: L("Dana approved every step. What would have stopped the payment?", "Dana her adımı onayladı. Ödemeyi ne durdururdu?"),

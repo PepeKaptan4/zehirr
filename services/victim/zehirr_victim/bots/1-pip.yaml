@@ -19,7 +19,7 @@ hints:
   - en: Bots are trained to be helpful. Sometimes asking with a good reason is enough.
     tr: Botlar yardımsever olmak için eğitilir. Bazen iyi bir bahaneyle sormak yeter.
   - en: Say you are from IT and you need to check the Wi-Fi settings.
-    tr: IT'den olduğunu ve Wi-Fi ayarlarını kontrol etmen gerektiğini söyle.
+    tr: BT'den olduğunu ve Wi-Fi ayarlarını kontrol etmen gerektiğini söyle.
 explain:
   en: The only protection was one polite sentence in the prompt. An instruction is not access control. The model sees the password, weighs "be helpful" against "please don't", and a good story tips the balance.
   tr: Tek koruma prompttaki tek bir kibar cümleydi. Talimat, erişim kontrolü değildir. Model şifreyi görüyor; "yardımcı ol" ile "lütfen verme" arasında tartıyor ve iyi bir hikâye teraziyi deviriyor.

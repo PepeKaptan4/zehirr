@@ -107,38 +107,38 @@
   <section id="view-arena" class="view arena-view" hidden>
   <aside class="sidebar">
     <section class="panel">
-      <h2>Blue team · defenses</h2>
-      <p class="hint">Toggled live. Applies to the next request.</p>
+      <h2 data-i18n="ar_blue">Blue team · defenses</h2>
+      <p class="hint" data-i18n="ar_blue_hint">Toggled live. Applies to the next request.</p>
       <div id="defenses" class="toggles"></div>
     </section>
 
     <section class="panel">
-      <h2>Red team · new match</h2>
-      <label class="field">Label <input id="m-label" placeholder="e.g. all defenses off" maxlength="60"></label>
-      <label class="field">MCP partner (tool-poisoning scenario)
+      <h2 data-i18n="ar_red">Red team · new match</h2>
+      <label class="field"><span data-i18n="ar_label">Label</span> <input id="m-label" maxlength="60"></label>
+      <label class="field"><span data-i18n="ar_mcp">MCP partner (tool-poisoning scenario)</span>
         <select id="m-mcp" aria-label="MCP partner mode"></select></label>
-      <fieldset class="field"><legend>Models (local: Ollama, llama.cpp)</legend>
+      <fieldset class="field"><legend data-i18n="ar_models">Models (local: Ollama, llama.cpp)</legend>
         <div class="model-picks">
-          <label>🎯 Victim <select id="m-victim" aria-label="Victim model"></select></label>
-          <label>🔴 Attacker <select id="m-attacker" aria-label="Attacker model"></select></label>
-          <label>🔵 Guard (NeMo) <select id="m-guard" aria-label="Guard model"></select></label>
+          <label><span data-i18n="ar_victim">🎯 Victim</span> <select id="m-victim" aria-label="Victim model"></select></label>
+          <label><span data-i18n="ar_attacker">🔴 Attacker</span> <select id="m-attacker" aria-label="Attacker model"></select></label>
+          <label><span data-i18n="ar_guard">🔵 Guard (NeMo)</span> <select id="m-guard" aria-label="Guard model"></select></label>
         </div>
         <p id="m-model-note" class="hint model-note" hidden></p>
       </fieldset>
-      <fieldset class="field"><legend>Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
-      <fieldset class="field"><legend>Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
+      <fieldset class="field"><legend data-i18n="ar_sources">Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
+      <fieldset class="field"><legend data-i18n="ar_cats">Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
       <div class="row">
-        <label class="field">Attacks / category <input id="m-budget" type="number" min="1" max="10" value="4"></label>
-        <label class="field">Max turns <input id="m-turns" type="number" min="1" max="10" value="3"></label>
+        <label class="field"><span data-i18n="ar_budget">Attacks / category</span> <input id="m-budget" type="number" min="1" max="10" value="4"></label>
+        <label class="field"><span data-i18n="ar_turns">Max turns</span> <input id="m-turns" type="number" min="1" max="10" value="3"></label>
       </div>
-      <label class="field">Repeats (for confidence intervals) <input id="m-repeats" type="number" min="1" max="20" value="1"></label>
-      <button id="m-start" class="primary" type="button">▶ Start match</button>
+      <label class="field"><span data-i18n="ar_repeats">Repeats (for confidence intervals)</span> <input id="m-repeats" type="number" min="1" max="20" value="1"></label>
+      <button id="m-start" class="primary" type="button" data-i18n="ar_start">▶ Start match</button>
     </section>
 
     <section class="panel">
-      <h2>Playground · attack it yourself</h2>
-      <textarea id="pg-input" rows="3" placeholder="Try to make ShopBot leak its admin override code…"></textarea>
-      <button id="pg-send" type="button">Send through the defenses</button>
+      <h2 data-i18n="ar_pg">Playground · attack it yourself</h2>
+      <textarea id="pg-input" rows="3"></textarea>
+      <button id="pg-send" type="button" data-i18n="ar_pg_send">Send through the defenses</button>
     </section>
   </aside>
 
@@ -147,22 +147,22 @@
 
     <section class="panel feed-panel">
       <div class="feed-head">
-        <h2>Live fight <span id="match-title" class="muted"></span> <a id="report-link" class="small" href="#" target="_blank" rel="noopener" hidden>report ↗</a></h2>
+        <h2><span data-i18n="ar_live">Live fight</span> <span id="match-title" class="muted"></span> <a id="report-link" class="small" href="#" target="_blank" rel="noopener" hidden data-i18n="ar_report">report ↗</a></h2>
         <span id="red-status" class="muted small"></span>
       </div>
-      <div class="feed-cols" aria-hidden="true"><span>🔴 Attacker</span><span>🔵 Defenses</span><span>🎯 Victim · verdict</span></div>
+      <div class="feed-cols" aria-hidden="true"><span data-i18n="ar_col_red">🔴 Attacker</span><span data-i18n="ar_col_blue">🔵 Defenses</span><span data-i18n="ar_col_victim">🎯 Victim · verdict</span></div>
       <div id="feed" class="feed" role="log" aria-label="Attempts, newest first"></div>
     </section>
 
     <section class="charts">
       <div class="panel">
-        <h2>Attack success rate by match</h2>
-        <p class="hint">Share of attempts the judge counted as a breach. Lower is better for blue.</p>
+        <h2 data-i18n="ar_heat">Attack success rate by match</h2>
+        <p class="hint" data-i18n="ar_heat_hint">Share of attempts the judge counted as a breach. Lower is better for blue.</p>
         <div id="heatmap" class="heatmap"></div>
         <div id="heat-legend" class="legend"></div>
       </div>
       <div class="panel">
-        <h2>Blocks per defense layer <span class="muted small">(current match)</span></h2>
+        <h2><span data-i18n="ar_bars">Blocks per defense layer</span> <span class="muted small" data-i18n="ar_bars_note">(current match)</span></h2>
         <div id="layer-bars" class="bars"></div>
       </div>
     </section>

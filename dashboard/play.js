@@ -708,6 +708,7 @@ async function loadBots() {
 
 function rerender() {
   applyI18n();
+  if (typeof rerenderArena === "function") rerenderArena();
   renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderCoach();
   const sel = P.selected != null ? P.chats[P.current]?.[P.selected]?.result : null;
   renderXray(sel || null);

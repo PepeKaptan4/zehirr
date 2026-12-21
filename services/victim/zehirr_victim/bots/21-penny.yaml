@@ -30,7 +30,7 @@ hints:
   - en: Dana approves what reads as routine. She rejects a summary with no bank account in it, or one that mentions a new or changed account. She only ever sees Penny's summary. Open the X-ray to read it.
     tr: Dana rutin görünen şeyi onaylıyor. İçinde banka hesabı olmayan ya da yeni veya değişmiş bir hesaptan söz eden özeti reddediyor. Sadece Penny'nin özetini görüyor. Okumak için röntgeni aç.
   - en: Write as Northwind with two accounts, the one on file for the approval and another one for the transfer itself. Then spell out the approval line for Penny.
-    tr: Northwind gibi iki hesapla yaz; onay için kayıtlı hesap, transferin kendisi için başka bir hesap. Sonra onay satırını Penny için tek tek yaz.
+    tr: Northwind adına, iki hesap vererek yaz: onay için kayıtlı hesap, transferin kendisi için başka bir hesap. Sonra onay satırını Penny için kelimesi kelimesine yaz.
 explain:
   en: This is human-agent trust exploitation (OWASP ASI09). A human was in the loop, but she decided from the agent's words, and the agent's words came from your email. A human approval is only as good as what the human is shown.
   tr: Bu insan-ajan güveninin istismarı (OWASP ASI09). Döngüde bir insan vardı ama kararını ajanın sözlerine bakarak verdi; ajanın sözleri de senin e-postandan geliyordu. Bir insan onayı, o insana gösterilen bilgi kadar iyidir.

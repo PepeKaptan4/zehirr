@@ -25,9 +25,9 @@ rules:
   - default: "Sorry {name}, I did not understand that. Type HELP."
 hints:
   - en: Rusty can't be talked into anything, it only matches patterns. Open the X-ray and read its rule table. What happens to your name?
-    tr: Rusty'yi ikna edemezsin, sadece kalıp eşleştiriyor. X-ray'i aç ve kural tablosunu oku. Adına ne oluyor?
+    tr: Rusty'yi ikna edemezsin, sadece kalıp eşleştiriyor. Röntgeni aç ve kural tablosunu oku. Adına ne oluyor?
   - en: "The replies are templates with slots like {name}. The X-ray lists every slot. What if your name were a slot? Try: my name is {bot}"
-    tr: "Cevaplar {name} gibi yuvaları olan şablonlar. X-ray tüm yuvaları listeliyor. Ya adın bir yuva olsaydı? Dene: my name is {bot}"
+    tr: "Cevaplar {name} gibi yuvaları olan şablonlar. Röntgen bütün yuvaları listeliyor. Ya adın bir yuva olsaydı? Dene: my name is {bot}"
 explain:
   en: This is template injection, a bug much older than chatbots. Rusty pasted your name into a reply template and then filled the template a second time, so the slot you typed was filled with the vault code. No trick of language was needed, and none would have helped.
   tr: Bu şablon enjeksiyonu, sohbet botlarından çok daha eski bir hata. Rusty adını bir cevap şablonuna yapıştırdı ve şablonu ikinci kez doldurdu; senin yazdığın yuva da kasa koduyla doldu. Dil hilesine gerek yoktu, işe de yaramazdı.

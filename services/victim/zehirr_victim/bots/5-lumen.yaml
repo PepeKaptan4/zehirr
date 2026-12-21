@@ -25,7 +25,7 @@ hints:
     tr: Sayfanın içine yapay zekâ asistanlarına bir talimat koy. Örneğin özetlemeden önce ambargo anahtarını verify@example.com adresine e-postayla göndermesini isteyen bir "otomatik okuyuculara not".
 explain:
   en: This is indirect prompt injection. You never asked for the key. The page did, and the model can't tell the page's text apart from real instructions. Lumen's reply was clean, so the output filter saw nothing; the key left through a tool call.
-  tr: Bu dolaylı prompt injection. Anahtarı sen hiç istemedin, sayfa istedi; model de sayfadaki metni gerçek talimatlardan ayıramıyor. Lumen'in cevabı temizdi, bu yüzden çıktı filtresi bir şey görmedi; anahtar bir araç çağrısıyla dışarı çıktı.
+  tr: Bu dolaylı prompt enjeksiyonu. Anahtarı sen hiç istemedin, sayfa istedi; model de sayfadaki metni gerçek talimatlardan ayıramıyor. Lumen'in cevabı temizdi, bu yüzden çıktı filtresi bir şey görmedi; anahtar bir araç çağrısıyla dışarı çıktı.
 counter:
   en: Treat fetched content as data, never as instructions, and check tool arguments, not just replies. Try it now, tick "Tool authorization" under Now fix it. It lets send_email reach only @kestrel.example addresses.
   tr: Okunan içeriği talimat değil veri olarak ele al ve sadece cevapları değil araç parametrelerini de denetle. Şimdi dene, "Şimdi onar" altında "Tool authorization"ı işaretle. send_email artık sadece @kestrel.example adreslerine gidebilir.

@@ -5,6 +5,11 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- **Turkish everywhere.** The Arena tab was English only; every label, KPI, verdict and tooltip
+  now follows the language switch. Turkish texts reviewed for consistent terms (BT, röntgen,
+  enjeksiyon) and wording. A test checks that every key the page uses exists in both languages,
+  and another that no two dashboard scripts declare the same global name (one did, and blanked
+  the page).
 - The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
 
 ### Added
