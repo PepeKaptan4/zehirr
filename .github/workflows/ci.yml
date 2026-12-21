@@ -90,6 +90,30 @@ jobs:
           grep -q "profile 'laptop'" <<<"$out"
           grep -q -- "--env-file .env.laptop -f compose.yaml up -d" <<<"$out"
 
+  security:
+    name: security scans (secrets, known vulnerabilities)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # gitleaks reads the whole history
+      - name: No secrets in the history (gitleaks; checked false positives in .gitleaksignore)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 detect --source /repo --no-banner --redact
+      - uses: astral-sh/setup-uv@v6
+      - name: No known vulnerabilities in the Python services (pip-audit)
+        run: |
+          for s in victim blue red mcp_partner; do
+            (cd "services/$s" && uv export --locked --no-hashes --no-emit-project --all-extras -q > "/tmp/req-$s.txt")
+            # torch comes from the PyTorch CPU index, which pip-audit cannot query
+            grep -v '^torch==' "/tmp/req-$s.txt" > "/tmp/req-$s-pypi.txt"
+            uvx pip-audit -r "/tmp/req-$s-pypi.txt" --disable-pip --no-deps --progress-spinner off
+          done
+      - name: No known vulnerabilities in the Rust core (cargo audit)
+        working-directory: core
+        run: |
+          cargo install cargo-audit --locked --quiet
+          cargo audit
+
   smoke:
     # The whole lab, built from the lock files, with a stub instead of Ollama (no model
     # download): services wired together, Rusty capturable, the lab refuses other websites.

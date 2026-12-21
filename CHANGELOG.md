@@ -4,6 +4,21 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **Every zehirr container runs as an unprivileged user** (uid 10001) with `no-new-privileges`.
+  Core, blue and red start as root only long enough to hand volumes made by older versions to
+  that user (`docker/drop-root.sh`), then drop root; victim, the MCP partner and the example
+  plugin never run as root. Checked live: the old database, the model cache, Pyxis's notebook
+  and an Arena match all work.
+- `rusqlite` 0.32 → 0.44: the SQLite bundled with 0.32 had a medium CVE (RUSTSEC-2026-0459).
+- CI scans every push: gitleaks over the whole history, pip-audit on every service's lock file,
+  cargo audit on the core. All three were clean after the upgrade above (two gitleaks hits were a
+  sample WebSocket key and a fake lab canary, listed in `.gitleaksignore`).
+
+### Fixed
+- Publishing more than 200 pages pushed out the oldest one, which could be Lumen's built-in
+  news page. Only player pages are dropped now.
+
 ### Changed
 - **Turkish everywhere.** The Arena tab was English only; every label, KPI, verdict and tooltip
   now follows the language switch. Turkish texts reviewed for consistent terms (BT, röntgen,

@@ -1,0 +1,5 @@
+# Checked by hand, not secrets:
+# the sample Sec-WebSocket-Key from RFC 6455 in the smoke test
+ccdce3be40689d10da58584f61f19cd5f59c3101:scripts/smoke_test.py:generic-api-key:79
+# a fake lab canary (the bots make a new one each start) in a dashboard test
+ac3f1218172ff033dace07b721705c70facc5894:dashboard/tests/lib.test.js:generic-api-key:85
