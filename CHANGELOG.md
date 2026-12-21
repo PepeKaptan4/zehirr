@@ -35,6 +35,13 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   news page. Only player pages are dropped now.
 
 ### Changed
+- **A new dashboard layout.** Three pages instead of four: **Play**, **Learn** (Guided path and
+  Techniques) and **Lab** (Arena and Workshop). In Play the levels sit in four chapters (chatbots,
+  agents and data, classic ML, agentic risks), Hint and New chat sit above the chat, "Now fix it"
+  sits next to the message box, and the X-ray folds away for a wider chat (remembered). The run
+  and lab actions moved into the X-ray's ⋯ menu, the service lights into one pill, headings use
+  the brand typeface (Bricolage Grotesque, OFL, bundled). Old links (`#arena`, `#workshop`) still
+  work. A hidden panel no longer shows as an empty strip.
 - The Play tab's defense list comes from the core (`/api/meta`), defense plugins included.
 - **Turkish everywhere.** The Arena tab was English only; every label, KPI, verdict and tooltip
   now follows the language switch. Turkish texts reviewed for consistent terms (BT, röntgen,

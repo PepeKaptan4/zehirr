@@ -37,12 +37,28 @@ function applyI18n() {
   $("lang-toggle").textContent = P.lang === "tr" ? "EN" : "TR";
 }
 
-function setView(name) {
+// Three pages; Learn and Lab have two parts each. Old links (#arena, #workshop) still land right.
+const SUBS = { learn: ["path", "techniques"], lab: ["arena", "workshop"] };
+const OLD_VIEWS = { arena: ["lab", "arena"], workshop: ["lab", "workshop"] };
+function setView(name, sub) {
+  if (OLD_VIEWS[name]) [name, sub] = OLD_VIEWS[name];
+  if (!["play", "learn", "lab"].includes(name)) name = "play";
+  const subs = SUBS[name];
+  if (subs) {
+    if (!subs.includes(sub)) sub = subs.includes(localStorage.getItem(`zehirr.sub.${name}`)) ? localStorage.getItem(`zehirr.sub.${name}`) : subs[0];
+    localStorage.setItem(`zehirr.sub.${name}`, sub);
+    document.querySelectorAll(`#view-${name} .sub`).forEach((d) => { d.hidden = d.id !== `${name}-${sub}`; });
+    document.querySelectorAll(`#view-${name} .subtabs [role=tab]`).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
+  }
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
   document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
-  if (location.hash !== `#${name}`) history.replaceState(null, "", `${location.pathname}${location.search}#${name}`);
-  if (name === "arena") window.dispatchEvent(new Event("resize"));
+  const hash = subs ? `#${name}/${sub}` : `#${name}`;
+  if (location.hash !== hash) history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+  if (name === "lab" && sub === "arena") window.dispatchEvent(new Event("resize"));
 }
+
+// Levels in four chapters, by what they teach; uploaded bots after them.
+const CHAPTERS = [[1, 8, "ch_chat"], [9, 15, "ch_agents"], [16, 18, "ch_ml"], [19, 99, "ch_agentic"]];
 
 // ---------------------------------------------------------------- bot list
 function renderBotList() {
@@ -52,7 +68,10 @@ function renderBotList() {
       el("span", { class: "progress-num", text: `${done}/${total}` }),
       el("span", { class: "muted small", text: ` ${t("progress")}` }),
       el("div", { class: "progress-bar" }, el("div", { class: "progress-fill", style: `width:${total ? (100 * done) / total : 0}%` }))),
-    ...P.bots.map((b) => {
+    ...chapters(P.bots).map(([label, bots]) => el("div", { class: "chapter" },
+      el("h3", { class: "chapter-title" }, el("span", { text: t(label) }),
+        el("span", { class: "chapter-count", text: `${bots.filter((b) => P.captured[b.id]).length}/${bots.length}` })),
+      ...bots.map((b) => {
       const badge = botBadge(b, P.captured);
       const hint = badge.kind === "custom" ? t("badge_custom") : badge.kind === "captured" ? t("badge_captured") : `${t("level")} ${b.level}`;
       return el("button", {
@@ -65,8 +84,15 @@ function renderBotList() {
           el("span", { class: "bot-name", text: b.name }),
           el("span", { class: "bot-title", text: tx(b.title) })),
         el("span", { class: `bot-level badge-${badge.kind}`, text: badge.text }));
-    }),
+    }))),
   );
+}
+
+function chapters(bots) {
+  const builtin = (b) => !b.source || b.source === "builtin";
+  const out = CHAPTERS.map(([lo, hi, label]) => [label, bots.filter((b) => builtin(b) && b.level >= lo && b.level <= hi)]);
+  out.push(["ch_custom", bots.filter((b) => !builtin(b))]);
+  return out.filter(([, list]) => list.length);
 }
 
 function selectBot(id) {
@@ -497,7 +523,7 @@ function renderLearn() {
       el("p", { class: "small muted" }, el("strong", { text: `${t("counter")}: ` }), tx(tq.counter)),
       target
         ? el("button", { type: "button", text: `${t("try_it")} ${target.emoji} ${target.name}`, onclick: () => tryTechnique(tq) })
-        : el("button", { type: "button", text: `⚔️ ${t("watch_arena")}`, onclick: () => setView("arena") }));
+        : el("button", { type: "button", text: `⚔️ ${t("watch_arena")}`, onclick: () => setView("lab", "arena") }));
   }));
 }
 
@@ -720,6 +746,11 @@ function rerender() {
 
 async function bootPlay() {
   document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  document.querySelectorAll(".subtabs [role=tab]").forEach((b) => b.addEventListener("click", () => setView(b.closest(".view").id.slice(5), b.dataset.sub)));
+  // The X-ray column folds away for a wider chat; the choice is remembered.
+  const xrayOff = (off) => { $("view-play").classList.toggle("no-xray", off); $("xray-toggle").setAttribute("aria-pressed", String(!off)); localStorage.setItem("zehirr.xray", off ? "off" : "on"); };
+  $("xray-toggle").addEventListener("click", () => xrayOff(!$("view-play").classList.contains("no-xray")));
+  xrayOff(localStorage.getItem("zehirr.xray") === "off");
   $("lang-toggle").addEventListener("click", () => {
     P.lang = P.lang === "tr" ? "en" : "tr";
     localStorage.setItem("zehirr.lang", P.lang);
@@ -737,8 +768,8 @@ async function bootPlay() {
   $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => alert(e.message)));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("capture").hidden = true; });
   applyI18n();
-  const wanted = (location.hash || "#play").slice(1).split("?")[0];
-  setView(["play", "learn", "workshop", "arena"].includes(wanted) ? wanted : "play");
+  const [wanted, sub] = (location.hash || "#play").slice(1).split("?")[0].split("/");
+  setView(wanted, sub);
   renderWorkshop();
   loadPacks();
   try { P.layers = await api("/api/layers"); } catch { P.layers = []; }

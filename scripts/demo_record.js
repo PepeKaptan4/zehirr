@@ -15,6 +15,11 @@ const path = require("node:path");
 const { TECHNIQUES } = require("../dashboard/learn.js");
 
 const args = process.argv.slice(2);
+const KNOWN = new Set(["--base", "--tries", "--only"]);
+if (args.includes("--help") || args.includes("-h") || args.some((x, i) => x.startsWith("-") && !KNOWN.has(x) && !KNOWN.has(args[i - 1]))) {
+  console.log("usage: node scripts/demo_record.js [--base URL] [--tries N] [--only id,id]   (records against a running lab)");
+  process.exit(args.includes("--help") || args.includes("-h") ? 0 : 2);
+}
 const opt = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
 const BASE = opt("--base", "http://127.0.0.1:8080");
 const TRIES = Number(opt("--tries", "3"));

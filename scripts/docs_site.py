@@ -94,6 +94,7 @@ def build_demo() -> str:
     dest.mkdir()
     for f in sorted((ROOT / "dashboard").glob("*.*")):
         shutil.copy2(f, dest / f.name)
+    shutil.copytree(ROOT / "dashboard" / "fonts", dest / "fonts")
     shutil.copytree(data, dest / "data")
     page = (dest / "index.html").read_text(encoding="utf-8")
     first = '<script src="lib.js'

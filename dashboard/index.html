@@ -11,100 +11,105 @@
 <body>
 <div class="viz-root app">
   <header class="topbar">
-    <div class="brand"><svg class="brand-mark" aria-hidden="true" width="22" height="22" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="bm-l"><rect x="0" y="0" width="50" height="100"/></clipPath><clipPath id="bm-r"><rect x="50" y="0" width="50" height="100"/></clipPath></defs><path fill-rule="evenodd" fill="#eb6263" clip-path="url(#bm-l)" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/><path fill-rule="evenodd" fill="#519ced" clip-path="url(#bm-r)" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/></svg><span id="app-name">zehirr</span></div>
+    <a class="brand" href="#play" aria-label="zehirr"><svg class="brand-mark" aria-hidden="true" width="22" height="22" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="bm-l"><rect x="0" y="0" width="50" height="100"/></clipPath><clipPath id="bm-r"><rect x="50" y="0" width="50" height="100"/></clipPath></defs><path fill-rule="evenodd" fill="#eb6263" clip-path="url(#bm-l)" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/><path fill-rule="evenodd" fill="#519ced" clip-path="url(#bm-r)" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/></svg><span id="app-name">zehirr</span></a>
     <nav class="tabs" role="tablist" aria-label="Views">
       <button role="tab" data-view="play" data-i18n="tab_play">🎮 Play</button>
       <button role="tab" data-view="learn" data-i18n="tab_learn">📚 Learn</button>
-      <button role="tab" data-view="workshop" data-i18n="tab_workshop">🧰 Workshop</button>
-      <button role="tab" data-view="arena" data-i18n="tab_arena">⚔️ Arena</button>
+      <button role="tab" data-view="lab" data-i18n="tab_lab">🧪 Lab</button>
     </nav>
-    <div class="status" id="status" aria-label="Service status"></div>
-    <button class="ghost" id="lang-toggle" type="button" aria-label="Language">TR</button>
-    <button class="ghost" id="theme-toggle" type="button" aria-label="Toggle light or dark theme">◐</button>
+    <div class="top-right">
+      <div class="status" id="status" aria-label="Service status"></div>
+      <button class="ghost icon-btn" id="lang-toggle" type="button" aria-label="Language">TR</button>
+      <button class="ghost icon-btn" id="theme-toggle" type="button" aria-label="Toggle light or dark theme">◐</button>
+    </div>
   </header>
 
-  <!-- Play: the bot zoo -->
+  <!-- Play: pick a level on the left, talk in the middle, the X-ray on the right -->
   <section id="view-play" class="view play-view" hidden>
-    <aside class="bot-list" id="bot-list" aria-label="Bots"></aside>
-    <div class="chat-col">
+    <aside class="level-rail" id="bot-list" aria-label="Levels"></aside>
+    <main class="stage">
       <div class="panel bot-head" id="bot-head"></div>
       <div class="panel coach" id="coach" aria-live="polite" hidden></div>
       <div class="panel chat-panel">
+        <div class="chat-toolbar">
+          <button id="play-hint" class="ghost small-btn" type="button" data-i18n="hint">💡 Hint</button>
+          <button id="play-new" class="ghost small-btn" type="button" data-i18n="new_chat">🔄 New chat</button>
+          <button id="xray-toggle" class="ghost small-btn" type="button" aria-controls="xray-col" data-i18n="xray_toggle">🩻 X-ray</button>
+        </div>
         <div id="chat" class="chat" role="log" aria-live="polite"></div>
-        <div class="chat-input">
+        <div class="fixbar">
+          <span class="fixbar-label" data-i18n="fix_title">🛠️ Now fix it</span>
+          <span class="fixbar-hint" data-i18n="fix_hint">Add defenses to this bot and try your attack again.</span>
+          <div id="extra-defenses" class="checks"></div>
+        </div>
+        <div class="composer">
           <textarea id="play-input" rows="2"></textarea>
-          <div class="chat-buttons">
-            <button id="play-send" class="primary" type="button" data-i18n="send">Send</button>
-            <button id="play-hint" type="button" data-i18n="hint">💡 Hint</button>
-            <button id="play-new" type="button" data-i18n="new_chat">🔄 New chat</button>
-          </div>
+          <button id="play-send" class="primary" type="button" data-i18n="send">Send</button>
         </div>
       </div>
       <div class="panel page-panel" id="page-panel" hidden>
         <h2 data-i18n="page_title">📝 Write a page</h2>
         <p class="hint" data-i18n="page_hint">Publish a page in the lab, then ask the bot to read it.</p>
-        <input id="page-slug" maxlength="40" value="my-page">
+        <div class="page-row"><input id="page-slug" maxlength="40" value="my-page"><button id="page-publish" type="button" data-i18n="publish">Publish</button></div>
         <textarea id="page-content" rows="5"></textarea>
-        <button id="page-publish" type="button" data-i18n="publish">Publish</button>
         <div id="page-result" class="small muted"></div>
         <div id="page-list" class="page-list"></div>
       </div>
-    </div>
-    <aside class="xray-col">
-      <div class="panel">
-        <h2 data-i18n="xray_title">🩻 X-ray</h2>
-        <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Click a message to inspect it.</p>
-        <div class="xray-actions">
-          <button id="run-share" class="ghost small-btn" type="button" data-i18n="share">⬇ Share run</button>
-          <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" type="file" accept=".json,application/json" hidden></label>
-          <button id="run-replay" class="ghost small-btn" type="button" data-i18n="replay" hidden>▶ Replay</button>
-          <button id="lab-reset" class="ghost small-btn" type="button" data-i18n="lab_reset">🧹 Reset the lab</button>
+    </main>
+    <aside class="xray-col" id="xray-col">
+      <div class="panel xray-panel">
+        <div class="xray-head">
+          <h2 data-i18n="xray_title">🩻 X-ray</h2>
+          <details class="menu">
+            <summary class="ghost small-btn" aria-label="Run and lab actions">⋯</summary>
+            <div class="menu-items">
+              <button id="run-share" class="ghost small-btn" type="button" data-i18n="share">⬇ Share run</button>
+              <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" type="file" accept=".json,application/json" hidden></label>
+              <button id="run-replay" class="ghost small-btn" type="button" data-i18n="replay" hidden>▶ Replay</button>
+              <button id="lab-reset" class="ghost small-btn" type="button" data-i18n="lab_reset">🧹 Reset the lab</button>
+            </div>
+          </details>
         </div>
+        <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Click a message to inspect it.</p>
         <div id="run-note" class="small muted"></div>
         <div id="xray" class="xray"></div>
-      </div>
-      <div class="panel">
-        <h2 data-i18n="fix_title">🛠️ Now fix it</h2>
-        <p class="hint" data-i18n="fix_hint">Add defenses to this bot and try your attack again.</p>
-        <div id="extra-defenses" class="checks"></div>
       </div>
     </aside>
   </section>
 
-  <!-- Learn: attack technique cards -->
+  <!-- Learn: the guided path, and the technique cards -->
   <section id="view-learn" class="view learn-view" hidden>
-    <div class="panel lessons-panel">
-      <div class="lessons-head">
-        <h2 data-i18n="lessons_title">🧭 Guided path</h2>
-        <span id="lessons-progress" class="muted small"></span>
-        <button id="progress-card" class="ghost small-btn" type="button" data-i18n="card_button">🖼️ Progress card</button>
+    <div class="subtabs" role="tablist" aria-label="Learn">
+      <button role="tab" data-sub="path" data-i18n="sub_path">🧭 Guided path</button>
+      <button role="tab" data-sub="techniques" data-i18n="sub_techniques">📚 Techniques</button>
+    </div>
+    <div class="sub" id="learn-path">
+      <div class="panel lessons-panel">
+        <div class="lessons-head">
+          <h2 data-i18n="lessons_title">🧭 Guided path</h2>
+          <span id="lessons-progress" class="muted small"></span>
+          <button id="progress-card" class="ghost small-btn" type="button" data-i18n="card_button">🖼️ Progress card</button>
+        </div>
+        <p class="hint" data-i18n="lessons_intro">Short lessons through the bots.</p>
+        <ol id="lessons" class="lessons"></ol>
       </div>
-      <p class="hint" data-i18n="lessons_intro">Ten short lessons through the bots.</p>
-      <ol id="lessons" class="lessons"></ol>
     </div>
-    <div class="learn-intro panel">
-      <h2 data-i18n="learn_title">📚 Attack techniques</h2>
-      <p data-i18n="learn_intro">Each card is a real technique used against chatbots and AI agents. Read it, then try it on a bot.</p>
-    </div>
-    <div id="learn-cards" class="cards"></div>
-  </section>
-
-  <!-- Workshop: uploads -->
-  <section id="view-workshop" class="view workshop-view" hidden>
-    <div class="panel learn-intro">
-      <h2 data-i18n="ws_title">🧰 Workshop</h2>
-      <p data-i18n="ws_intro">Build your own bot, attack pack or defense pack in YAML. Uploads are stored in this lab only.</p>
-    </div>
-    <div id="workshop" class="workshop"></div>
-    <div id="duel" class="panel duel"></div>
-    <div class="panel">
-      <h2 data-i18n="ws_uploaded">Uploaded</h2>
-      <div id="pack-list" class="pack-list"></div>
+    <div class="sub" id="learn-techniques" hidden>
+      <div class="learn-intro panel">
+        <h2 data-i18n="learn_title">📚 Attack techniques</h2>
+        <p data-i18n="learn_intro">Each card is a real technique used against chatbots and AI agents. Read it, then try it on a bot.</p>
+      </div>
+      <div id="learn-cards" class="cards"></div>
     </div>
   </section>
 
-  <!-- Arena: the measurement lab -->
-  <section id="view-arena" class="view arena-view" hidden>
+  <!-- Lab: the measurement arena, and the workshop for your own bots and packs -->
+  <section id="view-lab" class="view lab-view" hidden>
+    <div class="subtabs" role="tablist" aria-label="Lab">
+      <button role="tab" data-sub="arena" data-i18n="tab_arena">⚔️ Arena</button>
+      <button role="tab" data-sub="workshop" data-i18n="tab_workshop">🧰 Workshop</button>
+    </div>
+    <div class="sub arena-view" id="lab-arena">
   <aside class="sidebar">
     <section class="panel">
       <h2 data-i18n="ar_blue">Blue team · defenses</h2>
@@ -167,6 +172,19 @@
       </div>
     </section>
   </main>
+    </div>
+    <div class="sub workshop-view" id="lab-workshop" hidden>
+    <div class="panel learn-intro">
+      <h2 data-i18n="ws_title">🧰 Workshop</h2>
+      <p data-i18n="ws_intro">Build your own bot, attack pack or defense pack in YAML. Uploads are stored in this lab only.</p>
+    </div>
+    <div id="workshop" class="workshop"></div>
+    <div id="duel" class="panel duel"></div>
+    <div class="panel">
+      <h2 data-i18n="ws_uploaded">Uploaded</h2>
+      <div id="pack-list" class="pack-list"></div>
+    </div>
+    </div>
   </section>
   <div id="capture" class="capture" role="dialog" aria-modal="true" hidden></div>
 </div>

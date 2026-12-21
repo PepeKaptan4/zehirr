@@ -81,7 +81,7 @@ example worked on `qwen3.5:9b`.
   ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)).
 - Turkish and English interface.
 
-The measurement lab below is still there, in the **⚔️ Arena** tab.
+The measurement lab below is still there: **🧪 Lab → ⚔️ Arena**.
 
 ![Arena: the same attacks with all defenses off, then all six layers on](docs/assets/demo.gif)
 

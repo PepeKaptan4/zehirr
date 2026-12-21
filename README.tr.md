@@ -75,7 +75,7 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
 - Türkçe ve İngilizce arayüz.
 
-Aşağıdaki ölçüm laboratuvarı **⚔️ Arena** sekmesinde duruyor.
+Aşağıdaki ölçüm laboratuvarı **🧪 Lab → ⚔️ Arena** altında duruyor.
 
 ## Neden?
 

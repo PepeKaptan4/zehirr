@@ -76,11 +76,12 @@ function bindTip(node, textFn) {
 async function refreshStatus() {
   try { S.status = await api("/api/status"); } catch { S.status = { core: false }; }
   try { S.layers = await api("/api/layers"); } catch { S.layers = []; }
-  const box = $("status");
-  box.replaceChildren(
-    ...[["core", "core"], ["victim", "victim"], ["blue", "blue"], ["red", "red"], ["ground_truth", ta("ar_judge_armed")]].map(([k, label]) =>
-      el("span", { class: S.status[k] ? "ok" : "" }, el("span", { class: "dot" }), label)),
-  );
+  // One pill: green when every service answers; the details are in its tooltip.
+  const parts = [["core", "core"], ["victim", "victim"], ["blue", "blue"], ["red", "red"], ["ground_truth", ta("ar_judge_armed")]];
+  const up = parts.filter(([k]) => S.status[k]).length;
+  const pill = el("span", { class: `pill${up === parts.length ? " ok" : ""}`, title: parts.map(([k, label]) => `${S.status[k] ? "✓" : "✕"} ${label}`).join("\n") },
+    el("span", { class: "dot" }), up === parts.length ? ta("ar_lab_ready") : ta("ar_services", { n: up, t: parts.length }));
+  $("status").replaceChildren(pill);
   renderDefenses();
 }
 

@@ -1,6 +1,6 @@
 # Making your own bot
 
-Every bot in the **Play** tab is one YAML file. Write one in the **Workshop** tab and press
+Every bot in the **Play** tab is one YAML file. Write one in the **Workshop** (Lab tab) and press
 *Upload*, or drop a `.yaml` file into the repo's `bots/` folder and restart (`docker compose restart victim`).
 
 ```yaml

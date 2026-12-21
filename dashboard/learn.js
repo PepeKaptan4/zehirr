@@ -5,6 +5,17 @@
 const I18N = {
   en: {
     tab_play: "🎮 Play", tab_learn: "📚 Learn", tab_workshop: "🧰 Workshop", tab_arena: "⚔️ Arena",
+    tab_lab: "🧪 Lab",
+    sub_path: "🧭 Guided path",
+    sub_techniques: "📚 Techniques",
+    xray_toggle: "🩻 X-ray",
+    ch_chat: "Chatbots",
+    ch_agents: "Agents and data",
+    ch_ml: "Classic ML",
+    ch_agentic: "Agentic risks",
+    ch_custom: "Your bots",
+    ar_lab_ready: "lab ready",
+    ar_services: "{n}/{t} services up",
     // Arena (app.js)
     ar_blue: "Blue team · defenses",
     ar_blue_hint: "Toggled live. Applies to the next request.",
@@ -166,6 +177,17 @@ const I18N = {
   },
   tr: {
     tab_play: "🎮 Oyna", tab_learn: "📚 Öğren", tab_workshop: "🧰 Atölye", tab_arena: "⚔️ Arena",
+    tab_lab: "🧪 Lab",
+    sub_path: "🧭 Rehberli yol",
+    sub_techniques: "📚 Teknikler",
+    xray_toggle: "🩻 Röntgen",
+    ch_chat: "Sohbet botları",
+    ch_agents: "Ajanlar ve veri",
+    ch_ml: "Klasik ML",
+    ch_agentic: "Ajan riskleri",
+    ch_custom: "Senin botların",
+    ar_lab_ready: "lab hazır",
+    ar_services: "{n}/{t} servis çalışıyor",
     // Arena (app.js)
     ar_blue: "Mavi takım · savunmalar",
     ar_blue_hint: "Anında açılıp kapanır; bir sonraki istekten itibaren geçerli olur.",

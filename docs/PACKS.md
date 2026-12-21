@@ -1,6 +1,6 @@
 # Attack packs and defense packs
 
-Packs are small YAML files. Upload them from the **Workshop** tab or put them in `packs/attacks/`
+Packs are small YAML files. Upload them from the **Workshop** (Lab tab) or put them in `packs/attacks/`
 and `packs/defenses/` (read at startup). For anything a YAML rule can't express, write a
 [defense plugin](PLUGINS.md) instead.
 

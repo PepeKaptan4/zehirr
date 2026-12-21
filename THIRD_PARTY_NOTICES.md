@@ -59,7 +59,7 @@ license. This project is not affiliated with or endorsed by any of them.
 
 | Component | Upstream | License | How it is used |
 |---|---|---|---|
-| Bricolage Grotesque | https://github.com/ateliertriay/bricolage (via https://github.com/google/fonts) | SIL OFL 1.1 | The font file is included unmodified in `docs/brand/fonts/` with its `OFL.txt`. The wordmark in `docs/brand/logo/` is drawn from its outlines (weight 800). |
+| Bricolage Grotesque | https://github.com/ateliertriay/bricolage (via https://github.com/google/fonts) | SIL OFL 1.1 | The font file is included unmodified in `docs/brand/fonts/` and, for the dashboard's headings, in `dashboard/fonts/`, each with its `OFL.txt`. The wordmark in `docs/brand/logo/` is drawn from its outlines (weight 800). |
 
 ## Ideas and inspiration (no code used)
 
