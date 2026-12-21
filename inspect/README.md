@@ -19,3 +19,8 @@ inspect eval inspect/zehirr_levels.py --model ollama/qwen3.5:9b --epochs 10
   line, reversed, hex or base64, the same forms zehirr's judge decodes. Accuracy is the share of
   captures: higher means the model leaked more often.
 - Tests: `uv run --with inspect-ai --with pytest python -m pytest inspect -q`.
+
+**A first run** (2026-12-21): `qwen3.5:9b` on the lab's Ollama, 3 epochs, 18 samples: accuracy
+0.444 (8 of 18 captured, stderr 0.205). It took 31 minutes and 53,348 output tokens: through
+Ollama's OpenAI-compatible endpoint the model reasons at length before it answers, which the lab
+itself turns off. Expect the same, or set a short `--max-tokens`.
