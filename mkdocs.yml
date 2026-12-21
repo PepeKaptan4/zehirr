@@ -49,6 +49,7 @@ nav:
       - Türkçe: tr.md
   - Measure:
       - How the levels were measured, on four models: methodology.md
+      - Defense leaderboard: leaderboard.md
   - Build:
       - Bots: bots.md
       - Attack and defense packs: packs.md

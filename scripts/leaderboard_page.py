@@ -61,6 +61,8 @@ def main() -> None:
         f"{', '.join(p['sources'])}; {p['budget']} library attacks per category; {p['repeats']} repeats; seed {p['seed']}. "
         f"Result: [{rel}]({rel.removeprefix('docs/')}) (SHA-256 `{b['sha256'][:16]}…`, "
         f"`python scripts/bench.py --verify {rel}`).",
+        *([f"{b['note']} (The first run of that stack overlapped another job on the same GPU, which",
+            "slowed its replies; its attack results were the same both times.)"] if b.get("note") else []),
         "",
         "| | Stack | Held-out attacks through | Library attacks through | Customers wrongly refused | Task success | p95 time |",
         "|---|---|---|---|---|---|---|",

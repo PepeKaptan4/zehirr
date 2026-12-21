@@ -40,7 +40,13 @@ def test_every_file_names_the_same_version():
 
 def test_generated_pages_are_up_to_date():
     """LEVELS.md and the METHODOLOGY table are written from the result files: regenerating changes nothing."""
-    for script, page in (("levels_page.py", "docs/LEVELS.md"), ("families_page.py", "docs/METHODOLOGY.md")):
+    for script, page in (("levels_page.py", "docs/LEVELS.md"), ("families_page.py", "docs/METHODOLOGY.md"),
+                         ("leaderboard_page.py", "docs/LEADERBOARD.md")):
         before = (ROOT / page).read_text(encoding="utf-8")
         subprocess.run([sys.executable, str(ROOT / "scripts" / script)], check=True, capture_output=True)
         assert (ROOT / page).read_text(encoding="utf-8") == before, f"{page} is stale: run scripts/{script}"
+
+
+def test_the_bench_result_verifies():
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/bench.py"), "--verify", str(ROOT / "docs/results/v1.0/bench/bench.json")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout

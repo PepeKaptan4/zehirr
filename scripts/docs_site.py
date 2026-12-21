@@ -30,6 +30,7 @@ PAGES = {
     "docs/TROUBLESHOOTING.md": "troubleshooting.md",
     "docs/LEVELS.md": "levels.md",
     "docs/METHODOLOGY.md": "methodology.md",
+    "docs/LEADERBOARD.md": "leaderboard.md",
     "docs/OWASP.md": "risks.md",
     "docs/BOTS.md": "bots.md",
     "docs/PACKS.md": "packs.md",
