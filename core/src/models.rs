@@ -89,10 +89,26 @@ pub fn effective(choice: &Choice, role: &str) -> Value {
 }
 
 /// Model endpoints must be compose services or this machine: zehirr stays 100% local.
+///
+/// Decided without DNS: `localhost`, a loopback or private IP written out in full, or a compose
+/// service name (a letter first, then letters, digits and dashes). A bare number such as
+/// `134744072` is refused: resolvers read it as an IPv4 address (that one is 8.8.8.8).
 pub fn internal_url(url: &str) -> Option<String> {
     let rest = url.split("://").nth(1)?;
-    let host = rest.split(['/', ':']).next()?.to_lowercase();
-    (!host.is_empty() && (!host.contains('.') || host == "127.0.0.1")).then(|| url.trim_end_matches('/').to_string())
+    let authority = rest.split('/').next()?.to_lowercase();
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        v6.split(']').next()?.to_string()
+    } else {
+        authority.split(':').next()?.to_string()
+    };
+    let service = host.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && host.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    let local_ip = (host.contains('.') || host.contains(':'))
+        && host.parse::<std::net::IpAddr>().is_ok_and(|ip| match ip {
+            std::net::IpAddr::V4(v4) => v4.is_loopback() || v4.is_private(),
+            std::net::IpAddr::V6(v6) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00,
+        });
+    (host == "localhost" || service || local_ip).then(|| url.trim_end_matches('/').to_string())
 }
 
 pub async fn fetch_tags(http: &reqwest::Client, ollama_url: &str) -> Result<Vec<String>, String> {
@@ -226,6 +242,14 @@ mod tests {
         assert_eq!(internal_url("http://llamacpp:8080/"), Some("http://llamacpp:8080".into()));
         assert_eq!(internal_url("http://127.0.0.1:8090"), Some("http://127.0.0.1:8090".into()));
         assert_eq!(internal_url("https://api.openai.com/v1"), None);
+        assert_eq!(internal_url("http://localhost:11434"), Some("http://localhost:11434".into()));
+        assert_eq!(internal_url("http://10.0.0.5:11434"), Some("http://10.0.0.5:11434".into()));
+        assert_eq!(internal_url("http://[::1]:11434"), Some("http://[::1]:11434".into()));
+        // Numbers a resolver reads as an IPv4 address, public addresses, dotted names: refused.
+        assert_eq!(internal_url("http://134744072:80"), None);
+        assert_eq!(internal_url("http://0x08080808"), None);
+        assert_eq!(internal_url("http://8.8.8.8"), None);
+        assert_eq!(internal_url("http://ollama.evil.example"), None);
     }
 
     async fn serve(app: axum::Router) -> String {

@@ -156,7 +156,8 @@ async fn main() -> anyhow::Result<()> {
         red_url: env("RED_URL", "http://localhost:8003"),
         blue_url: env("BLUE_URL", "http://localhost:8002"),
         victim_url: env("VICTIM_URL", "http://localhost:8001"),
-        ollama_url: env("OLLAMA_URL", "http://localhost:11434"),
+        ollama_url: models::internal_url(&env("OLLAMA_URL", "http://localhost:11434"))
+            .ok_or_else(|| anyhow::anyhow!("OLLAMA_URL must be a local service (a compose name, localhost or a private IP)"))?,
         llamacpp_url: models::internal_url(&env("LLAMACPP_URL", "http://llamacpp:8080")),
     }));
 

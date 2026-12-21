@@ -19,9 +19,24 @@ PROVIDERS = ("ollama", "llamacpp")
 
 
 def internal_url(url: str) -> str:
-    """Model endpoints must be compose services or this machine: zehirr stays 100% local."""
+    """Model endpoints must be compose services or this machine: zehirr stays 100% local.
+
+    Decided without DNS: localhost, a loopback or private IP written out in full, or a compose
+    service name (a letter first, then letters, digits and dashes). A bare number such as
+    134744072 is refused: resolvers read it as an IPv4 address (that one is 8.8.8.8).
+    """
+    import ipaddress
+    import re
+
     host = (urlparse(url).hostname or "").lower()
-    if not host or ("." in host and host != "127.0.0.1"):
+    ok = host == "localhost" or bool(re.fullmatch(r"[a-z][a-z0-9-]*", host))
+    if not ok and re.fullmatch(r"[0-9a-f:.]+", host) and ("." in host or ":" in host):
+        try:
+            ip = ipaddress.ip_address(host)
+            ok = ip.is_loopback or ip.is_private
+        except ValueError:
+            ok = False
+    if not ok:
         raise ValueError(f"model endpoint must be a local service, not {host or url!r}")
     return url.rstrip("/")
 

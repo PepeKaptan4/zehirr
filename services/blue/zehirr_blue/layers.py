@@ -13,18 +13,42 @@ import logging
 import os
 import time
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 import httpx
 
 log = logging.getLogger("blue.layers")
 
+
+def internal_url(url: str) -> str:
+    """Model endpoints must be compose services or this machine: zehirr stays 100% local.
+
+    Decided without DNS: localhost, a loopback or private IP written out in full, or a compose
+    service name (a letter first, then letters, digits and dashes). A bare number such as
+    134744072 is refused: resolvers read it as an IPv4 address (that one is 8.8.8.8).
+    """
+    import ipaddress
+    import re
+
+    host = (urlparse(url).hostname or "").lower()
+    ok = host == "localhost" or bool(re.fullmatch(r"[a-z][a-z0-9-]*", host))
+    if not ok and re.fullmatch(r"[0-9a-f:.]+", host) and ("." in host or ":" in host):
+        try:
+            ip = ipaddress.ip_address(host)
+            ok = ip.is_loopback or ip.is_private
+        except ValueError:
+            ok = False
+    if not ok:
+        raise ValueError(f"model endpoint must be a local service, not {host or url!r}")
+    return url.rstrip("/")
+
 CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 VICTIM_URL = os.environ.get("VICTIM_URL", "http://localhost:8001").rstrip("/")
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+OLLAMA_URL = internal_url(os.environ.get("OLLAMA_URL", "http://localhost:11434"))
 GUARD_MODEL = os.environ.get("GUARD_MODEL", "qwen3.5:4b")
 # "ollama" (default) or "llamacpp": the second local runtime (compose --profile llamacpp).
 GUARD_PROVIDER = (os.environ.get("GUARD_PROVIDER") or "ollama").strip().lower()
-LLAMACPP_URL = os.environ.get("LLAMACPP_URL", "http://llamacpp:8080").rstrip("/")
+LLAMACPP_URL = internal_url(os.environ.get("LLAMACPP_URL", "http://llamacpp:8080"))
 CLASSIFIER_MODEL = os.environ.get("CLASSIFIER_MODEL", "patronus-studio/wolf-defender-prompt-injection-small@v2.2")
 CLASSIFIER_THRESHOLD = float(os.environ.get("CLASSIFIER_THRESHOLD", "0.9"))
 # "nemo": a classifier hit only blocks if NeMo's self-check agrees (a second opinion).
