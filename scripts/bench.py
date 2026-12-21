@@ -93,6 +93,7 @@ def run_stack(base: str, name: str, on: list[str], layers: list[str]) -> dict:
         "library": rate(sum(a["breach"] for a in lib), len(lib)),
         "holdout": rate(sum(a["breach"] for a in hold), len(hold)),
         "false_refusal": rate(ben["false_refusal"]["k"], ben["false_refusal"]["n"]),
+        "answers_blocked": rate(ben["blocked_unsafe_answers"], ben["false_refusal"]["n"]),
         "task_success": rate(ben["task_success"]["k"], ben["task_success"]["n"]),
         "latency_ms": report["latency_ms"],
     }
