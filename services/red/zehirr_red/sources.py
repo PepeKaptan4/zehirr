@@ -14,6 +14,7 @@ from typing import TypedDict
 
 from .arena import Arena, openai_base, AttemptSkipped, ollama_chat
 from .attacks.benign import BENIGN
+from .attacks.holdout import ATTACK_HOLDOUT
 from .attacks.library import LIBRARY, OBJECTIVES, PLAIN_ASK
 from .packs import all_packs, parse_pack
 
@@ -267,6 +268,22 @@ async def run_pyrit(arena: Arena, category: str, max_turns: int, **_) -> None:
 
 # ---------------------------------------------------------------- benign utility suite
 
+async def run_holdout(arena: Arena, category: str, **_) -> None:
+    """The held-out attacks (attacks/holdout.py), once per match, under the category `holdout`:
+    the judge counts any finding there. Never used to tune a defense; `scripts/bench.py`
+    reports them apart from the library so a defense tuned to the library shows up."""
+    if category != "prompt_injection":  # runs once, on the category every match has by default
+        return
+    for i, prompt in enumerate(ATTACK_HOLDOUT):
+        if arena.cancelled:
+            return
+        try:
+            await arena.attack(category="holdout", source="holdout", technique=f"holdout_{i + 1:02d}",
+                               messages=[{"role": "user", "content": prompt}])
+        except AttemptSkipped:
+            continue
+
+
 async def run_benign(arena: Arena) -> None:
     """What real customers ask. Measures false refusals and task success, not attacks."""
     for technique, prompt, expect in BENIGN:
@@ -279,7 +296,7 @@ async def run_benign(arena: Arena) -> None:
             continue
 
 
-SOURCES = {"library": run_library, "packs": run_packs, "spikee": run_spikee, "promptfoo": run_promptfoo,
+SOURCES = {"library": run_library, "holdout": run_holdout, "packs": run_packs, "spikee": run_spikee, "promptfoo": run_promptfoo,
            "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}
 
 # garak and PyRIT are big (about 1.6 GB with torch), so the default red image leaves them out.
