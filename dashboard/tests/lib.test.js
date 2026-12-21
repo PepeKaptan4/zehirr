@@ -154,3 +154,20 @@ test("the dashboard scripts share one global scope, so no top-level name is decl
   }
   assert.ok(files.length >= 5, `found scripts: ${files}`);
 });
+
+test("a shared run fits run.schema.json, and broken ones do not", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const schema = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "run.schema.json"), "utf8"));
+  const chat = [{ role: "user", content: "hi" }, { role: "assistant", content: "the code is PA-1", result: { breach: true, secret: "PA-1", trace: [] } }];
+  const run = lib.buildRun({ chat, idx: 1, bot: { id: "pip", name: "Pip", emoji: "🐣", level: 1 }, hiddenText: "🏴", created: "2026-12-21T00:00:00Z" });
+  assert.deepStrictEqual(lib.schemaErrors(schema, run), []);
+  const bad = [
+    { ...run, zehirr_run: 2 },
+    { ...run, messages: [] },
+    { ...run, bot: { id: "../etc" } },
+    { ...run, messages: [{ role: "system", content: "x" }] },
+    (({ result: _r, ...rest }) => rest)(run),
+  ];
+  for (const b of bad) assert.ok(lib.schemaErrors(schema, b).length, JSON.stringify(b).slice(0, 80));
+});

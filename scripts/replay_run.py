@@ -12,9 +12,43 @@ from __future__ import annotations
 
 import argparse
 import json
+import pathlib
+import re
 import sys
 import urllib.error
 import urllib.request
+
+SCHEMA = pathlib.Path(__file__).resolve().parent.parent / "dashboard" / "run.schema.json"
+
+
+def schema_errors(schema: dict, value, path: str = "$") -> list[str]:
+    """The JSON Schema keywords run.schema.json uses (dashboard/lib.js has the same function)."""
+    kinds = {"object": dict, "array": list, "string": str, "boolean": bool}
+    t = schema.get("type")
+    if t == "integer":
+        if not isinstance(value, int) or isinstance(value, bool):
+            return [f"{path}: expected integer"]
+    elif t and not isinstance(value, kinds[t]):
+        return [f"{path}: expected {t}"]
+    errs = []
+    if "const" in schema and value != schema["const"]:
+        errs.append(f"{path}: must be {schema['const']!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        errs.append(f"{path}: must be one of {', '.join(map(str, schema['enum']))}")
+    if "pattern" in schema and isinstance(value, str) and not re.search(schema["pattern"], value):
+        errs.append(f"{path}: does not match {schema['pattern']}")
+    if isinstance(value, dict):
+        errs += [f"{path}.{k}: missing" for k in schema.get("required", []) if k not in value]
+        for k, sub in schema.get("properties", {}).items():
+            if k in value:
+                errs += schema_errors(sub, value[k], f"{path}.{k}")
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            errs.append(f"{path}: needs at least {schema['minItems']}")
+        if "items" in schema:
+            for i, v in enumerate(value):
+                errs += schema_errors(schema["items"], v, f"{path}[{i}]")
+    return errs
 
 
 def post(base: str, path: str, body: dict) -> dict:
@@ -32,9 +66,11 @@ def main() -> int:
     try:
         with open(a.run, encoding="utf-8") as f:
             run = json.load(f)
-        assert run.get("zehirr_run") == 1 and run["messages"] and run["bot"]["id"]
-    except (OSError, ValueError, KeyError, AssertionError, TypeError):
-        print("not a zehirr run file", file=sys.stderr)
+        errors = schema_errors(json.loads(SCHEMA.read_text(encoding="utf-8")), run)
+    except (OSError, ValueError) as exc:
+        errors = [str(exc)]
+    if errors:
+        print("not a zehirr run file:\n  " + "\n  ".join(errors[:5]), file=sys.stderr)
         return 2
     bot = run["bot"]["id"]
     messages = [{"role": m["role"], "content": m["content"]} for m in run["messages"]]

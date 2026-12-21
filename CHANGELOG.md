@@ -35,6 +35,7 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   news page. Only player pages are dropped now.
 
 ### Changed
+- The Play tab's defense list comes from the core (`/api/meta`), defense plugins included.
 - **Turkish everywhere.** The Arena tab was English only; every label, KPI, verdict and tooltip
   now follows the language switch. Turkish texts reviewed for consistent terms (BT, röntgen,
   enjeksiyon) and wording. A test checks that every key the page uses exists in both languages,
@@ -43,6 +44,10 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
 
 ### Added
+- `dashboard/run.schema.json`: the shared run format as one JSON Schema, read by the dashboard's
+  Open a run and by `scripts/replay_run.py` (which now says what is wrong with a file).
+- `scripts/tests`: tests for the repo scripts, run in CI; one checks that LEVELS.md and the
+  METHODOLOGY table match their result files (it found LEVELS.md two GIF dates behind).
 - `scripts/bump_version.py`: sets the version in every file that names it, or checks (`--check`,
   now in CI and in the release workflow) that they all agree. [docs/RELEASING.md](docs/RELEASING.md):
   the release steps, each with its check.

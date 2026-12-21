@@ -41,6 +41,9 @@ zehirr reads and writes a few small files. Each one carries a **format number**,
 }
 ```
 
+The format is defined once, as a JSON Schema: [dashboard/run.schema.json](../dashboard/run.schema.json);
+the dashboard and `scripts/replay_run.py` both check files against it.
+
 Every secret the chat revealed is replaced by `████████`, and the reply of a captured turn is
 left out. `pages` is only filled for bots that read pages. Replay with the **📂 Open a run**
 button or `python scripts/replay_run.py run.json`.

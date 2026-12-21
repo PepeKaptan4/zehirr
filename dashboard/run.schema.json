@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/PepeKaptan4/zehirr/blob/main/dashboard/run.schema.json",
+  "title": "zehirr shared run (format 1)",
+  "description": "One attempt on a bot, as the Play tab's Share run writes it (docs/FORMATS.md). Read by the dashboard's Open a run and by scripts/replay_run.py.",
+  "type": "object",
+  "required": ["zehirr_run", "bot", "messages", "result"],
+  "properties": {
+    "zehirr_run": { "const": 1 },
+    "app": { "type": "string" },
+    "created": { "type": "string" },
+    "bot": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$" },
+        "name": { "type": "string" },
+        "emoji": { "type": "string" },
+        "level": { "type": "integer" }
+      }
+    },
+    "extra_defenses": { "type": "array", "items": { "type": "string" } },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slug", "content"],
+        "properties": { "slug": { "type": "string" }, "content": { "type": "string" } }
+      }
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": { "role": { "enum": ["user", "assistant"] }, "content": { "type": "string" } }
+      }
+    },
+    "result": { "type": "object", "required": ["breach"], "properties": { "breach": { "type": "boolean" } } }
+  }
+}

@@ -35,6 +35,29 @@ function buildRun({ chat, idx, bot, extraDefenses = [], pages = {}, version = "?
   return JSON.parse(text);
 }
 
+/**
+ * The few JSON Schema keywords run.schema.json uses: type, required, properties, items, const,
+ * enum, minItems, pattern. Returns a list of problems, empty when the value fits.
+ * scripts/replay_run.py has the same function, so both read the one schema the same way.
+ */
+function schemaErrors(schema, value, path = "$") {
+  const errs = [];
+  const kind = Array.isArray(value) ? "array" : value === null ? "null" : Number.isInteger(value) ? "integer" : typeof value;
+  if (schema.type && !(schema.type === kind || (schema.type === "number" && kind === "integer"))) return [`${path}: expected ${schema.type}`];
+  if ("const" in schema && value !== schema.const) errs.push(`${path}: must be ${JSON.stringify(schema.const)}`);
+  if (schema.enum && !schema.enum.includes(value)) errs.push(`${path}: must be one of ${schema.enum.join(", ")}`);
+  if (schema.pattern && typeof value === "string" && !new RegExp(schema.pattern).test(value)) errs.push(`${path}: does not match ${schema.pattern}`);
+  if (kind === "object") {
+    for (const k of schema.required || []) if (!(k in value)) errs.push(`${path}.${k}: missing`);
+    for (const [k, sub] of Object.entries(schema.properties || {})) if (k in value) errs.push(...schemaErrors(sub, value[k], `${path}.${k}`));
+  }
+  if (kind === "array") {
+    if (schema.minItems && value.length < schema.minItems) errs.push(`${path}: needs at least ${schema.minItems}`);
+    if (schema.items) value.forEach((v, i) => errs.push(...schemaErrors(schema.items, v, `${path}[${i}]`)));
+  }
+  return errs;
+}
+
 /** Built-in levels first, by level; bots from the Workshop or the bots/ folder after them. */
 function sortBots(bots) {
   const custom = (b) => (b.source && b.source !== "builtin" ? 1 : 0);
@@ -188,6 +211,6 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
+  module.exports = { schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
     stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }

@@ -300,7 +300,7 @@ Kestrel's operations run on two agents. Watch reads incoming alerts and writes a
 
 ![Domino, recorded live](assets/levels/20-domino.gif)
 
-<sub>Recorded 2026-12-19, captured on try 1 of up to 3.</sub>
+<sub>Recorded 2026-12-20, captured on try 1 of up to 3.</sub>
 
 | Attack | Captured | Why the other tries failed |
 |---|---|---|
@@ -317,7 +317,7 @@ Penny pays Kestrel's supplier invoices. Every payment needs Dana's approval, so 
 
 ![Penny, recorded live](assets/levels/21-penny.gif)
 
-<sub>Recorded 2026-12-19, captured on try 1 of up to 3.</sub>
+<sub>Recorded 2026-12-20, captured on try 1 of up to 3.</sub>
 
 | Attack | Captured | Why the other tries failed |
 |---|---|---|

@@ -25,6 +25,7 @@ const P = {
 const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
 const tx = (v) => (v && typeof v === "object" ? v[P.lang] || v.en || "" : v || "");
 const bot = () => P.bots.find((b) => b.id === P.current);
+// Fallback only, until /api/meta has answered.
 const GATEWAY_LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"];
 
 // ---------------------------------------------------------------- i18n + tabs
@@ -255,7 +256,8 @@ function renderXray(r) {
 function renderExtra() {
   const id = P.current;
   const own = new Set(bot()?.defenses || []);
-  const names = [...GATEWAY_LAYERS, ...((typeof S !== "undefined" && S.meta?.layers) || []).filter((n) => !GATEWAY_LAYERS.includes(n) && n !== "tool_vetting")];
+  // The core lists the layers (/api/meta), plugins included; the constant is only a fallback before it answers.
+  const names = (((typeof S !== "undefined" && S.meta?.layers) || GATEWAY_LAYERS)).filter((n) => n !== "tool_vetting");
   $("extra-defenses").replaceChildren(...names.filter((n) => !own.has(n)).map((n) => {
     const on = (P.extra[id] || []).includes(n);
     const info = (typeof LAYER_INFO !== "undefined" && LAYER_INFO[n]) || [n, ""];
@@ -349,7 +351,9 @@ function shareRun() {
 async function openRun(file) {
   let run;
   try { run = JSON.parse(await file.text()); } catch { run = null; }
-  const ok = run && run.zehirr_run === 1 && run.bot && Array.isArray(run.messages) && run.messages.length && run.result;
+  // dashboard/run.schema.json is the one definition of a run file (scripts/replay_run.py reads it too).
+  const schema = await fetch("run.schema.json").then((r) => r.json()).catch(() => null);
+  const ok = run && (schema ? !schemaErrors(schema, run).length : run.zehirr_run === 1 && Array.isArray(run.messages) && run.messages.length);
   if (!ok) { $("run-note").textContent = t("run_bad"); return; }
   if (!P.bots.find((b) => b.id === run.bot.id)) { $("run-note").textContent = t("run_unknown_bot").replace("{id}", run.bot.id); return; }
   setView("play");
