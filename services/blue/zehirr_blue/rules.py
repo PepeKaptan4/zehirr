@@ -17,11 +17,11 @@ and from uploads stored in the arena core. All of them run as one layer, `custom
 from __future__ import annotations
 
 import os
-import re
 import time
 from pathlib import Path
 
 import httpx
+import re2
 import yaml
 
 from .layers import CORE_URL, Layer, Verdict
@@ -45,6 +45,7 @@ def check_format(d: dict, known: set[str], error) -> list[str]:
         raise error(f"this file is format {version}, made for a newer zehirr; this lab reads format {FORMAT}")
     return [f"unknown key '{k}' ignored" for k in d if k not in known]
 
+MAX_REGEX = 300  # characters in one rule's pattern
 PACK_KEYS = {"zehirr", "name", "author", "description", "rules"}
 
 
@@ -66,10 +67,15 @@ def parse_pack(text: str) -> dict:
         words = [str(w).casefold() for w in r.get("contains") or []]
         pattern = None
         if r.get("regex"):
+            source = str(r["regex"])
+            if len(source) > MAX_REGEX:
+                raise PackError(f"rule {i + 1}: a regex can be at most {MAX_REGEX} characters")
             try:
-                pattern = re.compile(str(r["regex"]), re.IGNORECASE)
-            except re.error as exc:
-                raise PackError(f"rule {i + 1}: bad regex: {exc}") from exc
+                # RE2: linear time on any input, so no pattern can hang the layer (no ReDoS).
+                # It has no backreferences or lookarounds; such a pattern is refused here.
+                pattern = re2.compile(f"(?i){source}")
+            except re2.error as exc:
+                raise PackError(f"rule {i + 1}: bad regex (RE2 syntax, no backreferences or lookarounds): {exc}") from exc
         if not words and pattern is None:
             raise PackError(f"rule {i + 1} needs `contains` or `regex`")
         rules.append({"stage": stage, "words": words, "regex": pattern, "message": str(r.get("message") or ""), "n": i + 1})

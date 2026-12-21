@@ -42,6 +42,10 @@ rules:
     regex: '\b[A-Z]{4,8}-[A-Z]{4,8}-\d\d\b'
 ```
 
+Regexes use [RE2 syntax](https://github.com/google/re2/wiki/Syntax), case-insensitive, at most
+300 characters. RE2 runs in linear time on any input, so a pattern cannot hang the lab; it has no
+backreferences or lookarounds, and a pack that uses them is refused with a message saying so.
+
 All defense packs run together as one layer, **custom_rules** ("Your defense packs"). Switch
 it on in the Arena, or tick it under **🛠️ Now fix it** in Play to see whether your rules stop an
 attack you just landed, and what they block by mistake.

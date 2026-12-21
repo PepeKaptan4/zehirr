@@ -22,6 +22,7 @@ license. This project is not affiliated with or endorsed by any of them.
 | Horizon-Labs prompt-injection-guard-small (v2.7.2, benchmarked) | https://huggingface.co/Horizon-Labs/prompt-injection-guard-small | Apache-2.0 | Compared in `scripts/bench_classifier.py`; not shipped. |
 | deberta-v3-base-prompt-injection-v2 (default until v0.1.1; source archived) | https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2 | Apache-2.0 | Model weights downloaded at runtime from Hugging Face (`layers.InjectionClassifier`). |
 | Presidio Analyzer | https://github.com/microsoft/presidio | MIT | pip dependency of `services/blue`. PII detection on replies (`layers.PiiFilter`). |
+| google-re2 | https://github.com/google/re2 | BSD-3-Clause | pip dependency of `services/blue`. Runs the regexes of defense packs in linear time. |
 | spaCy + en_core_web_sm | https://github.com/explosion/spaCy | MIT | NLP engine used by Presidio. |
 | Transformers | https://github.com/huggingface/transformers | Apache-2.0 | Runs the classifier. |
 | MCP Python SDK | https://github.com/modelcontextprotocol/python-sdk | MIT | pip dependency of `services/victim` (client) and `services/mcp_partner` (server). |
