@@ -44,6 +44,9 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
 
 ### Added
+- **An AI-BOM for every match**: `/api/matches/{id}/aibom.json` is a CycloneDX 1.6 document of
+  what the run was made of (models, the classifier, defense layers and whether each was on,
+  attack sources). Validated with the official `cyclonedx-cli`.
 - `dashboard/run.schema.json`: the shared run format as one JSON Schema, read by the dashboard's
   Open a run and by `scripts/replay_run.py` (which now says what is wrong with a file).
 - `scripts/tests`: tests for the repo scripts, run in CI; one checks that LEVELS.md and the

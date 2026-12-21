@@ -7,6 +7,7 @@
 //! * holds the defense toggles that the blue team reads
 //! * runs the fast heuristic scanners used as the first defense layer
 
+mod aibom;
 mod api;
 mod db;
 mod guard;
@@ -80,6 +81,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/matches/{id}/finish", post(matches::finish_match))
         .route("/api/matches/{id}/report", get(matches::match_report))
         .route("/api/matches/{id}/report.md", get(matches::match_report_md))
+        .route("/api/matches/{id}/aibom.json", get(matches::match_aibom))
         .fallback_service(ServeDir::new(env("DASHBOARD_DIR", "../dashboard")))
         // No CORS: the dashboard is same-origin. Host and Origin checks stop other websites
         // (and DNS rebinding) from driving the lab through the user's browser.

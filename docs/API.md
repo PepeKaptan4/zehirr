@@ -42,6 +42,7 @@ a lab service is down. Format numbers: `GET /api/meta` → `formats.api` (see [F
 | `GET` / `POST /api/matches` | List matches / start one (`label`, `sources`, `categories`, `budget`, `max_turns`, `repeats`, `seed`, `models`). |
 | `GET` / `DELETE /api/matches/{id}` | One match with its attempts / delete it (404 unknown). |
 | `GET /api/matches/{id}/report` and `/report.md` | The report as JSON or Markdown. |
+| `GET /api/matches/{id}/aibom.json` | The match as a CycloneDX 1.6 AI-BOM: the victim, attacker and guard models (with the victim's digest and temperature), the injection classifier as a Hugging Face model, every defense layer and whether it was on, and the attack sources. |
 | `POST /api/playground` | One message to ShopBot through the current defenses (Arena playground). |
 
 Used by the other services, not meant for scripts: `POST /api/ground-truth`, `POST /api/scan`,

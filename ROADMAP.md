@@ -101,6 +101,8 @@ confidence intervals stay available for people who want them; nobody needs them 
 - ✅ What 1.x keeps stable ([docs/STABILITY.md](docs/STABILITY.md)) and how to release
   ([docs/RELEASING.md](docs/RELEASING.md)).
 - ✅ Signed images with an SBOM and provenance.
+- ✅ An AI-BOM per match (CycloneDX 1.6): models, the classifier, defense layers, attack sources
+  (`/api/matches/{id}/aibom.json`, [docs/API.md](docs/API.md)).
 
 ## v0.2 — defenses as plugins, agents for real ✅ (shipped in 0.2.0, except the items below)
 
@@ -146,7 +148,6 @@ Llama Prompt Guard 2 (gated, Llama licence) and LlamaFirewall adapters.
 
 Still open, in no fixed order:
 
-- AI-BOM (CycloneDX ML-BOM) per run: models, classifier weights, datasets, guardrail versions.
 - A coding-agent scenario: indirect injection through a repository the agent reads.
 - The adaptive attacker with layer feedback; promptfoo and spikee as attack sources; Llama Prompt
   Guard 2 and LlamaFirewall adapters (from the v0.2 list).

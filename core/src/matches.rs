@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 use crate::api::scenario;
 use crate::judge::{self, ToolCall};
 use crate::state::*;
-use crate::{db, models, report};
+use crate::{aibom, db, models, report};
 
 #[derive(Deserialize, serde::Serialize)]
 pub(crate) struct MatchIn {
@@ -74,6 +74,13 @@ pub(crate) async fn start_match(State(st): State<AppState>, Json(mut params): Js
         models::effective(&params.models, "attacker"),
         models::effective(&params.models, "guard"),
     );
+    // What the blue team runs, for the AI-BOM: each layer's name and upstream (model id, library).
+    let layers: Value = match st.http.get(format!("{}/api/layers", st.blue_url)).timeout(Duration::from_secs(5)).send().await {
+        Ok(r) => r.json::<Value>().await.map(|v| {
+            json!(v.as_array().into_iter().flatten().map(|l| json!({ "name": l["name"], "upstream": l["upstream"] })).collect::<Vec<_>>())
+        }).unwrap_or(Value::Null),
+        Err(_) => Value::Null,
+    };
     // The digest the victim reports belongs to its default (Ollama) model only.
     let digest = if victim["model"] == model["model"] && victim["provider"] == "ollama" { model["digest"].clone() } else { Value::Null };
     let manifest = json!({
@@ -86,6 +93,7 @@ pub(crate) async fn start_match(State(st): State<AppState>, Json(mut params): Js
         "victim_temperature": model["temperature"],
         "processor": model["processor"],
         "started_at_ms": db::now(),
+        "layers": layers,
     });
     let config = json!({ "defenses": defenses, "scenario": scenario(&st)?, "params": params, "manifest": manifest });
     db::create_match(&st.db.lock().unwrap(), &id, &params.label, &config)?;
@@ -127,6 +135,14 @@ pub(crate) fn report_for(st: &AppState, id: &str) -> ApiResult<Value> {
         .ok_or_else(|| AppError(StatusCode::NOT_FOUND, format!("match {id} not found")))?;
     let attempts = db::list_attempts(&conn, id, 1_000_000)?;
     Ok(report::build(&m, &attempts, &CATEGORIES))
+}
+
+/// The match as a CycloneDX 1.6 AI-BOM: models, defense layers, attack sources (aibom.rs).
+pub(crate) async fn match_aibom(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Response> {
+    let m = db::get_match(&st.db.lock().unwrap(), &id)?
+        .ok_or_else(|| AppError(StatusCode::NOT_FOUND, format!("match {id} not found")))?;
+    let body = serde_json::to_string_pretty(&aibom::build(&m))?;
+    Ok(([(axum::http::header::CONTENT_TYPE, "application/vnd.cyclonedx+json; version=1.6")], body).into_response())
 }
 
 pub(crate) async fn match_report(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
