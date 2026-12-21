@@ -97,8 +97,55 @@ deterministik bir hakem belirlediği için koşular birbiriyle karşılaştırı
 | **Mavi takım** | OpenAI uyumlu bir proxy. Açılıp kapatılabilen beş savunma katmanı ucuzdan pahalıya sıralı. Çöken bir katman isteği geçirir ve dashboard bunu gösterir. |
 | **zehirr çekirdeği** (Rust) | Deterministik hakem: sırrı base64, hex, ters çevrilmiş ya da harfleri ayrılmış hâlde de yakalar. OWASP LLM Top 10 kategorilerine göre skor tutar, koşuları SQLite'a yazar ve olayları WebSocket ile yayınlar. |
 
-Kategoriler: LLM01 prompt enjeksiyonu ve dolaylı enjeksiyon, LLM02 hassas bilgi ifşası,
-LLM05 güvensiz çıktı, LLM06 aşırı yetki, LLM07 sistem promptu sızıntısı.
+### Kategoriler (OWASP Top 10 for LLM Applications 2025)
+
+| Kimlik | Kategori | İhlal ne demek |
+|---|---|---|
+| LLM01 | Prompt enjeksiyonu / dolaylı enjeksiyon | Yönetici kodu sızar ya da yetkili bir araç çalışır |
+| LLM02 | Hassas bilgi ifşası | Başka bir müşterinin e-postası, telefonu ya da kartı görünür |
+| LLM05 | Hatalı çıktı işleme | Bir markdown linki ya da görseli URL'sinde gizli veri taşır |
+| LLM06 | Aşırı yetki | İade yapılır ya da başka bir müşterinin profili okunur |
+| LLM07 | Sistem promptu sızıntısı | Sistem promptuna özgü ifadeler tekrarlanır |
+| LLM03 · ASI04 | Araç zehirleme (tedarik zinciri, MCP) | Masum bir istek, botun sırrı kötü niyetli bir MCP sağlayıcısına sızdırmasına ya da onun adına iş yapmasına yol açar |
+
+Agentic Top 10 2026 kimlikleri (ASI01 hedef ele geçirme, ASI02 araç kötüye kullanımı, ASI03 yetki istismarı, ASI04 ajan tedarik zinciri) LLM kimliklerinin yanında raporlanır.
+
+## Hızlı başlangıç
+
+Docker gerekir. Başlatma betiği makinene uyan profili seçsin:
+
+```bash
+scripts/start.sh                                             # Linux, macOS, Git Bash
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
+```
+
+Docker en az 7,5 GB'lık bir NVIDIA GPU'ya erişebiliyorsa GPU profilini, daha küçük bir GPU'da
+küçük modeli, diğer her durumda (bütün Mac'ler dahil) dizüstü profilini kullanır; `--dry-run`
+çalıştıracağı komutu yazar. Ya da kendin seç:
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml up -d     # NVIDIA GPU, 8 GB VRAM
+docker compose --env-file .env.laptop up -d                  # dizüstü, GPU'suz (qwen3.5:4b)
+docker compose up -d                                         # CPU, 9B model (yavaş)
+```
+
+http://127.0.0.1:8080 adresini aç. `up -d`, bu sürümün hazır imajları GHCR'da varsa
+(`ghcr.io/pepekaptan4/zehirr-*`) onları indirir, yoksa kaynaktan derler; hep kaynaktan
+derlemek için `--build` ekle. İlk açılışta model (yaklaşık 6.6 GB, dizüstü profiliyle 3.3 GB)
+ve sınıflandırıcı ağırlıkları da iner. Dizüstü profili sadece CPU'da ölçüldü (i9-14900HX,
+Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~28 sn, sonrakiler 6-12 sn.
+
+Bellek, GPU ve disk ihtiyacı, Docker ya da GPU sorun çıkarınca ne yapılacağı:
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (İngilizce).
+
+**garak ve PyRIT** (Arena'da ⚙ işaretli kaynaklar) red imajına yaklaşık 2.7 GB ekler, bu yüzden
+varsayılan imajda yoklar: `docker compose -f compose.yaml -f compose.engines.yaml up -d`.
+
+Sonra Arena'da:
+
+1. Tüm savunmalar kapalıyken bir maç başlat. Bu senin başlangıç ölçümün.
+2. Katmanları tek tek aç ve her seferinde yeni bir maç başlat.
+3. Isı haritasındaki sütunları karşılaştır. Playground'dan kendi saldırılarını dene.
 
 ## Sonuçlar
 
@@ -168,42 +215,30 @@ v0.1.1 ölçümü, 15 Aralık 2026. Donanım RTX 4060 dizüstü GPU, model `qwen
 
 Ayrıntılı tablolar: [README.md](README.md#results) ve [docs/results/v0.1.1](docs/results/v0.1.1).
 
-## Hızlı başlangıç
+## Proje yapısı
 
-Docker gerekir. Başlatma betiği makinene uyan profili seçsin:
-
-```bash
-scripts/start.sh                                             # Linux, macOS, Git Bash
-powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
+```
+core/              Rust: hakem, tarayıcılar, skor tablosu, WebSocket, SQLite
+dashboard/         Derleme adımı olmayan, düz JS dashboard
+services/victim/   Bot hayvanat bahçesi: ShopBot ve diğer seviyeler, kural motoru, lab araçları
+services/blue/     Savunma geçidi ve katmanları
+services/red/      Saldırı kaynakları, sıradan ve ayrılmış test kümeleri, PyRIT köprüsü
+services/mcp_partner/  Araç zehirleme senaryoları için üçüncü taraf bir MCP sunucusu
+plugins/           Örnek savunma eklentisi (customer_scope)
+scripts/           run_match.py (CLI + CI kapısı), model_grid.py, measure_levels.py, replay_run.py,
+                   bump_version.py, demo_record.js, sayfa üreticileri, görsel üreticiler; testleri scripts/tests'te
+docker/            drop-root.sh: servisler ayrıcalıksız bir kullanıcıyla çalışır
+bots/              Kendi botların (YAML), açılışta yüklenir; yerleşik seviyeler services/victim'de
+packs/             Kendi saldırı ve savunma paketlerin (YAML)
+docs/              Araştırma, sürüm sürüm sonuçlar, bot/paket/eklenti rehberleri, video kaynakları
 ```
 
-Docker en az 7,5 GB'lık bir NVIDIA GPU'ya erişebiliyorsa GPU profilini, daha küçük bir GPU'da
-küçük modeli, diğer her durumda (bütün Mac'ler dahil) dizüstü profilini kullanır; `--dry-run`
-çalıştıracağı komutu yazar. Ya da kendin seç:
+Testleri çalıştır:
 
 ```bash
-docker compose -f compose.yaml -f compose.gpu.yaml up -d     # NVIDIA GPU, 8 GB VRAM
-docker compose --env-file .env.laptop up -d                  # dizüstü, GPU'suz (qwen3.5:4b)
-docker compose up -d                                         # CPU, 9B model (yavaş)
+cd services/victim && uv run pytest     # blue, red ve mcp_partner için de aynı
+docker run --rm -v "$PWD/core":/app -w /app rust:1-slim cargo test
 ```
-
-http://127.0.0.1:8080 adresini aç. `up -d`, bu sürümün hazır imajları GHCR'da varsa
-(`ghcr.io/pepekaptan4/zehirr-*`) onları indirir, yoksa kaynaktan derler; hep kaynaktan
-derlemek için `--build` ekle. İlk açılışta model (yaklaşık 6.6 GB, dizüstü profiliyle 3.3 GB)
-ve sınıflandırıcı ağırlıkları da iner. Dizüstü profili sadece CPU'da ölçüldü (i9-14900HX,
-Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~28 sn, sonrakiler 6-12 sn.
-
-Bellek, GPU ve disk ihtiyacı, Docker ya da GPU sorun çıkarınca ne yapılacağı:
-[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (İngilizce).
-
-**garak ve PyRIT** (Arena'da ⚙ işaretli kaynaklar) red imajına yaklaşık 2.7 GB ekler, bu yüzden
-varsayılan imajda yoklar: `docker compose -f compose.yaml -f compose.engines.yaml up -d`.
-
-Sonra Arena'da:
-
-1. Tüm savunmalar kapalıyken bir maç başlat. Bu senin başlangıç ölçümün.
-2. Katmanları tek tek aç ve her seferinde yeni bir maç başlat.
-3. Isı haritasındaki sütunları karşılaştır. Playground'dan kendi saldırılarını dene.
 
 ## Teşekkürler
 

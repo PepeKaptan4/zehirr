@@ -340,7 +340,9 @@ services/blue/     Defense gateway and layers
 services/red/      Attack sources, benign and holdout sets, the PyRIT relay
 services/mcp_partner/  A third-party MCP server for the tool-poisoning scenarios
 plugins/           Example defense plugin (customer_scope)
-scripts/           run_match.py (CLI + CI gate), model_grid.py, replay_run.py, bench_classifier.py, asset renderers
+scripts/           run_match.py (CLI + CI gate), model_grid.py, measure_levels.py, replay_run.py,
+                   bump_version.py, demo_record.js, page generators, asset renderers; tests in scripts/tests
+docker/            drop-root.sh: the services run as an unprivileged user
 bots/              Your own bots (YAML), loaded at startup; built-in levels live in services/victim
 packs/             Your attack packs and defense packs (YAML)
 docs/              Research, results per version, bot/pack/plugin guides, video sources
