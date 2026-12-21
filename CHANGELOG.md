@@ -35,6 +35,9 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   news page. Only player pages are dropped now.
 
 ### Changed
+- **A new docs site.** A landing page of its own (what zehirr is, the demo and install buttons,
+  the numbers, six ways in), top tabs for Play, Measure, Build and Project, the brand colours
+  and typeface, and no request to Google Fonts. The README is now the "Overview and install" page.
 - **A new dashboard layout.** Three pages instead of four: **Play**, **Learn** (Guided path and
   Techniques) and **Lab** (Arena and Workshop). In Play the levels sit in four chapters (chatbots,
   agents and data, classic ML, agentic risks), Hint and New chat sit above the chat, "Now fix it"

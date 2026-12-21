@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The docs site in zehirr's colours (docs/brand): Attack Red, Defense Blue, X-ray Gold, Lab Ink. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("../fonts/BricolageGrotesque.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+:root {
+  --zh-red: #eb6263; --zh-blue: #519ced; --zh-gold: #fbb315; --zh-ink: #111214;
+  --md-text-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --md-code-font: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #16171a; --md-primary-fg-color--light: #2a2c31; --md-primary-fg-color--dark: #0f1012;
+  --md-accent-fg-color: #d94a4b; --md-typeset-a-color: #2f7fd6;
+}
+[data-md-color-scheme="slate"] {
+  --md-hue: 225; --md-default-bg-color: #0f1012; --md-default-bg-color--light: #17181b;
+  --md-primary-fg-color: #17181b; --md-primary-fg-color--light: #1f2024; --md-primary-fg-color--dark: #0f1012;
+  --md-accent-fg-color: #eb6263; --md-typeset-a-color: #7cb6f2;
+  --md-code-bg-color: #17181b;
+}
+.md-header, .md-tabs { background: var(--md-primary-fg-color); }
+.md-tabs__link--active, .md-tabs__item--active .md-tabs__link { color: #fff; box-shadow: inset 0 -2px 0 var(--zh-red); }
+.md-typeset h1, .md-typeset h2, .md-typeset h3, .md-header__title { font-family: "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.01em; }
+.md-typeset h1 { font-weight: 800; color: var(--md-default-fg-color); }
+.md-typeset h2, .md-typeset h3 { font-weight: 700; }
+.md-typeset table:not([class]) { font-size: .72rem; border-radius: 10px; }
+.md-typeset .md-button { border-radius: 10px; font-weight: 700; }
+.md-typeset .md-button { color: var(--md-default-fg-color); border-color: color-mix(in srgb, var(--md-default-fg-color) 35%, transparent); }
+.md-typeset .md-button:hover { color: var(--md-default-fg-color); border-color: var(--zh-red); background: transparent; }
+.md-typeset .md-button--primary { background: var(--zh-red); border-color: var(--zh-red); color: #fff; }
+.md-typeset .md-button--primary:hover { background: #d94a4b; border-color: #d94a4b; }
+
+/* Landing page */
+.zh-hero { text-align: center; padding: 2.5rem 0 1rem; }
+.md-typeset img.zh-lockup { height: 64px; width: auto; margin-bottom: 1rem; }
+[data-md-color-scheme="default"] .zh-on-dark, [data-md-color-scheme="slate"] .zh-on-light { display: none; }
+.md-typeset h1.zh-title { font-size: 3rem; line-height: 1.05; margin: .2em 0 .4em; color: var(--zh-red); }
+.zh-gold { color: var(--zh-gold); } .zh-blue { color: var(--zh-blue); }
+.md-typeset p.zh-lead { font-size: 1.05rem; max-width: 46rem; margin: 0 auto 1.4rem; opacity: .85; }
+.zh-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+.zh-actions p { display: contents; }
+.md-typeset img.zh-shot { display: block; margin: 1.6rem auto; border-radius: 14px; border: 1px solid rgb(128 128 128 / .25); box-shadow: 0 12px 40px rgb(0 0 0 / .3); max-width: 100%; }
+.zh-band { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: 1.5rem 0 2rem; padding: 1rem; border-radius: 14px; background: color-mix(in srgb, var(--zh-blue) 8%, transparent); border: 1px solid color-mix(in srgb, var(--zh-blue) 25%, transparent); }
+.zh-band div { text-align: center; }
+.zh-band strong { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 1.8rem; font-weight: 800; }
+.zh-band span { font-size: .72rem; opacity: .75; }
+.zh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.zh-card { padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid rgb(128 128 128 / .25); background: var(--md-default-bg-color--light, transparent); transition: border-color .15s, transform .15s; }
+.zh-card:hover { border-color: var(--zh-red); transform: translateY(-2px); }
+.md-typeset .zh-card h3 { margin-top: 0; }
+.md-typeset .zh-card p { font-size: .78rem; }
+.md-typeset p.zh-foot { text-align: center; font-size: .75rem; opacity: .7; margin-top: 2rem; }
+@media (max-width: 900px) { .zh-grid { grid-template-columns: 1fr 1fr; } .zh-band { grid-template-columns: 1fr 1fr; } .md-typeset h1.zh-title { font-size: 2.2rem; } }
+@media (max-width: 600px) { .zh-grid { grid-template-columns: 1fr; } }

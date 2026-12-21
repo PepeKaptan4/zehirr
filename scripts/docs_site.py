@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: 2026 zehirr contributors
 """Assemble the docs site's sources from the repo's own Markdown, then build it with MkDocs.
 
-The site has no text of its own: every page is a file that already lives in the repo, so the
-README and the site never drift apart. Links between pages that are on the site stay on the
+The site has almost no text of its own: every page is a file that already lives in the repo, so
+the README and the site never drift apart. The one exception is the landing page
+(docs/site/home.md), which only points into the other pages. Links between pages that are on the site stay on the
 site; images are copied next to them; every other repo link points at GitHub.
 
     python scripts/docs_site.py                 # writes build/site-docs/
@@ -23,7 +24,8 @@ OUT = ROOT / "build" / "site-docs"
 REPO = "https://github.com/PepeKaptan4/zehirr"
 # Repo file -> page on the site. The nav in mkdocs.yml uses the right-hand names.
 PAGES = {
-    "README.md": "index.md",
+    "docs/site/home.md": "index.md",   # the landing page, the site's only page of its own
+    "README.md": "overview.md",
     "README.tr.md": "tr.md",
     "docs/TROUBLESHOOTING.md": "troubleshooting.md",
     "docs/LEVELS.md": "levels.md",
@@ -49,7 +51,7 @@ HTML_ATTR = re.compile(r"""\b(src|srcset|href)=(["'])([^"']+)\2""")
 
 def target(src: str, ref: str, copied: set[str]) -> str:
     """Where a link in repo file `src` should point on the site."""
-    if re.match(r"^[a-z]+:|^#|^/", ref):
+    if re.match(r"^[a-z]+:|^#|^/|^demo/", ref):  # demo/ is the dashboard copy this script builds
         return ref
     path, _, anchor = ref.partition("#")
     resolved = posixpath.normpath(posixpath.join(posixpath.dirname(src), path)) if path else src
@@ -80,6 +82,10 @@ def main() -> int:
     for rel in sorted(copied):
         (OUT / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, OUT / rel)
+    (OUT / "stylesheets").mkdir()
+    shutil.copy2(ROOT / "docs" / "site" / "extra.css", OUT / "stylesheets" / "extra.css")
+    (OUT / "fonts").mkdir()
+    shutil.copy2(ROOT / "dashboard" / "fonts" / "BricolageGrotesque.ttf", OUT / "fonts" / "BricolageGrotesque.ttf")
     demo = build_demo()
     print(f"{OUT.relative_to(ROOT)}: {len(PAGES)} pages, {len(copied)} images, demo: {demo}")
     return 0

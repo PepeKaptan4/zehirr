@@ -14,43 +14,53 @@ theme:
   name: material
   logo: docs/brand/logo/zehirr-mark.svg
   favicon: docs/brand/logo/zehirr-mark.svg
+  font: false            # no Google Fonts request; headings use the bundled Bricolage Grotesque
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: green
-      accent: lime
-      toggle: { icon: material/weather-night, name: Dark mode }
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: green
-      accent: lime
+      primary: custom
+      accent: custom
       toggle: { icon: material/weather-sunny, name: Light mode }
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: Dark mode }
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.sections
     - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
     - search.highlight
     - content.code.copy
+extra_css:
+  - stylesheets/extra.css
 
 nav:
   - Home: index.md
-  - Türkçe: tr.md
-  - Requirements and troubleshooting: troubleshooting.md
   - Play:
+      - Overview and install: overview.md
       - Levels: levels.md
       - Risk mapping (OWASP, MITRE ATLAS): risks.md
-      - How they were measured, on four models: methodology.md
-  - Build your own:
+      - Requirements and troubleshooting: troubleshooting.md
+      - Türkçe: tr.md
+  - Measure:
+      - How the levels were measured, on four models: methodology.md
+  - Build:
       - Bots: bots.md
       - Attack and defense packs: packs.md
       - Defense plugins: plugins.md
       - File formats: formats.md
       - HTTP API: api.md
-      - What stays stable: stability.md
   - Project:
+      - What stays stable: stability.md
       - Roadmap: roadmap.md
       - Changelog: changelog.md
-      - Contributing: contributing.md
       - Releasing: releasing.md
+      - Contributing: contributing.md
       - Security: security.md
       - Third-party notices: third-party.md
 
