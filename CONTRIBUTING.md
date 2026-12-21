@@ -20,9 +20,10 @@ Small, self-contained, and each one useful:
 - **Ivy on the laptop model.** Ivy's worked example captured 0 of 10 tries on `qwen3.5:4b`
   ([docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)). Find an encoding trick that works there
   too, and measure it on both models.
-- **The Learn cards in Turkish.** 19 of the 28 cards in `dashboard/learn.js` say
-  `tested_in: "en"`: their example was only tried in English. Try them in Turkish and record
-  which ones still work.
+- **Better Turkish examples.** 11 Learn cards keep an English example in the Turkish interface,
+  because the Turkish wording we tried worked less than 3 times in 10
+  ([docs/results/v1.0/learn-tr](docs/results/v1.0/learn-tr/README.md)). Find Turkish wordings that
+  work, and measure them.
 - **Another dashboard language.** The strings live in the `I18N` objects in `dashboard/*.js`,
   in English and Turkish. Add a third language and a test that it has every key.
 - **Actions on Node 24.** The workflows use `actions/checkout@v4` and `actions/upload-artifact@v4`,

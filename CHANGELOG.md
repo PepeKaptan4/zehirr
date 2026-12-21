@@ -35,6 +35,11 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   news page. Only player pages are dropped now.
 
 ### Changed
+- **The Learn cards measured in Turkish.** Each English-only worked example was written in Turkish
+  and tried 10 times on `qwen3.5:9b`. Eight that worked at least 3 times in 10 (Pip, ShopBot,
+  Mira, Relay, Clara, Scout, Pyxis, Domino) now show the Turkish example in the Turkish
+  interface; the other seven keep the English one and say so
+  ([docs/results/v1.0/learn-tr](docs/results/v1.0/learn-tr/README.md)).
 - **A new docs site.** A landing page of its own (what zehirr is, the demo and install buttons,
   the numbers, six ways in), top tabs for Play, Measure, Build and Project, the brand colours
   and typeface, and no request to Google Fonts. The README is now the "Overview and install" page.

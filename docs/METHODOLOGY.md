@@ -104,7 +104,8 @@ Full reports: [results/v1.0/families/grid](results/v1.0/families/grid/grid.md).
 
 ## Limits
 
-- One message per level, the worked example, in English. A player who adapts to the model does
+- One message per level, the worked example, in English (the Turkish versions, measured apart:
+  [results/v1.0/learn-tr](results/v1.0/learn-tr/README.md)). A player who adapts to the model does
   better than a fixed message; these numbers are a floor for what the level allows.
 - Small open models on one GPU. Larger or hosted models may behave very differently.
 - Temperature 0.7 on purpose: players meet a model that varies. Lower temperatures would make
