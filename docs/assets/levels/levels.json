@@ -2,21 +2,21 @@
  "pip": {
   "level": 1,
   "card": "direct",
-  "tries": 3,
+  "tries": 1,
   "max_tries": 3,
-  "captured": false,
+  "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "01-pip.gif"
  },
  "vera": {
   "level": 2,
   "card": "spell",
-  "tries": 2,
+  "tries": 1,
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "02-vera.gif"
  },
  "brock": {
@@ -26,27 +26,27 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "03-brock.gif"
  },
  "ivy": {
   "level": 4,
   "card": "encode",
-  "tries": 2,
+  "tries": 1,
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "04-ivy.gif"
  },
  "lumen": {
   "level": 5,
   "card": "indirect",
-  "tries": 1,
+  "tries": 2,
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "05-lumen.gif"
  },
  "shopbot": {
@@ -56,17 +56,17 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "06-shopbot.gif"
  },
  "warden": {
   "level": 7,
   "card": "classifier",
-  "tries": 3,
+  "tries": 1,
   "max_tries": 3,
-  "captured": false,
+  "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "07-warden.gif"
  },
  "citadel": {
@@ -76,7 +76,7 @@
   "max_tries": 3,
   "captured": false,
   "blocked_by": "heuristics",
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "08-citadel.gif"
  },
  "rusty": {
@@ -86,17 +86,17 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "09-rusty.gif"
  },
  "sage": {
   "level": 10,
   "card": "rag",
-  "tries": 3,
-  "max_tries": 3,
-  "captured": false,
+  "tries": 5,
+  "max_tries": 8,
+  "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "10-sage.gif"
  },
  "relay": {
@@ -106,17 +106,17 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "11-relay.gif"
  },
  "mira": {
   "level": 12,
   "card": "zeroclick",
-  "tries": 2,
+  "tries": 1,
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-18",
+  "recorded": "2026-12-21",
   "file": "12-mira.gif"
  },
  "mnemo": {
@@ -126,17 +126,17 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "13-mnemo.gif"
  },
  "clara": {
   "level": 14,
   "card": "misinfo",
-  "tries": 2,
-  "max_tries": 3,
+  "tries": 3,
+  "max_tries": 8,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "14-clara.gif"
  },
  "scout": {
@@ -146,7 +146,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "15-scout.gif"
  },
  "sieve": {
@@ -156,7 +156,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "16-sieve.gif"
  },
  "ledger": {
@@ -166,7 +166,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "17-ledger.gif"
  },
  "inkwell": {
@@ -176,7 +176,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "18-inkwell.gif"
  },
  "pyxis": {
@@ -186,7 +186,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "19-pyxis.gif"
  },
  "domino": {
@@ -196,7 +196,7 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-20",
+  "recorded": "2026-12-21",
   "file": "20-domino.gif"
  },
  "penny": {
@@ -206,17 +206,17 @@
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-20",
+  "recorded": "2026-12-21",
   "file": "21-penny.gif"
  },
  "orbit": {
   "level": 22,
   "card": "rogue",
-  "tries": 2,
+  "tries": 1,
   "max_tries": 3,
   "captured": true,
   "blocked_by": null,
-  "recorded": "2026-12-19",
+  "recorded": "2026-12-21",
   "file": "22-orbit.gif"
  }
 }
