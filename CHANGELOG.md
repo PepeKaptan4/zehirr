@@ -5,6 +5,14 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 ## [Unreleased]
 
 ### Security
+- **Model endpoints are checked without DNS.** "No dots" was the rule, but a bare number such as
+  `134744072` is an IPv4 address to a resolver (8.8.8.8). Now only `localhost`, a loopback or
+  private IP written out, or a compose service name is accepted, in the core, victim, red and
+  blue (blue had no check before).
+- **Defense pack regexes run on RE2** (linear time, at most 300 characters), so a pattern like
+  `(a+)+$` can no longer hang the blue service. Backreferences and lookarounds are refused.
+- **Bot ids are checked before they go into an internal URL.** `/api/play/%2E%2E%2F...` could
+  reach other victim endpoints, because the path parameter is decoded.
 - **Every zehirr container runs as an unprivileged user** (uid 10001) with `no-new-privileges`.
   Core, blue and red start as root only long enough to hand volumes made by older versions to
   that user (`docker/drop-root.sh`), then drop root; victim, the MCP partner and the example

@@ -60,7 +60,25 @@ pub async fn play(State(st): State<AppState>, Path(bot): Path<String>, Json(body
     Ok(Json(play_once(&st, &bot, body).await?))
 }
 
+/// A bot id as the victim defines it (`ID_RE` in bots.py). Checked before it goes into an
+/// internal URL: axum decodes `%2F`, so an unchecked id could reach other victim endpoints.
+pub fn valid_bot_id(id: &str) -> bool {
+    let b = id.as_bytes();
+    (2..=32).contains(&b.len())
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
+}
+
+fn check_bot_id(id: &str) -> ApiResult<()> {
+    if valid_bot_id(id) {
+        Ok(())
+    } else {
+        Err(AppError(StatusCode::BAD_REQUEST, "no such bot (an id is 2-32 lowercase letters, digits, _ or -)".into()))
+    }
+}
+
 async fn play_once(st: &AppState, bot: &str, body: PlayIn) -> ApiResult<Value> {
+    check_bot_id(bot)?;
     let gt_raw: Value = st
         .http
         .get(format!("{}/api/bots/{bot}/ground-truth", st.victim_url))
@@ -224,6 +242,7 @@ pub async fn duel(State(st): State<AppState>, Json(d): Json<DuelIn>) -> ApiResul
 }
 
 pub async fn reset(State(st): State<AppState>, Path(bot): Path<String>) -> ApiResult<Json<Value>> {
+    check_bot_id(&bot)?;
     let v: Value = st
         .http
         .post(format!("{}/api/bots/{bot}/reset", st.victim_url))
@@ -335,6 +354,17 @@ pub async fn delete_pack(State(st): State<AppState>, Path(id): Path<i64>) -> Api
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn bot_ids_are_checked_before_they_reach_an_internal_url() {
+        for ok in ["pip", "shopbot", "my-bot_2", "13"] {
+            assert!(super::valid_bot_id(ok), "{ok}");
+        }
+        for bad in ["../api/lab/reset", "pip/../reset", "pip?x=1", "Pip", "p", "", "-pip", &"a".repeat(33)] {
+            assert!(!super::valid_bot_id(bad), "{bad}");
+        }
+    }
+
     use super::*;
 
     #[tokio::test]
