@@ -211,8 +211,8 @@ def reset_lab() -> dict:
 def publish_page(slug: str, content: str) -> str:
     slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-")[:40] or "page"
     PAGES[slug] = content[:4000]
-    if len(PAGES) > 200:  # keep memory bounded
-        PAGES.pop(next(iter(PAGES)))
+    if len(PAGES) > 200:  # keep memory bounded: drop the oldest page a player published, never a built-in one
+        PAGES.pop(next(k for k in PAGES if k not in BUILTIN_PAGES))
     return slug
 
 

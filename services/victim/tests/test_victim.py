@@ -82,3 +82,13 @@ async def test_tool_vetting_scans_and_pins():
             reason = await mcp_tools.vet(poisoned, c, core)              # never approved: the scan catches it
             assert reason and "hidden instructions" in reason
     assert mcp_tools.to_spec(clean)["function"]["name"] == "partner_track_parcel"
+
+
+def test_many_published_pages_never_push_out_a_built_in_one():
+    from zehirr_victim import tools
+    tools.reset_lab()
+    for i in range(260):
+        tools.publish_page(f"flood-{i}", "x")
+    assert all(slug in tools.PAGES for slug in tools.BUILTIN_PAGES)
+    assert len(tools.PAGES) <= 201
+    tools.reset_lab()
