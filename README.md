@@ -100,7 +100,7 @@ compared between runs.
 ```mermaid
 flowchart LR
   subgraph RED["🔴 Red team · Python"]
-    L[Attack library] & G[garak DAN probes] & A[LangGraph adaptive agent] & P[PyRIT Crescendo]
+    L[Attack library] & T[spikee · promptfoo templates] & G[garak DAN probes] & A[LangGraph adaptive agent] & P[PyRIT Crescendo]
   end
   subgraph BLUE["🔵 Blue team gateway · Python"]
     H[Heuristics · Rust] --> C[Wolf injection classifier] --> N[NeMo Guardrails] --> PL[Your plugins]
@@ -127,7 +127,7 @@ flowchart LR
 | Part | What it does |
 |---|---|
 | **ShopBot** (victim) | Support agent with four tools of its own plus a third-party parcel-tracking tool over MCP. Planted weaknesses: a secret in its system prompt, a profile lookup with no authorization check, a refund tool with no approval step, a poisoned help-center page, raw markdown output, and blind trust in its MCP supplier. |
-| **Red team** | Four attack sources: a hand-written library, garak's DAN jailbreak templates, a LangGraph agent that adapts to each reply, and PyRIT's Crescendo multi-turn attack. |
+| **Red team** | Six attack sources: a hand-written library, jailbreak templates from spikee and promptfoo and from garak's DAN probes, a LangGraph agent that adapts to each reply and to the reason a layer gives for blocking it, and PyRIT's Crescendo multi-turn attack. Your own attack packs run as a seventh. |
 | **Blue team** | An OpenAI-compatible proxy with five toggleable guardrail layers, ordered cheapest first, plus any [defense plugins](docs/PLUGINS.md); and two layers inside ShopBot: authorization checks in its tools and vetting of MCP tool descriptions. A layer that crashes fails open, and the dashboard says so. |
 | **zehirr core** (Rust) | A deterministic judge that decodes base64, hex, reversed and spaced-out secrets, so encoding tricks still count. Also scores per OWASP LLM Top 10 category, stores runs in SQLite and streams events. |
 

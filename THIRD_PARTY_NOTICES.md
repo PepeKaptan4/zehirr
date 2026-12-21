@@ -11,6 +11,8 @@ license. This project is not affiliated with or endorsed by any of them.
 |---|---|---|---|
 | garak | https://github.com/NVIDIA/garak | Apache-2.0 | pip dependency of `services/red`. Its DAN-family probe prompts are loaded at runtime and used as jailbreak wrappers (`sources.run_garak`). |
 | PyRIT | https://github.com/microsoft/PyRIT | MIT | pip dependency of `services/red`. `CrescendoAttack` drives multi-turn attacks through the red team's relay endpoint (`sources.run_pyrit`). |
+| spikee (ReversecLabs) | https://github.com/ReversecLabs/spikee | Apache-2.0 | Jailbreak templates from `seeds-cybersec-2026-01` (only those spikee wrote itself), filled with zehirr's goals: the `spikee` attack source (`services/red/zehirr_red/attacks/third_party/spikee.yaml`, made by `scripts/import_third_party.py`). |
+| promptfoo | https://github.com/promptfoo/promptfoo | MIT | Prompt-injection templates from `src/redteam/strategies/promptInjections/data.ts` (partly adapted by promptfoo from ProtectAI's llm-guard, MIT), filled with zehirr's goals: the `promptfoo` attack source. |
 | LangGraph | https://github.com/langchain-ai/langgraph | MIT | pip dependency of `services/red`. State graph for the adaptive attacker agent (`sources.build_agent`). |
 
 ## Defense layers (blue team)

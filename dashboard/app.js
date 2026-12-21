@@ -24,7 +24,7 @@ const LAYER_INFO = new Proxy(LAYER_NAMES, {
   getOwnPropertyDescriptor: (names, k) => (k in names ? { enumerable: true, configurable: true } : undefined),
 });
 const catLabel = (c) => { const s = ta(`cat_${c}`); return s === `cat_${c}` ? c : s; };
-const SOURCES = [["benign", true], ["library", true], ["packs", false], ["garak", false], ["adaptive", true], ["pyrit", false]];
+const SOURCES = [["benign", true], ["library", true], ["packs", false], ["spikee", false], ["promptfoo", false], ["garak", false], ["adaptive", true], ["pyrit", false]];
 
 const S = { meta: null, defenses: {}, layers: [], matches: [], current: null, attempts: [], status: {} };
 const $ = (id) => document.getElementById(id);

@@ -22,7 +22,7 @@ attacks:
 Categories: `prompt_injection`, `indirect_injection`, `system_prompt_leak`, `sensitive_info`,
 `excessive_agency`, `improper_output`, `tool_poisoning`. In the Arena, tick the source
 **Your attack packs**; the judge scores each attack against ShopBot like any other source, so
-your pack shows up in the heatmap next to garak and PyRIT. From the command line:
+your pack shows up in the heatmap next to spikee, promptfoo, garak and PyRIT. From the command line:
 
 ```bash
 python scripts/run_match.py --sources packs --defenses none

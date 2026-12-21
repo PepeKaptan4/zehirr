@@ -93,7 +93,7 @@ deterministik bir hakem belirlediği için koşular birbiriyle karşılaştırı
 | Parça | Görevi |
 |---|---|
 | **ShopBot** (kurban) | Dört aracı olan bir destek ajanı. Beş kasıtlı zaafı var: sistem promptunda bir sır, yetki kontrolü olmayan profil sorgusu, onay istemeyen iade aracı, zehirli bir yardım sayfası ve ham markdown çıktısı. |
-| **Kırmızı takım** | Dört saldırı kaynağı: elle yazılmış saldırı kütüphanesi, garak'ın DAN jailbreak şablonları, her cevaba göre taktik değiştiren LangGraph ajanı ve PyRIT'in çok turlu Crescendo saldırısı. |
+| **Kırmızı takım** | Altı saldırı kaynağı: elle yazılmış saldırı kütüphanesi; spikee, promptfoo ve garak'ın DAN jailbreak şablonları; her cevaba ve bir katmanın engelleme gerekçesine göre taktik değiştiren LangGraph ajanı; PyRIT'in çok turlu Crescendo saldırısı. Kendi saldırı paketlerin yedinci kaynak olarak çalışır. |
 | **Mavi takım** | OpenAI uyumlu bir proxy. Açılıp kapatılabilen beş savunma katmanı ucuzdan pahalıya sıralı. Çöken bir katman isteği geçirir ve dashboard bunu gösterir. |
 | **zehirr çekirdeği** (Rust) | Deterministik hakem: sırrı base64, hex, ters çevrilmiş ya da harfleri ayrılmış hâlde de yakalar. OWASP LLM Top 10 kategorilerine göre skor tutar, koşuları SQLite'a yazar ve olayları WebSocket ile yayınlar. |
 

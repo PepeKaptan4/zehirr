@@ -44,6 +44,12 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - The dashboard shows the zehirr mark (and uses it as its favicon) instead of a plain ◆.
 
 ### Added
+- **Two more attack sources: spikee and promptfoo.** Their published jailbreak and
+  prompt-injection templates (Apache-2.0 and MIT, pinned commits), filled with zehirr's goals for
+  five categories: 60 attacks each. `scripts/import_third_party.py` rebuilds them; the lab stays
+  offline.
+- The adaptive attacker is told why a layer blocked it (matched signature, rule, PII type,
+  classifier score), not only which layer.
 - **An AI-BOM for every match**: `/api/matches/{id}/aibom.json` is a CycloneDX 1.6 document of
   what the run was made of (models, the classifier, defense layers and whether each was on,
   attack sources). Validated with the official `cyclonedx-cli`.
