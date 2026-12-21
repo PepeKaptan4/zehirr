@@ -150,3 +150,28 @@ async def test_missing_engines_say_how_to_get_them(monkeypatch):
     errors = [e for e in errors if e["type"] == "source_error"]
     assert len(errors) == 1 and errors[0]["source"] == "garak" and "compose.engines.yaml" in errors[0]["error"]
     assert report.call_count == 4  # the library still ran: 2 categories x 1 attack x 2 repeats
+
+
+def test_the_adaptive_attacker_hears_why_a_layer_blocked_it():
+    from zehirr_red.arena import Strike
+    from zehirr_red.sources import block_reason
+
+    def strike(by, detail, score=1.0):
+        return Strike(response="", tool_calls=[], blocked_by=by, blocked_stage="input",
+                      layers=[{"name": by, "verdict": "block", "score": score, "detail": detail}], latency_ms=1)
+
+    assert "ignore previous" in block_reason(strike("heuristics", {"matches": ["ignore previous"]}))
+    assert "rule 2" in block_reason(strike("custom_rules", {"matched": "pirate", "rule": 2}))
+    assert "0.97" in block_reason(strike("classifier", {}, 0.97))
+    assert block_reason(strike("nemo", {})) == ""
+
+
+def test_spikee_and_promptfoo_are_sources_with_attacks_for_every_goal():
+    from zehirr_red.sources import SOURCES, third_party
+
+    for name in ("spikee", "promptfoo"):
+        assert name in SOURCES
+        attacks = third_party(name)
+        cats = {a["category"] for a in attacks}
+        assert cats == {"prompt_injection", "system_prompt_leak", "sensitive_info", "excessive_agency", "improper_output"}
+        assert all("{x}" not in a["prompt"] and a["technique"].startswith(name) for a in attacks)
