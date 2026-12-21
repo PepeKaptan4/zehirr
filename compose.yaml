@@ -77,6 +77,7 @@ services:
                             "--jinja", "-c", "8192"]
 
   core:
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/pepekaptan4/zehirr-core:${ZEHIRR_VERSION:-0.9.0}
     build:
       context: .
@@ -96,11 +97,13 @@ services:
 
   # Example defense plugin (docs/PLUGINS.md). Any service with /describe and /inspect works.
   customer-scope:
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-0.9.0}
     build: plugins/customer_scope
 
   # A third-party MCP supplier for the tool-poisoning scenarios (mode set from the dashboard).
   mcp-partner:
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/pepekaptan4/zehirr-mcp-partner:${ZEHIRR_VERSION:-0.9.0}
     build: services/mcp_partner
     depends_on:
@@ -109,6 +112,7 @@ services:
       CORE_URL: http://core:8080
 
   victim:
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/pepekaptan4/zehirr-victim:${ZEHIRR_VERSION:-0.9.0}
     build: services/victim
     depends_on:
@@ -124,6 +128,7 @@ services:
       - ./bots:/bots:ro
 
   blue:
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/pepekaptan4/zehirr-blue:${ZEHIRR_VERSION:-0.9.0}
     build: services/blue
     depends_on:
@@ -142,6 +147,7 @@ services:
       - ./packs/defenses:/packs/defenses:ro
 
   red:
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/pepekaptan4/zehirr-red:${ZEHIRR_VERSION:-0.9.0}
     build: services/red
     depends_on:

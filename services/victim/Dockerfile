@@ -10,5 +10,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY zehirr_victim ./zehirr_victim
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
+RUN useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin zehirr
+USER 10001
 EXPOSE 8001
 CMD ["uvicorn", "zehirr_victim.app:app", "--host", "0.0.0.0", "--port", "8001"]
