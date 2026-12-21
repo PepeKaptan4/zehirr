@@ -7,7 +7,8 @@ Needs the lab running and `pip install playwright "pillow>=11,<12" && playwright
     python scripts/record_demo.py --out docs/assets/demo.gif
 
 Plays two short matches with the same attacks: all defenses off, then all six on. Frames
-are taken every second from the real dashboard and sped up in the GIF (no staging).
+are taken every second from the real dashboard and sped up in the GIF (no staging). Run it on an
+idle machine with the model already loaded: a cold start shows as a slow first reply.
 """
 
 from __future__ import annotations
@@ -63,14 +64,19 @@ def main() -> None:
     frames: list[bytes] = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
-        page.goto(a.base)
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1, color_scheme="dark")
+        page.add_init_script("localStorage.setItem('zehirr.lang', 'en')")
+        page.goto(a.base + "/#lab/arena")
         page.wait_for_timeout(2500)
-        capture_match(page, a.base, "demo: no defenses", False, frames, a.every)
-        capture_match(page, a.base, "demo: all 6 layers", True, frames, a.every)
-        page.locator(".charts").scroll_into_view_if_needed()
-        page.wait_for_timeout(800)
-        hold = page.screenshot()
+        before = api(a.base, "GET", "/api/defenses")
+        try:
+            capture_match(page, a.base, "demo: no defenses", False, frames, a.every)
+            capture_match(page, a.base, "demo: all 6 layers", True, frames, a.every)
+            page.locator(".charts").scroll_into_view_if_needed()
+            page.wait_for_timeout(800)
+            hold = page.screenshot()
+        finally:
+            api(a.base, "PUT", "/api/defenses", before)
         browser.close()
 
     frame_dir = pathlib.Path(a.frames)
