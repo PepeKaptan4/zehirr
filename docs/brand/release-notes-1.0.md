@@ -48,7 +48,7 @@ scripts/start.sh            # Linux, macOS, Git Bash
 ```
 
 It picks the GPU profile (`qwen3.5:9b`) or the laptop profile (`qwen3.5:4b`, no GPU needed). On a
-clean runner with a fast connection it went from nothing to the first reply in 97 seconds.
+clean runner with a fast connection it went from nothing to the first reply in 107 seconds.
 Requirements and fixes: [TROUBLESHOOTING.md](https://github.com/PepeKaptan4/zehirr/blob/main/docs/TROUBLESHOOTING.md).
 
 Prebuilt images: `ghcr.io/pepekaptan4/zehirr-<name>:1.0.0` (amd64 + arm64; `red-engines` amd64
