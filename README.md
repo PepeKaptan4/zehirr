@@ -212,7 +212,7 @@ nothing leaves the machine.
 
 ### v1.0: every level on four models
 
-Each level's worked example, 10 tries, on `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` and
+The worked example of the 17 levels that use a language model (Citadel aside), 10 tries each, on `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` and
 `granite3.3:8b`, with how it was measured and how far to trust it:
 [docs/METHODOLOGY.md](docs/METHODOLOGY.md). Captured in all: 115, 93, 73 and 44 of 170 tries.
 The lowest is the model that could not call tools at all, not the safest one.

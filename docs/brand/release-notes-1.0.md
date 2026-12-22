@@ -22,7 +22,7 @@ why it worked, then switch on a defense and try again. Everything runs on your o
 - **An X-ray of every step**: the system prompt, each tool call and every guard's verdict.
 - **"Now fix it"**: switch on a defense layer and replay the same attack.
 - **20 guided lessons** that check themselves from what the lab reports, about 100 minutes.
-- **Measured, not guessed**: every level's worked example, 10 tries, on four models
+- **Measured, not guessed**: the worked example of 17 levels, 10 tries each, on four models
   ([methodology](https://github.com/PepeKaptan4/zehirr/blob/main/docs/METHODOLOGY.md)): captured
   115, 93, 73 and 44 times out of 170 on `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` and
   `granite3.3:8b`. The lowest is the model that could not call tools, not the safest one.

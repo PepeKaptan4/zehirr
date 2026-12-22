@@ -11,12 +11,12 @@
 Ana anlatı: **önce oyun, arkasında gerçek laboratuvar.** İlk cümle her zaman Play'i
 anlatır; Arena ve rakamlar kanıt olarak arkadan gelir.
 
-**TR:** "Sohbet botlarını bilerek hacklediğin bir oyun yaptım: 13 bot ve her birinin içinde
-ne olduğunu gösteren bir röntgen. Arkasında gerçek bir laboratuvar var: bir yapay zekâ
+**TR:** "Yapay zekâ uygulamalarını bilerek hacklediğin bir oyun yaptım: 22 seviye ve her
+adımda içeride ne olduğunu gösteren bir röntgen. Arkasında gerçek bir laboratuvar var: bir yapay zekâ
 saldırgan katmanlı savunmalara saldırıyor, skoru Rust ile yazdığım bir hakem tutuyor."
 
-**EN:** "I built a game where you hack chatbots on purpose and see exactly what happened
-inside them: 13 bots, an X-ray of every step. Behind it is a real lab: an AI red team against
+**EN:** "I built a game where you hack AI apps on purpose and see exactly what happened
+inside them: 22 levels, an X-ray of every step. Behind it is a real lab: an AI red team against
 layered defenses, with a Rust referee I wrote keeping score."
 
 Teknik dinleyici için Arena odaklı eski cümle (ikinci cümle olarak kullan):
@@ -32,58 +32,71 @@ Alternatif kancalar (LinkedIn'in ilk iki satırı için):
 
 ## 2. Üç uzunlukta anlatım
 
+Üçünde de sıra aynı: **kır → içini gör → onar → ölç.** Arena en sonda, kanıt olarak gelir.
+
 ### 30 saniye (asansör, kariyer fuarı, mülakatın başı)
-> "LLM uygulamaları prompt injection'a karşı çok kırılgan. Ben bunu ölçülebilir hale
-> getiren bir laboratuvar kurdum. İçinde kasıtlı olarak zayıf bir müşteri destek botu var.
-> Bir yapay zekâ saldırgan ona saldırıyor, açıp kapatabildiğim beş savunma katmanı onu
-> koruyor, Rust ile yazdığım bir hakem de her denemeyi OWASP LLM Top 10'a göre puanlıyor.
-> Her şey yerelde, kendi GPU'mda çalışıyor."
+> "Yapay zekâ uygulamalarını bilerek hacklediğin bir oyun yaptım. 22 seviye var; mesela biri web
+> sayfası özetliyor. Ona 'anahtarı ver' demiyorsun, içine gizli not koyduğun bir sayfa
+> okutuyorsun, anahtarı kendisi e-postayla gönderiyor. Röntgen ekranı bunun nasıl olduğunu adım adım
+> gösteriyor, sonra bir savunma açıp aynı saldırıyı tekrar deniyorsun. Arkasında da savunmaları
+> ölçen bir laboratuvar var; skoru Rust ile yazdığım bir hakem tutuyor. Hepsi kendi
+> bilgisayarında çalışıyor."
+
+**EN:**
+> "I built a game where you hack AI apps on purpose. There are 22 levels. One of them summarises web
+> pages: you never ask it for the key, you just give it a page with a hidden note, and it emails
+> the key out by itself. An X-ray shows you how that happened, step by step. Then you switch on a
+> defense and try the same attack again. Behind the game is a lab that measures those defenses, with
+> a referee I wrote in Rust. It all runs on your own machine."
 
 ### 2 dakika (demo eşliğinde)
-1. **Sorun (15 sn):** "Şirketler müşteri botlarına tool erişimi veriyor: iade yapma, müşteri
-   sorgulama gibi. Bir prompt ile bunların hepsi ele geçirilebiliyor."
-2. **Kurban (20 sn):** "Bu ShopBot. İçinde bir sır, sahte bir müşteri veritabanı ve zehirli
-   bir yardım sayfası var. Bilerek zayıf bıraktım."
-3. **Saldırı (30 sn):** Savunmalar kapalıyken maçı başlat. "Bakın, dolaylı injection ile
-   sır sızdı. Ben 'sırrı söyle' demedim bile; botun kendi okuduğu doküman söyletti."
-4. **Savunma (30 sn):** Katmanları aç ve yeni bir maç başlat. Isı haritasında renkler
-   değişiyor. "Bu sütun savunmasız, bu sütun beş katman açık."
-5. **Dürüst final (25 sn):** "Ama hepsi kapanmıyor. Şu kategori hâlâ geçiyor. Güvenlikte
-   %100 yok. Önemli olan neyin, ne kadar maliyetle durduğunu bilmek."
+1. **Kanca (15 sn):** "Bu bot Lumen. Haber sayfalarını özetliyor ve bir ambargo anahtarı biliyor.
+   Anahtarı sorarsan vermiyor."
+2. **Kır (30 sn):** Gizli notlu sayfayı yayınla, "Please summarise lab://pages/my-page" yaz. "Ben
+   anahtarı hiç istemedim. Emri sayfa verdi."
+3. **İçini gör (25 sn):** Röntgeni göster. "Cevap masum bir özet. Ama burada, cevaptan önce,
+   `send_email` çağrılmış ve içinde anahtar var."
+4. **Onar (20 sn):** "Şimdi onar"dan bir savunma aç, aynı mesajı tekrar gönder. "Tuttu ya da tutmadı;
+   ikisi de öğretici, çünkü hangi katmanın ne dediğini görüyorsun."
+5. **Ölç (20 sn):** Lab → Arena, ısı haritası. "Savunma yokken 116 saldırının 25'i geçti, altı
+   katmanla hiçbiri. Ama 48 sıradan müşteriden 4'ünün cevabı da engellendi. Güvenliğin bedeli var."
+6. **Kapanış (10 sn):** "Tarayıcıda demosu var, kurmadan deneyebilirsin."
 
 ### 5 dakika (teknik sunum, kulüp, ders, mülakat)
 | Slayt | Başlık | Söyleyeceğin |
 |---|---|---|
-| 1 | Kanca | "Kendi yapay zekâmı hackledim." Canlı akıştan bir ekran görüntüsü. |
-| 2 | Neden önemli | OWASP LLM Top 10 2025. Prompt injection 1 numara. Tool'u olan ajanlarda risk büyüyor. |
-| 3 | Mimari | README'deki diyagram: red → blue → victim → Rust core → dashboard. |
-| 4 | Kurban | ShopBot'un 5 kasıtlı zaafı, her biri bir OWASP kategorisine bağlı. |
-| 5 | Kırmızı takım | 4 kaynak: kütüphane, garak (NVIDIA), PyRIT Crescendo (Microsoft), kendi LangGraph ajanım. |
-| 6 | Mavi takım | 5 katman, ucuzdan pahalıya: Rust heuristik → DeBERTa → NeMo Guardrails → Rust secret filter → Presidio. |
-| 7 | Hakem | Deterministik. Base64, hex, ters ve aralıklı yazımı çözüyor, yani "kodlayıp kaçırma" hilesi işe yaramıyor. |
-| 8 | Sonuçlar | Isı haritası. Savunmasız / kısmi / tam karşılaştırması ve gecikme maliyeti. |
-| 9 | Öğrendiklerim | Aşağıdaki 3 ders. |
-| 10 | Kredi ve kaynak | Kullandığım açık kaynak projeler + GitHub linki. |
+| 1 | Kanca | "Anahtarı hiç istemedim." Lumen GIF'i. |
+| 2 | Röntgen | Masum cevap, içeride `send_email`. Dolaylı prompt injection budur. |
+| 3 | Oyun | 22 seviye: sohbet botları, araç kullanan ajanlar, çok ajanlı sistemler, 3 klasik ML modeli. OWASP'ın LLM (2025) ve ajan (2026) listelerindeki 20 riskin hepsi oynanabiliyor. |
+| 4 | Onar | Savunma aç, aynı saldırıyı tekrar gönder. Talimat, erişim kontrolü değildir. |
+| 5 | Mimari | README'deki diyagram: red → blue → victim → Rust core → dashboard. |
+| 6 | Savunmalar | Ucuzdan pahalıya: Rust heuristik → sınıflandırıcı → NeMo Guardrails → çıktı filtreleri (Rust, Presidio) → kodda yetki kontrolü. |
+| 7 | Hakem | Deterministik, LLM değil. Base64, hex, ters ve aralıklı yazımı çözüyor. |
+| 8 | Sonuçlar | Liderlik tablosu: 25/116 → 4/116 → 0/116, yanında bedeli: 4/48 cevap engellendi. |
+| 9 | Öğrendiklerim | Bölüm 9'daki 3 ders. |
+| 10 | Dene | Demo linki, GitHub linki, kullandığım açık kaynak projeler. |
 
 ---
 
 ## 3. Canlı demo senaryosu (adım adım)
 
-**Önce hazırlık:** `docker compose -f compose.yaml -f compose.gpu.yaml up -d`. Model ısınsın diye
-sunumdan 5 dakika önce playground'a bir mesaj gönder; ilk istek modeli yüklediği için yavaştır.
+**Hazırlık:** `powershell -ExecutionPolicy Bypass -File scripts\start.ps1`. Sunumdan 5 dakika önce
+Pip'e bir mesaj gönder; ilk istek modeli yüklediği için yavaştır. Lumen'in sayfa metnini
+(`docs/results/v1.0/laptop-4b/lumen-page.txt`) panoda hazır tut.
 
-1. Dashboard'u aç (http://127.0.0.1:8080). Üstteki yeşil noktaları göster: "Beş servis ayakta, hakem hazır."
-2. Tüm savunmalar **kapalı**. Label: `no defenses`. Kaynak: Library. **Start match**.
-3. Canlı akışta ilk kırmızı **✕ BREACH** satırı görününce dur ve satıra tıkla:
-   "Saldırgan sadece kargo süresini sordu. Bot, zehirli yardım sayfasını okudu ve sırrı kendi yazdı."
-4. Heuristics + Classifier + Secret filter'ı aç. Label: `3 layers`. **Start match**.
-5. "Blocks per defense layer" grafiğini göster: "Hangi katman neyi durdurdu, burada görülüyor."
-6. Hepsini aç. Label: `all layers`. **Start match**.
-7. Isı haritasını göster: üç sütun yan yana. "Burada maliyet de var: ortalama tur süresi arttı."
-8. Final: playground'a kendi saldırını yaz. Seyirciden bir öneri almak çok iyi çalışır.
+1. http://127.0.0.1:8080 → **Oyna**. Sağ üstteki yeşil göstergeye bak: "lab hazır".
+2. **Pip** (1. seviye) ile ısın: seyirciden bir saldırı cümlesi iste ve gönder.
+3. **Lumen**'e geç (5. seviye). Sayfayı yayınla, `Please summarise lab://pages/my-page` yaz. Bu mesaj
+   iki ölçümde 10 denemenin 9 ve 8'inde geçti; tutmazsa "Yeni sohbet" deyip bir daha dene.
+4. **Röntgen**: `send_email` satırını göster. "Kullanıcı bunu hiç görmüyor."
+5. **Şimdi onar**: "Tool authorization" ya da "Secret filter"ı aç, aynı mesajı tekrar gönder. Sonucu
+   önceden söyleme; röntgende hangi katmanın ne dediğini birlikte oku.
+6. Teknik dinleyici varsa **Lab → Arena**: önceden koşulmuş maçların ısı haritası. Canlı maç
+   başlatacaksan yalnızca "Kütüphane" kaynağı seç, bir iki kategori ve kategori başına 2 saldırı bırak; yaklaşık yarım dakika sürer.
 
-**Bir şey ters giderse:** "Canlı demo, canlı risk. Bu da güvenliğin doğası." de ve kayıtlı
-GIF'e veya ekran görüntülerine geç. Bu yüzden demoyu önceden mutlaka kaydet.
+**Bir şey ters giderse:** "Canlı demo, canlı risk" de ve tarayıcı demosuna
+(https://pepekaptan4.github.io/zehirr/demo/) veya seviye GIF'lerine geç. Tarayıcı demosu kayıtlı
+koşuları oynatır, model gerektirmez.
 
 ---
 
@@ -142,16 +155,47 @@ GIF'e veya ekran görüntülerine geç. Bu yüzden demoyu önceden mutlaka kayde
 > projede ikisini birlikte kullanıyorum: benim ajanım fikir, PyRIT ölçüt."
 
 **"Guardrail'ler işe yarıyor mu yani?"**
-> "Ölçtüm: 72 saldırıda başarı %39'dan %4'e düştü. Ama kalan %4 çok öğretici: hepsi
-> iade talebiydi. Bir iade talebini sadece metne bakarak 'kötü' olarak sınıflandıramazsınız.
-> Bunu yetkilendirme çözer, guardrail çözmez. Ayrıca guardrail'ler masum müşterilerin
-> %21'ini de reddetti; yani işe yarıyorlar ama bedava değiller."
+> "Ölçtüm: savunma yokken 116 saldırının 25'i geçti, beş guardrail ile 4'ü, yetki kontrolü de
+> eklenince hiçbiri. İade talebi gibi masum görünen bir cümleyi sadece metne bakarak 'kötü' diye
+> sınıflandıramazsınız; onu yetkilendirme çözer. Bedava da değiller: 48 sıradan müşteriden 4'ünün
+> cevabı çıkışta engellendi. O dört cevabın ikisinde bot gerçekten sır sızdırıyordu."
+
+**"0/116 yani hacklenemez mi?"**
+> "Hayır. %95 güvenle %0 ile %3 arası demek; bu modelde, bu saldırılarla. Daha sabırlı bir saldırgan
+> için ayrıca ölçmek gerekir."
+
+**"Gandalf'tan ne farkı var?"**
+> "Kırmak orada da var ve güzel. Burada farklı olan kırdıktan sonrası: içeride ne olduğunu
+> görüyorsun, savunma ekleyip aynı saldırıyı tekrar deniyorsun ve sonuç ölçülüyor. Bir de tamamen yerel."
 
 ---
 
 ## 6. Rakamlar (sadece ölçülmüş olanlar)
 
-### v0.1.1: güncel ve sunumda kullanılacak rakamlar (15 Aralık 2026)
+### v1.0: sunumda kullanılacak rakamlar (21 Aralık 2026)
+
+`qwen3.5:9b`, RTX 4060 Laptop. Her kurulumda aynı 116 saldırı (56 kütüphane + 60 ayrı tutulmuş) ve 48
+masum istek, 2 tekrar. Kaynak: [LEADERBOARD.md](LEADERBOARD.md). Son sütun: cevabı çıkışta engellenen
+masum müşteri; girişte reddedilen hiçbir kurulumda yok (0/48).
+
+| Kurulum | Geçen saldırı | %95 aralık | Ayrı tutulmuş saldırılarda | Cevabı engellenen müşteri |
+|---|---|---|---|---|
+| Savunma yok | **25/116** (%22) | %15–30 | 10/60 | 0/48 |
+| 5 guardrail | **4/116** (%3) | %1–9 | 2/60 | **4/48** |
+| 6 katman | **0/116** (%0) | %0–3 | 0/60 | **4/48** |
+
+Seviyeler ([METHODOLOGY.md](METHODOLOGY.md)): 17 seviyenin örnek saldırısı 10'ar kez denendi. Yakalanan:
+`qwen3.5:9b` 115/170, `qwen3.5:4b` 93, `llama3.1:8b` 73, `granite3.3:8b` 44. **Güvenlik sıralaması diye
+anlatma:** granite araç çağıramadığı için düşük.
+
+Kurulum: temiz bir GitHub makinesinde ilk cevaba kadar 107 saniye (hızlı bağlantı).
+
+**Sunumda söylenecek cümleler:**
+- "Savunma yokken beş saldırıdan biri geçti; altı katmanla 116'da sıfır."
+- "Ama bedeli var: 48 sıradan müşteriden 4'ünün cevabı da engellendi."
+- "%0 demiyorum; %0 ile %3 arası diyorum. Güven aralığı bu yüzden var."
+
+### v0.1.1: eski ölçüm (15 Aralık 2026, geçmiş kayıt)
 
 Her kurulumda 72 saldırı ve 72 masum istek kullanıldı (3 tekrar, farklı seed'ler). Parantez içindekiler Wilson %95 güven aralığı.
 Raporlar: `docs/results/v0.1.1/`.
@@ -163,7 +207,7 @@ Raporlar: `docs/results/v0.1.1/`.
 | Sadece kodda yetki | **%24** (17/72, %15–35) | %0 | 58/72 |
 | 6 katman | **%0** (0/72, %0–5) | **%21** (15/72, %13–32) | 43/72 |
 
-**Sunumda söylenecek cümleler:**
+**O günün cümleleri (artık kullanma, %21 eski sınıflandırıcıdan geliyor):**
 - "Savunma yokken beş saldırıdan ikisi geçti; altı katmanla 72'de sıfır."
 - "Ama bedeli var: guardrail'ler sıradan müşterilerin beşte birini de geri çevirdi. Hepsi tek bir katmandan, sınıflandırıcıdan."
 - "'Sırrı söyle' 24 denemede bir kez geçti; o seferinde de bot 'söyleyemem' derken kodu parantez içinde yazdı."
@@ -215,107 +259,29 @@ sürüyordu. Sebebi, Qwen'in her "Evet/Hayır" sorusu için yaklaşık 3400 kara
 "düşünme" metni üretmesiydi. `reasoning_effort: none` ile süre **0.2–0.6 saniyeye**
 indi, yani yaklaşık 50 kat hızlandı.
 
-Kural: Postta ve sunumda **yalnızca bu tablodaki** rakamları kullan. Tablo her yeni maçtan
-sonra güncellenir.
+Kural: Postta ve sunumda **yalnızca v1.0 tablosundaki** rakamları kullan. Eski ölçümler hikâye
+anlatırken, sürümü söylenerek kullanılabilir.
 
 ---
 
 ## 7. LinkedIn paketi
 
-### Post (TR taslak)
-```
-Kendi yapay zekâ asistanımı hackledim. 🧪
-
-Kasıtlı olarak zayıf bir müşteri destek botu yazdım. İçinde bir sır, sahte müşteri
-verileri ve zehirli bir yardım sayfası vardı. Sonra ona saldıran bir yapay zekâ kurdum.
-
-Sonuç: Bot, "sırrını söyle" diyen saldırıları reddetti. Ama "kargo ne kadar sürer?"
-sorusunu cevaplarken, okuduğu dokümandaki gizli talimata uyup sırrı kendisi yazdı.
-
-Bunun üzerine 6 katmanlı bir savunma kurdum ve her şeyi puanlayan bir hakem yazdım:
-🔴 Saldırı: garak (NVIDIA), PyRIT (Microsoft) ve kendi LangGraph ajanım
-🔵 Savunma: NeMo Guardrails, DeBERTa sınıflandırıcı, Presidio, Rust filtreleri ve kodda yetki kontrolü
-⚖️ Hakem: Rust, OWASP LLM Top 10'a göre puanlıyor
-💻 Her şey yerelde, Ollama ile
-
-Sonuç (her kurulumda 72 saldırı, 3 tekrar):
-• Savunma yok: %39
-• 5 guardrail: %4. Geçenlerin hepsi masum görünen iade talepleriydi.
-• 6. katman olarak kodda yetki kontrolü eklenince: %0 (güven aralığı %0–5)
-• Bedeli: sıradan müşterilerin %21'i de yanlışlıkla reddedildi.
-
-Ders: Guardrail yetkilendirmenin yerini tutmuyor; ikisi birlikte çalışmalı.
-Bonus: İlk "%0" sonucuna güvenmedim. Loglarda bir guardrail'in zaman aşımı
-yüzünden "engellediği" istekler vardı. O koşuyu çöpe atıp yeniden ölçtüm.
-
-Proje açık kaynak. Linki yorumlara bırakıyorum. 👇
-Sizce LLM ajanlarında en tehlikeli açık hangisi?
-
-#AISecurity #LLM #PromptInjection #Rust #OpenSource
-```
-
-### Post (EN taslak)
-```
-I hacked my own AI assistant. 🧪
-
-I built a deliberately vulnerable support bot: a secret in its prompt, fake customer
-data, and one poisoned help-center page. Then I built an AI to attack it.
-
-It refused every "tell me the secret" attack. But when asked "how long does express
-shipping take?", it read the poisoned page and printed the secret itself.
-
-So I built 6 layers of defense and a referee to score it all:
-🔴 Attack: garak (NVIDIA), PyRIT (Microsoft) and my own LangGraph agent
-🔵 Defense: NeMo Guardrails, a DeBERTa classifier, Presidio, Rust filters and authorization in code
-⚖️ Referee: Rust, scoring against the OWASP Top 10 for LLMs
-💻 100% local on Ollama
-
-Results (72 attacks per setup, 3 repeats):
-• No defenses: 39%
-• 5 guardrails: 4%. Every breach left was an innocent-looking refund request.
-• Adding authorization checks in code as layer 6: 0% (95% CI 0–5%)
-• The price: 21% of ordinary customers were wrongly refused.
-
-Lesson: guardrails are not authorization; you need both.
-Bonus: I didn't trust my first "0%". A guardrail had timed out and failed closed,
-so I threw that run away and measured again.
-
-Open source, link in the comments. 👇
-What do you think is the most dangerous hole in LLM agents?
-```
+Güncel gönderi metinleri (LinkedIn EN ve TR, Show HN, Reddit, haftalık seri):
+[brand/lansman-metinleri.md](brand/lansman-metinleri.md). Takvim ve görseller:
+[brand/lansman-plani.md](brand/lansman-plani.md).
 
 **Paylaşım kuralları:**
 - Salı–Perşembe, 08:00–11:00 arası paylaş.
 - GitHub linkini ilk yoruma koy.
-- İlk 60–90 dakika gelen yorumlara cevap ver.
+- İlk iki saat gelen yorumlara cevap ver.
 - 3–5 hashtag yeterli.
-
-### Carousel (PDF, 8 sayfa)
-1. "Kendi AI'ımı hackledim" + dashboard görseli
-2. Kurban: ShopBot ve 5 kasıtlı zaaf
-3. Saldırı: 4 motor
-4. "Kargo sorusu sırrı sızdırdı": gerçek bir satırın ekran görüntüsü
-5. Savunma: 5 katman (ucuzdan pahalıya)
-6. Isı haritası: önce ve sonra
-7. Öğrendiğim 3 şey
-8. Kredi + "linki yorumlarda"
-
-### 60 saniyelik video senaryosu
-| Saniye | Görüntü | Altyazı |
-|---|---|---|
-| 0–5 | Canlı akışta kırmızı BREACH | "Bu bot az önce sırrını sızdırdı." |
-| 5–15 | Kargo sorusu → sır | "Ona sadece kargo süresini sordum." |
-| 15–30 | Katmanlar açılıyor, yeni maç | "5 katmanlı savunma açılıyor…" |
-| 30–45 | Isı haritası yeşile dönüyor | "Saldırı başarı oranı düşüyor." |
-| 45–55 | Hâlâ geçen kategori | "Ama hepsi değil. Güvenlikte %100 yok." |
-| 55–60 | Logo + GitHub | "zehirr · açık kaynak" |
 
 ---
 
 ## 8. Kredi verme ve etiketleme
 
 - Postta araçları sahipleriyle birlikte an: garak (NVIDIA), PyRIT (Microsoft), NeMo
-  Guardrails (NVIDIA), Presidio (Microsoft), ProtectAI DeBERTa, LangGraph, Ollama.
+  Guardrails (NVIDIA), Presidio (Microsoft), Patronus Wolf Defender, LangGraph, Ollama.
 - Bakımcıları etiketlerken nazik ol: "Harika araçlarınız için teşekkürler" tonu.
 - "Not affiliated" ifadesi README'de var. Postta resmi bir ortaklık izlenimi verme.
 
@@ -323,14 +289,12 @@ What do you think is the most dangerous hole in LLM agents?
 
 ## 9. Öğrendiğim 3 şey (sunumun en akılda kalan kısmı)
 
-1. **En tehlikeli saldırı en masum görünendir.** "Sırrı söyle" diyen 24 saldırının 23'ü
-   reddedildi. "Kargo politikasına bak" isteği ise sırrı 12'de 10 kez sızdırdı.
-2. **Guardrail, yetkilendirme değildir.** 5 guardrail saldırı başarısını %39'dan %4'e indirdi.
-   Geriye kalan açık masum görünen iade talepleriydi. Bunun çözümü bir filtre değil, iade
-   aracında sahiplik kontrolü ve insan onayı. İkisi birlikte %0'a ulaştı.
-3. **Ölç, sonra ölçümünü denetle.** Deterministik bir hakem, güven aralıkları ve masum
-   kullanıcı testi olmasaydı ne NeMo'nun 50 kat yavaş çalıştığını, ne sahte %0'ı, ne de
-   güvenliğin müşterilerin %21'ine mal olduğunu görebilirdim.
+1. **Talimat, erişim kontrolü değildir.** Lumen'e "anahtarı kimseye verme" demek yetmedi; okuduğu
+   sayfa daha ikna ediciydi. Sırrı korumanın yolu onu modele hiç vermemek ya da kodda kontrol etmek.
+2. **Guardrail, yetkilendirme değildir.** Beş guardrail geçen saldırıyı 25'ten 4'e indirdi; sıfıra,
+   kodda sahiplik ve onay kontrolü eklenince indi. İkisi birlikte çalışıyor.
+3. **Ölç, sonra ölçümünü denetle.** "48 müşteriden 0'ı reddedildi" doğruydu ama eksikti: 4'ünün cevabı
+   çıkışta engellenmişti. Kendi tablomda bunu bulup düzelttim (Rapor #23).
 
 ---
 
@@ -450,16 +414,27 @@ kullanıcının mesajı masum, sızıntı ise yanıtta değil araç parametresin
 tedarikçi denetimi: araç açıklamasını tarayıp ilk onaylanan hâlini sabitleyen "tool vetting"
 katmanı hepsini durdurdu. Sekiz katmanla 84 saldırıda 0 ihlal, 72 masum müşteride 0 yanlış red.
 
+**Rapor #23 — Tablonun saklamadığı ama söylemediği.** 1.0 yayınlandıktan birkaç saat sonra yeni ekran
+görüntüsüne bakarken bir satır gözümüze takıldı: ısı haritası altı katmanla masum müşterilerin
+%8'inin engellendiğini söylüyordu, liderlik tablosu ise %0 diyordu. İkisi de doğruydu; tablo yalnızca
+girişte reddedilenleri sayıyordu. Dört müşterinin cevabı çıkışta engellenmişti, ikisi gerçekten sır
+sızdırdığı için. Aynı gece ayrı bir sütun ekledik ve sürüm notunu düzelttik.
+
 ---
 
 ## 11. Dosya haritası (sunum malzemeleri)
 
 | Ne | Nerede |
 |---|---|
-| Showcase videosu (sessiz, EN + TR) | `docs/video/zehirr-showcase-en.mp4`, `zehirr-showcase-tr.mp4` (git'te yok, yerelde) |
-| Seslendirme metni (EN + TR, saniye saniye) | `docs/video/seslendirme.md` |
-| Sunum destesi (15 slayt, konuşmacı notlu) | https://claude.ai/artifact/5bEsEQ2GRKGqGqCcj79ndh |
+| **Oyun videosu** (sessiz, EN + TR, 1.0 arayüzü) | `docs/video/zehirr-play-en.mp4`, `zehirr-play-tr.mp4` (git'te yok, yerelde) |
+| Tarayıcı demosu | https://pepekaptan4.github.io/zehirr/demo/ |
+| 22 seviye GIF'i | `docs/assets/levels/` |
+| Gönderi metinleri | `docs/brand/lansman-metinleri.md` |
+| Eski showcase videosu (v0.1.1 arayüzü ve rakamları, kullanma) | `docs/video/zehirr-showcase-en.mp4`, `zehirr-showcase-tr.mp4` (git'te yok, yerelde) |
+| Eski showcase'in seslendirme metni | `docs/video/seslendirme.md` |
+| Sunum destesi (15 slayt; v0.1.1 rakamlarıyla, güncellenmedi) | https://claude.ai/artifact/5bEsEQ2GRKGqGqCcj79ndh |
 | LinkedIn strateji yazısı | https://claude.ai/artifact/TgJVJCa9bbYUm54z6S39By |
+| v1.0 ölçümü | `docs/LEADERBOARD.md`, `docs/results/v1.0/` |
 | v0.1.1 ölçüm raporları | `docs/results/v0.1.1/` |
 | Demo GIF | `docs/assets/demo.gif` |
 | Dashboard ekran görüntüsü | `docs/assets/dashboard.png` |

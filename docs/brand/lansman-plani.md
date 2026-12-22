@@ -1,6 +1,6 @@
 # zehirr 1.0: lansman planı ve görsel listesi
 
-Taslak (19 Aralık 2026). Büyük lansman 1.0 ile; tarih 1.0 çıkınca belirlenir.
+1.0 21 Aralık 2026'da yayınlandı. Önerilen lansman günü (T-0): **5 Ocak 2027 Salı**; Noel ve yılbaşı haftaları sessiz geçiyor.
 Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "hacklenemez" yok.
 
 ## Konumlandırma özeti
@@ -29,12 +29,12 @@ Kural: yalnızca repoda ölçülmüş rakamlar, her araç sahibiyle anılır, "h
 | Social preview 1280×640 | ✅ Hazır | GitHub'a yükle |
 | 22 seviye GIF'i (`docs/assets/levels/`) | ✅ Hazır | Haftalık post serisinde kullan |
 | README hero (Lumen GIF + logo + slogan) | ✅ Hazır | — |
-| LinkedIn carousel (`docs/assets/carousel-en.pdf`, `-tr.pdf`) | ✅ Hazır (19 Aralık) | 8 sayfa: slogan → Lumen → X-ray → onar → 22 seviyenin dersleri → Arena → 3 ders → dene. Kaynak `carousel.html`, üretim `scripts/render_assets.ps1` |
-| Play videosu (`docs/video/zehirr-play-en.mp4`, `-tr.mp4`, 75 sn, sessiz) | ✅ Hazır (19 Aralık) | Kartlar + gerçek seviye kayıtları (Lumen, Citadel) + Arena. Üretim: `python docs/video/build_play_video.py`. MP4'ler gitignore'da; LinkedIn'e yerelden yükle. Eski showcase videosu Arena anlatısında kaldı |
+| LinkedIn carousel (`docs/assets/carousel-en.pdf`, `-tr.pdf`) | ✅ Hazır (22 Aralık, 1.0 arayüzü ve ölçümü) | 8 sayfa: slogan → Lumen → X-ray → onar → 22 seviyenin dersleri → Arena → 3 ders → dene. Kaynak `carousel.html`, üretim `scripts/render_assets.ps1` |
+| Play videosu (`docs/video/zehirr-play-en.mp4`, `-tr.mp4`, ~80 sn, sessiz) | ✅ Hazır (22 Aralık, 1.0 arayüzü) | Kartlar + gerçek seviye kayıtları (Lumen, Citadel) + Arena. Üretim: `python docs/video/build_play_video.py`. MP4'ler gitignore'da; LinkedIn'e yerelden yükle. Eski showcase videosu Arena anlatısında kaldı |
 | Dashboard'daki ◆ ve favicon | ✅ Hazır (20 Aralık) | Yeni işaret `index.html` içinde satır içi SVG ve favicon |
 | LinkedIn kapak görseli 1584×396 (`docs/assets/linkedin-cover.png`) | ✅ Hazır (20 Aralık) | Lockup + slogan + 22 botun şeridi, hepsi sağda (sol altta profil fotoğrafı). Kaynak `linkedin-cover.html`, üretim `scripts/render_assets.ps1`. Profil → kapak fotoğrafı olarak kendin yükle |
 | Kısa dikey klipler (9:16, 15–20 sn) | Yeni, isteğe bağlı | Her biri tek seviye; LinkedIn ve YouTube Shorts |
-| Sunum rehberi 30 sn / 2 dk anlatımı | ⚠️ Arena odaklı | Play önde yeniden yaz |
+| Sunum rehberi 30 sn / 2 dk anlatımı | ✅ Hazır (22 Aralık) | Play önde |
 
 Metin taslakları: [lansman-metinleri.md](lansman-metinleri.md). 1.0 release notu taslağı:
 [release-notes-1.0.md](release-notes-1.0.md).
@@ -60,6 +60,5 @@ Kurallar:
 
 ## Açık sorular
 
-- 1.0 tarihi.
 - Video seslendirmesi: kendi sesin mi, altyazılı sessiz mi?
 - LinkedIn kişisel profil mi, ayrıca bir zehirr sayfası mı? (Öneri: yalnızca kişisel profil; sayfa erken.)
