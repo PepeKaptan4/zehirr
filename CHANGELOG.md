@@ -13,6 +13,11 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   answer to 4 of 48 customers with all layers on. That is now a column of its own, read from the
   same matches. Ranks and the Pareto front did not change.
 
+### Security
+- Two new advisories, neither reachable in the lab, are listed with their reason in the CI scan:
+  CVE-2026-137940 (Pillow's ImageMath, no fixed version yet) and CVE-2026-145808 (the
+  `transformers serve` command, only in the optional engines image; garak holds the version back).
+
 ### Changed
 - The Arena recording, the dashboard screenshot, the LinkedIn carousel and the Play video show the
   1.0 dashboard, and the last two quote the 1.0 measurement instead of v0.1.1.

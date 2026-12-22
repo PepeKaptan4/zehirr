@@ -110,12 +110,22 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: No known vulnerabilities in the Python services (pip-audit)
         run: |
+          # Checked by hand on 2026-12-22; remove each line once the fixed version can be locked.
+          # CVE-2026-137940 (pillow <= 13.0.0, no fix released yet): a crash in ImageMath with a crafted
+          #   TIFF. Pillow only comes in through other packages, none of them uses ImageMath, and the
+          #   lab opens no images.
+          # CVE-2026-145808 (transformers < 5.25): in the `transformers serve` command, which nothing
+          #   here runs. Only in red's optional engines; garak 0.18 needs transformers < 5.20.
+          ignore="--ignore-vuln CVE-2026-137940"
+          failed=""
           for s in victim blue red mcp_partner; do
+            extra=""; if [ "$s" = red ]; then extra="--ignore-vuln CVE-2026-145808"; fi
             (cd "services/$s" && uv export --locked --no-hashes --no-emit-project --all-extras -q > "/tmp/req-$s.txt")
             # torch comes from the PyTorch CPU index, which pip-audit cannot query
             grep -v '^torch==' "/tmp/req-$s.txt" > "/tmp/req-$s-pypi.txt"
-            uvx pip-audit -r "/tmp/req-$s-pypi.txt" --disable-pip --no-deps --progress-spinner off
+            uvx pip-audit -r "/tmp/req-$s-pypi.txt" --disable-pip --no-deps --progress-spinner off $ignore $extra || failed="$failed $s"
           done
+          if [ -n "$failed" ]; then echo "vulnerable:$failed"; exit 1; fi
       - name: No known vulnerabilities in the Rust core (cargo audit)
         working-directory: core
         run: |
