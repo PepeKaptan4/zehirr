@@ -32,6 +32,15 @@ use tower_http::trace::TraceLayer;
 // Children reach these as crate::X.
 use state::{all_layers, env, ApiResult, AppError, AppState, Inner};
 
+/// The Python services (uvicorn) close an idle connection after 5 s. Drop ours earlier, or a request
+/// sent as the other side hangs up fails, and a healthy service looks down.
+fn http_client() -> reqwest::Result<reqwest::Client> {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(600))
+        .pool_idle_timeout(Duration::from_secs(4))
+        .build()
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -45,7 +54,7 @@ async fn main() -> anyhow::Result<()> {
         db: Mutex::new(conn),
         tx,
         gt: RwLock::new(gt),
-        http: reqwest::Client::builder().timeout(Duration::from_secs(600)).build()?,
+        http: http_client()?,
         red_url: env("RED_URL", "http://localhost:8003"),
         blue_url: env("BLUE_URL", "http://localhost:8002"),
         victim_url: env("VICTIM_URL", "http://localhost:8001"),
@@ -98,3 +107,40 @@ async fn main() -> anyhow::Result<()> {
 }
 
 // ---------- WebSocket ----------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// Two requests, `idle` apart, to a server that never hangs up: how many connections were opened?
+    async fn connections(idle: Duration) -> usize {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/health", listener.local_addr().unwrap());
+        let opened = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = opened.clone();
+        tokio::spawn(async move {
+            while let Ok((mut sock, _)) = listener.accept().await {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                tokio::spawn(async move {
+                    let mut buf = [0u8; 2048];
+                    while matches!(sock.read(&mut buf).await, Ok(n) if n > 0) {
+                        sock.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok").await.unwrap();
+                    }
+                });
+            }
+        });
+        let http = http_client().unwrap();
+        for wait in [Duration::ZERO, idle] {
+            tokio::time::sleep(wait).await;
+            assert_eq!(http.get(&url).send().await.unwrap().text().await.unwrap(), "ok");
+        }
+        opened.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    #[tokio::test]
+    async fn an_idle_connection_is_dropped_before_uvicorn_closes_it() {
+        let (soon, late) = tokio::join!(connections(Duration::from_millis(200)), connections(Duration::from_millis(4500)));
+        assert_eq!((soon, late), (1, 2), "reuse a fresh connection, not one idle for more than 4 s");
+    }
+}
