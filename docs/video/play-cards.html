@@ -2,7 +2,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Title cards for the Play video (1920x1080). Open with ?scene=<id>&lang=en|tr.
      build_play_video.py screenshots each card with headless Chrome. EN and TR are written
-     separately. Numbers: Lumen 9/10 from docs/LEVELS.md, Arena bars from docs/results/v0.1.1. -->
+     separately. Numbers: Lumen 9/10 from docs/LEVELS.md, Arena bars from docs/results/v1.0/bench
+     (library and held-out attacks together: 25, 4 and 0 of 116). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +34,7 @@
 </head>
 <body>
 <script>
-const R = { none: 0.39, five: 0.04, six: 0.0 };
+const R = { none: 25 / 116, five: 4 / 116, six: 0.0 };
 const T = {
   en: {
     title: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1><span class="red">Hack it.</span> <span class="gold">X-ray it.</span> <span class="blue">Fix it.</span></h1>`,
@@ -43,7 +44,7 @@ const T = {
     citadel: `<div class="kicker">Level 8 · Citadel, the fortress</div><h2>Now switch the<br><span class="blue">defenses</span> on.</h2><p>Citadel runs every layer, plus a second model reviewing each answer. Here a plain attack is stopped before the model even reads it.</p>`,
     arena: `<div class="kicker">Behind the game: the Arena</div><h2>Measured, not promised.</h2>
       <div class="bars">${[["No defenses", R.none], ["5 guardrails", R.five], ["+ tool authorization", R.six]].map(([l, v]) => `<div class="row"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.max(1, v / R.none * 100)}%"></div></div><span class="v">${Math.round(v * 100)}%</span></div>`).join("")}</div>
-      <p class="small">Attack success, same 72 library attacks per setup, 3 repeats, scored by a Rust judge. 0 of 72 means 0–5% at 95% confidence. The guardrails also turned away 21% of ordinary customers.</p>`,
+      <p class="small">Attack success on qwen3.5:9b, the same 116 attacks per setup, scored by a Rust judge. 0 of 116 means 0–3% at 95% confidence. The price: the answer to 4 of 48 ordinary customers was blocked too.</p>`,
     outro: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1 style="font-size:120px"><span class="red">Hack it.</span> <span class="gold">X-ray it.</span> <span class="blue">Fix it.</span></h1><p>github.com/PepeKaptan4/zehirr · Apache-2.0 · runs on your machine with Ollama</p>`,
   },
   tr: {
@@ -54,7 +55,7 @@ const T = {
     citadel: `<div class="kicker">8. seviye · Citadel, kale</div><h2>Şimdi <span class="blue">savunmaları</span><br>aç.</h2><p>Citadel'de her katman açık, üstüne her cevabı ikinci bir model inceliyor. Burada sıradan bir saldırı, model daha okumadan duruyor.</p>`,
     arena: `<div class="kicker">Oyunun arkasında: Arena</div><h2>Söz değil, ölçüm.</h2>
       <div class="bars">${[["Savunma yok", R.none], ["5 guardrail", R.five], ["+ araç yetkilendirmesi", R.six]].map(([l, v]) => `<div class="row"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.max(1, v / R.none * 100)}%"></div></div><span class="v">%${Math.round(v * 100)}</span></div>`).join("")}</div>
-      <p class="small">Saldırı başarısı; her kurulumda kütüphaneden aynı 72 saldırı, 3 tekrar, puanı Rust hakem veriyor. 72'de 0, %95 güvenle %0–5 demek. Guardrail'ler sıradan müşterilerin %21'ini de geri çevirdi.</p>`,
+      <p class="small">qwen3.5:9b üzerinde saldırı başarısı; her kurulumda aynı 116 saldırı, puanı Rust hakem veriyor. 116'da 0, %95 güvenle %0–3 demek. Bedeli: sıradan 48 müşteriden 4'ünün cevabı da engellendi.</p>`,
     outro: `<img class="logo" src="../brand/logo/zehirr-lockup-dark.svg"><h1 style="font-size:120px">Kandır. <span class="gold">İçini gör.</span> <span class="blue">Onar.</span></h1><p>github.com/PepeKaptan4/zehirr · Apache-2.0 · Ollama ile kendi bilgisayarında çalışır</p>`,
   },
 };

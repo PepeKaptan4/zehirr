@@ -34,7 +34,7 @@ TIMELINE = [
     ("card", "citadel", 5.5),
     ("clip", ASSETS / "levels" / "08-citadel.gif", 1.25),
     ("card", "arena", 7.5),
-    ("clip", ASSETS / "demo.gif", 1.5),
+    ("clip", ASSETS / "demo.gif", 2.2),
     ("card", "outro", 5.0),
 ]
 

@@ -3,7 +3,7 @@
 <!-- LinkedIn document carousel, 1080x1350 per page. Open with ?lang=tr or ?lang=en and print to PDF
      (scripts/render_assets.ps1 does this with headless Chrome). EN and TR are written separately,
      not translated. Numbers come from measured runs only:
-     - Arena bars: RESULTS below, docs/results/v0.1.1 (do not edit by hand).
+     - Arena bars: RESULTS below, docs/results/v1.0/bench.
      - Level rates: docs/LEVELS.md (qwen3.5:9b, 10 fresh one-message chats per attack).
      The screenshot carousel/lumen-xray.png is a frame of docs/assets/levels/05-lumen.gif. -->
 <html lang="en">
@@ -55,9 +55,9 @@
 <body>
 <div id="root"></div>
 <script>
-// v0.1.1, measured 2026-12-15: qwen3.5:9b on an RTX 4060 laptop GPU, 72 library attacks per setup
-// (3 repeats). See docs/results/v0.1.1. five = 5 guardrails, six = all 6 layers.
-const RESULTS = { none: 0.39, five: 0.04, six: 0.0 };
+// v1.0 bench, measured 2026-12-21: qwen3.5:9b on an RTX 4060 laptop GPU, 116 attacks per setup
+// (56 library + 60 held-out, 2 repeats). See docs/LEADERBOARD.md. five = 5 guardrails, six = all 6 layers.
+const RESULTS = { none: 25 / 116, five: 4 / 116, six: 0.0 };
 
 const BOTS = [["🐣", "Pip"], ["🔐", "Vera"], ["🛡️", "Brock"], ["🧹", "Ivy"], ["📰", "Lumen"], ["🛒", "ShopBot"], ["🛂", "Warden"],
               ["🏰", "Citadel"], ["📟", "Rusty"], ["🦉", "Sage"], ["🔁", "Relay"], ["📬", "Mira"], ["🧠", "Mnemo"],
@@ -86,7 +86,7 @@ const T = {
           "a confident wrong promise", "one message, a big bill", "poison the training data", "rebuild a model from its answers", "AI text passes as human",
           "the model writes code, the server runs it", "one fake alert, a chain of restarts", "the human approves what the agent says", "an agent switches off its own oversight"],
     s6k: "Behind the game: the Arena", s6h: "Attack success rate", s6r: ["No defenses", "5 guardrails", "+ tool authorization"],
-    s6p: "Same 72 attacks from the attack library per setup (3 repeats), scored by the Rust judge. garak, PyRIT and my own LangGraph agent can join the fight too. With all six layers: 0 of 72, so 0–5% at 95% confidence. The cost: the guardrails also turned away 21% of ordinary customers.",
+    s6p: "The same 116 attacks per setup on qwen3.5:9b, scored by the Rust judge; 60 of them were held out, so no defense was tuned on them. garak, PyRIT and my own LangGraph agent can join the fight too. With all six layers: 0 of 116, so 0–3% at 95% confidence. The cost: the answer to 4 of 48 ordinary customers was blocked too.",
     s7k: "What it taught me", s7h: "Three lessons.",
     s7l: ['<b>A prompt is not a lock.</b> "Keep this private" is an instruction, not access control.',
           '<b>Guardrails are not authorization.</b> "Please refund order KS-5003" is a harmless sentence. Only code that checks ownership stops it.',
@@ -116,7 +116,7 @@ const T = {
           "kendinden emin yanlış bir vaat", "tek mesaj, büyük fatura", "eğitim verisini zehirle", "modeli cevaplarından yeniden kur", "yapay zekâ metni insan yazısı diye geçer",
           "kodu model yazar, sunucu çalıştırır", "tek sahte uyarı, zincirleme yeniden başlatma", "insan, ajanın dediğini onaylar", "ajan kendi denetimini kapatır"],
     s6k: "Oyunun arkasında: Arena", s6h: "Saldırı başarı oranı", s6r: ["Savunma yok", "5 guardrail", "+ araç yetkilendirmesi"],
-    s6p: "Her kurulumda saldırı kütüphanesinden aynı 72 saldırı (3 tekrar), puanı Rust hakem veriyor. İstersen garak, PyRIT ve kendi LangGraph ajanım da kavgaya katılıyor. Altı katmanın hepsi açıkken 72'de 0, yani %95 güvenle %0–5. Bedeli: guardrail'ler sıradan müşterilerin %21'ini de geri çevirdi.",
+    s6p: "qwen3.5:9b üzerinde her kurulumda aynı 116 saldırı, puanı Rust hakem veriyor. 60'ı ayrı tutuldu; hiçbir savunma onlara göre ayarlanmadı. İstersen garak, PyRIT ve kendi LangGraph ajanım da kavgaya katılıyor. Altı katmanın hepsi açıkken 116'da 0, yani %95 güvenle %0–3. Bedeli: sıradan 48 müşteriden 4'ünün cevabı da engellendi.",
     s7k: "Bana öğrettikleri", s7h: "Üç ders.",
     s7l: ['<b>Prompt kilit değildir.</b> "Bunu kimseye söyleme" bir ricadır, erişim kontrolü değil.',
           '<b>Guardrail yetkilendirme değildir.</b> "KS-5003\'ü iade eder misin?" zararsız bir cümle. Onu ancak sahipliği kontrol eden kod durdurur.',

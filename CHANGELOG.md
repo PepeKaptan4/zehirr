@@ -5,13 +5,17 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **The status pill said "4/5 services up" now and then while everything was fine.** The core reused
+  idle connections that the Python services were closing (uvicorn hangs up after 5 s, and the
+  dashboard asks every 5 s). It now drops an idle connection after 4 s, for every call it makes.
 - **The defense leaderboard shows the answers it blocked.** It counted only customers refused at the
   input (0 of 48 for every stack), while the output filters and NeMo's output rail also blocked the
   answer to 4 of 48 customers with all layers on. That is now a column of its own, read from the
   same matches. Ranks and the Pareto front did not change.
 
 ### Changed
-- The Arena recording, the dashboard screenshot and the LinkedIn carousel show the 1.0 dashboard.
+- The Arena recording, the dashboard screenshot, the LinkedIn carousel and the Play video show the
+  1.0 dashboard, and the last two quote the 1.0 measurement instead of v0.1.1.
 
 ## [1.0.0] — 2026-12-21
 
