@@ -11,8 +11,8 @@ authors:
 license: Apache-2.0
 repository-code: "https://github.com/PepeKaptan4/zehirr"
 url: "https://pepekaptan4.github.io/zehirr/"
-version: 1.0.0
-date-released: "2026-12-21"
+version: 1.0.1
+date-released: "2026-12-23"
 keywords:
   - AI security
   - LLM security

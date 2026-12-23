@@ -30,6 +30,7 @@ Dates are targets, not promises.
 | v0.4–0.8 | Mira, Sage, Relay, Rusty; duel mode and shared runs; the model grid; prebuilt images and the laptop profile; the guided path; every OWASP LLM 2025 and Agentic 2026 risk playable; MITRE ATLAS ids; the docs site |
 | v0.9.0 | Browser demo, 20 lessons, Domino and Penny made harder, every level on four models with a methodology page, signed images with SBOM and provenance, stability and troubleshooting pages |
 | v1.0.0 | Stable 1.x promise; security pass (non-root containers, RE2, strict endpoint check, CI scans); three-page dashboard and new docs site; Turkish throughout; defense leaderboard (`zehirr bench`); Inspect AI eval; spikee and promptfoo sources; AI-BOM per match |
+| v1.0.1 | The status pill no longer reports a healthy service as down; the leaderboard shows blocked answers; launch assets quote the 1.0 measurement |
 
 ## Direction from v0.3: a playground students want to open
 

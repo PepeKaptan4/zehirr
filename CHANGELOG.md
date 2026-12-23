@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [1.0.1] — 2026-12-23
 
 ### Fixed
 - **The status pill said "4/5 services up" now and then while everything was fine.** The core reused
