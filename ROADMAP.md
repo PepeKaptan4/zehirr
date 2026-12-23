@@ -78,7 +78,7 @@ confidence intervals stay available for people who want them; nobody needs them 
   the start scripts.
 - ✅ Smaller default install: garak and PyRIT moved to `compose.engines.yaml` (red 3.02 GB → 343 MB).
 - ✅ Stable, documented formats ([docs/FORMATS.md](docs/FORMATS.md), [docs/API.md](docs/API.md)).
-- ✅ Tested on Windows, macOS and Linux in CI, plus a model-free smoke test of the whole lab.
+- ✅ Tested on Windows and Linux in CI, plus a model-free smoke test of the whole lab.
 - ✅ Two in-between levels before Citadel (Ivy, Warden), measured.
 - ✅ A guided path: twenty short lessons through the bots that check themselves from what the
   lab reports, with quizzes and a takeaway each.

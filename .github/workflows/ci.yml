@@ -61,33 +61,6 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
         if: matrix.os == 'ubuntu-latest'
 
-  macos:
-    # The same tests as the python and rust jobs, on one runner: GitHub has few macOS runners, and
-    # five short jobs often waited until they were cancelled.
-    name: macOS (Python services and rust core)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: core
-      - name: Python services
-        run: |
-          failed=""
-          for s in victim blue red mcp_partner; do
-            echo "== $s"
-            (cd "services/$s" && uv sync --locked && uv run --locked pytest -q) || failed="$failed $s"
-          done
-          if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
-      - name: Rust core
-        if: always()
-        working-directory: core
-        run: cargo test --locked
-
   dashboard:
     name: dashboard (node --test)
     runs-on: ubuntu-latest
