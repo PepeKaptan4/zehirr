@@ -1,0 +1,19 @@
+# One pull request per ecosystem and month. Security updates still come at once.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: cargo
+    directory: /core
+    schedule: { interval: monthly }
+    groups: { rust: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: uv
+    directories: [/services/victim, /services/blue, /services/red, /services/mcp_partner]
+    schedule: { interval: monthly }
+    groups: { python: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: docker
+    directories: [/core, /services/victim, /services/blue, /services/red, /services/mcp_partner, /plugins/customer_scope]
+    schedule: { interval: monthly }
+    groups: { images: { patterns: ["*"] } }

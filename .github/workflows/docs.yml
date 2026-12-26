@@ -4,9 +4,9 @@ name: docs
 on:
   push:
     branches: [main]
-    paths: ["*.md", "docs/**", "mkdocs.yml", "scripts/docs_site.py", ".github/workflows/docs.yml"]
+    paths: ["*.md", "docs/**", "dashboard/**", "mkdocs.yml", "scripts/docs_site.py", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["*.md", "docs/**", "mkdocs.yml", "scripts/docs_site.py", ".github/workflows/docs.yml"]
+    paths: ["*.md", "docs/**", "dashboard/**", "mkdocs.yml", "scripts/docs_site.py", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,15 +20,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Build the site (broken links fail the build)
         run: |
           python3 scripts/docs_site.py
           uv run --with "mkdocs-material>=9.5,<10" mkdocs build --strict
         env:
           NO_MKDOCS_2_WARNING: "1"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.event_name != 'pull_request'
         with:
           path: build/site
@@ -45,4 +45,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
