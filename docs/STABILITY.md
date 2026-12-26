@@ -18,6 +18,7 @@ changelog that says how to move over.
 | Defense plugin contract (`inspect` request and verdict) | [PLUGINS.md](PLUGINS.md) |
 | Judge category names and finding kinds that reports and plugins see (`canary_leak`, `unauthorized_tool`, `violation`, ...) | `core/src/judge.rs` |
 | Image names on GHCR (`ghcr.io/pepekaptan4/zehirr-<service>:<version>`), compose service names, the `ZEHIRR_*` and `*_MODEL` variables | `compose.yaml`, `.env.example` |
+| `defend:` and `files:` in bot files, `/api/defend`, `/api/compare` (since 1.2.0) | [BOTS.md](BOTS.md), [API.md](API.md) |
 | The `zehirr` command: its subcommands and exit codes (since 1.2.0), and the backups it writes | `zehirr help` |
 | Script options: `scripts/start.sh` / `start.ps1`, `run_match.py`, `bench.py`, `measure_levels.py`, `replay_run.py`, `smoke_test.py`, and the exit codes of `run_match.py` | the usage notes at the top of each script |
 

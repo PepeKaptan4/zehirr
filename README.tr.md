@@ -59,6 +59,9 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🚩 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
+- **🛡️ Savun**: beş botta taraf değiştirirsin. Filtreleri, kendi kelimelerini ya da daha iyi bir talimatı kur,
+  sonra kapıları aç: zehirr bazıları sürpriz saldırılar ve sıradan müşteriler gönderir. Her saldırıyı durdur,
+  müşterilere de yardım et; herkesi engellemek kazandırmaz.
 - **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk dakika. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.

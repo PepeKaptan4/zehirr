@@ -84,6 +84,20 @@ data back. It stops before changing anything when you edited files that belong t
 - Flags and lessons are in your browser, not in the lab: **⋯ → 💾 Save my progress** in Play. Your own
   files in `bots/` and `packs/` are not part of the backup.
 
+## Cutting the lab off from the internet
+
+Start it once normally, so the models are on the disk. Then:
+
+```bash
+ZEHIRR_OFFLINE=1 ./zehirr start                       # Linux, macOS, Git Bash
+$env:ZEHIRR_OFFLINE = "1"; .\zehirr.cmd start          # PowerShell
+python scripts/check_offline.py                       # tries to get out of every container
+```
+
+Going back is the same command without the variable. The containers are replaced each time; models,
+matches and uploads stay. A small forwarder (`door`) then publishes the dashboard, because Docker can't
+publish a port of a closed network. Plugins that call the internet do not work in this mode.
+
 ## Docker Desktop stops responding
 
 **What it looks like:** `docker` commands hang or fail with

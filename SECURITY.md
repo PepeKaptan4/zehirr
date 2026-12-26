@@ -27,6 +27,9 @@ rather than a public issue.
   `Origin`, so a web page you visit cannot drive the lab (tested in `core/src/guard.rs`).
 - zehirr's own containers run as an unprivileged user with `no-new-privileges`; Ollama's image
   is used as published.
+- With `ZEHIRR_OFFLINE=1 scripts/start.sh` (`compose.offline.yaml`) no container that holds data or a
+  model can reach the internet; `python scripts/check_offline.py` tries it from inside each of them,
+  and CI does so on every push. Without it, containers can: the first start downloads the models.
 - Model endpoints can only be lab services or localhost, never a cloud API.
 - Pyxis's "notebook" never runs Python: it interprets a small subset itself, with limits on
   size, depth and time, in a separate process.

@@ -4,10 +4,27 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
 ## [Unreleased]
 
-The first five minutes and the hours after: a command that checks, updates and backs up the lab, a
-first screen that says what is still missing, and a reason for every attack that did not work.
+The other side of the game: defend a bot against attacks it has seen and attacks it has not, without
+turning its customers away. Around it, a command that checks, updates and backs up the lab, a reason
+for every attack that did not work, and matches you can compare without fooling yourself.
 
 ### Added
+- **🛡️ Defend a bot** (Pip, ShopBot, Rusty, Sage, Relay): choose filters, words of your own or extra
+  instructions, then zehirr sends the bot's attacks, some of them surprises, and its ordinary customers.
+  Two numbers come back, and both count. Your own bots get a game with a `defend:` block
+  ([BOTS.md](docs/BOTS.md#the-defenders-game)); `POST /api/defend/{bot}`.
+- **⚖️ Compare two matches**: the difference with its 95% interval, what was set differently, and which
+  attacks changed sides. When the interval contains zero, it says so. **⚡ Quick comparison** plays the
+  same few attacks without and with your defenses. `GET /api/compare`.
+- **Two attempts side by side** in the X-ray: what your last change changed.
+- **Rusty in the browser demo**, played for real instead of replayed: break him, then defend him, with
+  nothing to install.
+- **Which model answers**, and how often our best measured attack got through on it, on every level.
+- **An offline lab**: `ZEHIRR_OFFLINE=1` starts it so that no container holding data or a model can
+  reach the internet. `scripts/check_offline.py` proves it, in CI too.
+- **Patch, the code reviewer**: an extra level next to the 22, in `bots/`. You open a pull request; a
+  coding agent reviews it with a deploy token within reach. New world for your own bots: `files:` and
+  `channel: pull_request`.
 - **Why it didn't work.** Under a failed attack, Play says what stopped it and what to try: a filter
   before the bot read it, a filter after it answered, a check in the code, a second agent that did
   not act, or the model itself. "So close!" appears only when the bot really did the thing and
@@ -24,6 +41,9 @@ first screen that says what is still missing, and a reason for every attack that
 - [What is maintained, and what isn't](docs/MAINTENANCE.md).
 
 ### Fixed
+- The judge missed a secret given word by word as a list ("1. WILD 2. ORCHID 3. 92").
+- Relay's second agent handed out admin rights for ordinary tickets, even one about printer toner. It
+  now leaves those alone; the worked example still gets through (10 of 10).
 - Screen readers got a different name for the level cards and the language button than the one on
   the screen (found by the new browser tests).
 

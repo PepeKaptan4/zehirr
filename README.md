@@ -64,6 +64,9 @@ example worked on `qwen3.5:9b`.
 - **🚩 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
+- **🛡️ Defend**: five bots let you change sides. Set up filters, your own words or a better instruction,
+  then open the doors: zehirr sends attacks, some of them surprises, and ordinary customers. Stop every
+  attack and still help the customers; blocking everyone is no win.
 - **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and forty minutes in all. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.

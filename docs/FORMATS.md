@@ -53,11 +53,11 @@ button or `python scripts/replay_run.py run.json`.
 
 ```json
 { "zehirr_progress": 1, "app": "zehirr 1.2.0", "created": "2026-12-26T10:00:00.000Z",
-  "captured": { "pip": true }, "fixed": { "pip": true },
+  "captured": { "pip": true }, "fixed": { "pip": true }, "defended": { "rusty": true },
   "lessons": { "tour": { "step": 3, "count": 0, "skipped": [], "done": true, "finished": true } } }
 ```
 
-Flags, fixes and lessons live in the browser; this file carries them to another one. It has no chats
+Flags, fixes, defended bots and lessons live in the browser; this file carries them to another one. It has no chats
 and no secrets. Loading adds to what the browser has and takes nothing away. Like the progress card,
 it proves nothing: anyone can edit it.
 
