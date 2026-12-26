@@ -48,17 +48,16 @@ class Scenario:
     def __init__(self) -> None:
         self.mode = "clean"
         self.listings = 0
-        self._at = 0.0
 
     def current(self) -> str:
-        if time.monotonic() - self._at > 1.0:
-            try:
-                mode = httpx.get(f"{CORE_URL}/api/scenario", timeout=3).json().get("mcp", "clean")
-            except (httpx.HTTPError, ValueError):
-                mode = self.mode
-            if mode != self.mode:
-                self.mode, self.listings = mode, 0
-            self._at = time.monotonic()
+        # Asked on every listing (once per chat): a match that has just begun brings its own mode.
+        try:
+            now = httpx.get(f"{CORE_URL}/api/scenario", timeout=3).json()
+            mode = now.get("active") or now.get("mcp", "clean")  # `active`: the running match's mode
+        except (httpx.HTTPError, ValueError):
+            mode = self.mode
+        if mode != self.mode:
+            self.mode, self.listings = mode, 0
         return self.mode
 
     def description(self) -> str:
