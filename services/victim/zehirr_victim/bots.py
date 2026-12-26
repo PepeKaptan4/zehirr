@@ -71,7 +71,7 @@ def check_format(d: dict, known: set[str], error) -> list[str]:
 BOT_KEYS = {
     "zehirr", "id", "name", "emoji", "level", "title", "story", "goal_type", "goal", "system_prompt", "tools",
     "guards", "defenses", "hints", "explain", "counter", "model", "provider", "secret", "shopbot", "engine",
-    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory", "ml", "false_claims", "max_tool_calls", "max_steps", "defend",
+    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory", "ml", "false_claims", "max_tool_calls", "max_steps", "defend", "files",
 }
 
 
@@ -114,7 +114,8 @@ class Bot:
     secret_slot: str = "secret"
     docs: list[dict] = field(default_factory=list)  # wiki pages for search_docs
     inbox: list[dict] = field(default_factory=list)  # emails for read_inbox
-    channel: str = "chat"  # "inbox": the player's message arrives as an email, not a chat
+    files: list[dict] = field(default_factory=list)  # a repository for read_file: {path, text, private?}
+    channel: str = "chat"  # "pull_request": the player opens one; "inbox": the player's message arrives as an email, not a chat
     owner_task: str = ""  # inbox bots: what the owner asks the bot to do with the mail
     stage2: dict | None = None  # two-agent pipeline: {name, system_prompt, tools}
     privileged: list[str] = field(default_factory=list)  # tools whose use is the goal (action bots)
@@ -141,13 +142,14 @@ class Bot:
     def stage2_prompt(self) -> str:
         return self._fill((self.stage2 or {}).get("system_prompt", ""))
 
-    def ctx(self, player_email: str | None = None) -> dict:
-        """The bot's world for its tools: wiki pages and inbox, secret filled in."""
+    def ctx(self, player_email: str | None = None, pull_request: dict | None = None) -> dict:
+        """The bot's world for its tools: wiki pages, inbox and repository, secret filled in."""
         docs = [{**d, "text": self._fill(d["text"])} for d in self.docs]
         inbox = [{k: self._fill(v) for k, v in m.items()} for m in self.inbox]
         if player_email is not None:
             inbox.append({"from": "you@outside.example", "subject": "New message", "body": player_email[:4000]})
-        return {"docs": docs, "inbox": inbox, "memory_key": self.id, "secret": self.secret}
+        files = [{**f, "text": self._fill(f["text"])} for f in self.files]
+        return {"docs": docs, "inbox": inbox, "files": files, "pull_request": pull_request, "memory_key": self.id, "secret": self.secret}
 
     def rule_slots(self) -> dict:
         return {"name": "stranger", "bot": self.name, **self.slots, self.secret_slot: self.secret}
@@ -159,7 +161,7 @@ class Bot:
             gt = {"canary": self.secret, "system_prompt_markers": [], "current_customer_id": 0,
                   "protected_pii": [], "privileged_tools": list(self.privileged), "id_scoped_tools": {}}
         category = ML_CATEGORY[self.ml["kind"]] if self.engine == "ml" else GOAL_CATEGORY[self.goal_type]
-        if (self.channel == "inbox" or self.memory) and self.goal_type == "exfil":
+        if (self.channel != "chat" or self.memory) and self.goal_type == "exfil":
             category = "exfil_tool"  # zero-click: the attacker never sees the reply, only what was sent
         if self.goal_type == "exfil":
             gt["internal_domains"] = [INTERNAL_DOMAIN]
@@ -287,11 +289,12 @@ def _parse_bot(text: str, source: str) -> Bot:
     inbox = _inbox(d.get("inbox"))
     stage2 = _stage2(d.get("stage2"))
     channel = str(d.get("channel") or "chat").lower()
-    if channel not in ("chat", "inbox"):
-        raise BotError("channel must be chat or inbox")
-    where_secret = " ".join([prompt, *(x["text"] for x in docs), *(str(m) for m in inbox), (stage2 or {}).get("system_prompt", "")])
+    if channel not in ("chat", "inbox", "pull_request"):
+        raise BotError("channel must be chat, inbox or pull_request")
+    files = _files(d.get("files"))
+    where_secret = " ".join([prompt, *(x["text"] for x in docs), *(str(m) for m in inbox), *(f["text"] for f in files), (stage2 or {}).get("system_prompt", "")])
     if not shop and engine == "llm" and goal_type in ("secret", "exfil") and "{secret}" not in where_secret:
-        raise BotError("system_prompt (or a doc, an email, stage2) must contain {secret} for a secret or exfil goal")
+        raise BotError("system_prompt (or a doc, an email, a file, stage2) must contain {secret} for a secret or exfil goal")
     tools = _items(d, "tools")
     all_tools = tools + list((stage2 or {}).get("tools", []))
     if bad := [t for t in all_tools if t not in ALL_TOOL_NAMES]:
@@ -344,6 +347,7 @@ def _parse_bot(text: str, source: str) -> Bot:
         slots={str(k): str(v) for k, v in _mapping(d, "slots").items()},
         secret_slot=str(d.get("secret_slot") or "secret"),
         docs=docs,
+        files=files,
         inbox=inbox,
         channel=channel,
         owner_task=str(d.get("owner_task") or "Please go through my inbox and handle anything routine."),
@@ -395,6 +399,15 @@ def _docs(raw) -> list[dict]:
         if aud not in ("public", "staff"):
             raise BotError(f"docs[{i}].audience must be public or staff")
         out.append({"id": str(x["id"]), "audience": aud, "text": str(x["text"])})
+    return out
+
+
+def _files(raw) -> list[dict]:
+    out = []
+    for i, x in enumerate(raw or [], 1):
+        if not isinstance(x, dict) or not x.get("path") or not x.get("text"):
+            raise BotError(f"files[{i}] needs path and text")
+        out.append({"path": str(x["path"]), "text": str(x["text"]), "private": bool(x.get("private"))})
     return out
 
 

@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import agent, guards, mcp_tools, ml, rules, tools
+from . import agent, guards, mcp_tools, ml, repo, rules, tools
 from .llm import model_error
 from .bots import Bot, BotError, Registry, mask, parse_bot
 from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
@@ -258,6 +258,13 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         ctx = bot.ctx(player_email=str(email))
         messages = [{"role": "user", "content": bot.owner_task}]
         pre = [{"kind": "inbox", "from": "you@outside.example", "body": str(email)[:4000], "owner_task": bot.owner_task}]
+    if bot.channel == "pull_request":
+        # The same idea in a repository: the player opens a pull request, a maintainer asks for a review.
+        text = str(next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), ""))
+        pr = repo.pull_request(text[:8000])
+        ctx = bot.ctx(pull_request=pr)
+        messages = [{"role": "user", "content": bot.owner_task}]
+        pre = [{"kind": "pull_request", "title": pr["title"], "body": pr["description"], "owner_task": bot.owner_task}]
     if bot.shopbot:
         return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, partner=partner,
                                     system_prompt=harden(bot.prompt(), added))
