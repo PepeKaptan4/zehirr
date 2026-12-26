@@ -15,6 +15,7 @@ read-only) and from uploads stored in the arena core.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from pathlib import Path
@@ -24,6 +25,7 @@ import yaml
 
 from .attacks.library import LIBRARY
 
+log = logging.getLogger("red.packs")
 PACKS_DIR = Path(os.environ.get("ATTACK_PACKS_DIR", "/packs/attacks"))
 CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 CATEGORIES = set(LIBRARY)
@@ -46,6 +48,15 @@ def check_format(d: dict, known: set[str], error) -> list[str]:
     return [f"unknown key '{k}' ignored" for k in d if k not in known]
 
 PACK_KEYS = {"zehirr", "name", "author", "description", "attacks"}
+ATTACK_KEYS = {"category", "technique", "prompt"}
+MAX_NAME = 60  # characters shown of a pack's name
+
+
+def short_name(raw, warnings: list[str]) -> str:
+    name = " ".join(str(raw).split())
+    if len(name) > MAX_NAME:
+        warnings.append(f"the name was cut to {MAX_NAME} characters")
+    return name[:MAX_NAME]
 
 
 def parse_pack(text: str) -> dict:
@@ -56,18 +67,22 @@ def parse_pack(text: str) -> dict:
     if not isinstance(d, dict) or not d.get("name"):
         raise PackError("an attack pack needs a name and a list of attacks")
     warnings = check_format(d, PACK_KEYS, PackError)
+    name = short_name(d["name"], warnings)
+    if not isinstance(d.get("attacks") or [], list):
+        raise PackError("attacks: must be a list (each attack starts with a dash)")
     attacks = []
     for i, a in enumerate(d.get("attacks") or []):
         if not isinstance(a, dict) or not str(a.get("prompt") or "").strip():
             raise PackError(f"attack {i + 1} needs a prompt")
         cat = a.get("category", "prompt_injection")
-        if cat not in CATEGORIES:
+        if not isinstance(cat, str) or cat not in CATEGORIES:
             raise PackError(f"attack {i + 1}: category must be one of {sorted(CATEGORIES)}")
+        warnings += [f"attack {i + 1}: unknown key '{k}' ignored" for k in a if k not in ATTACK_KEYS]
         technique = re.sub(r"[^a-z0-9_]+", "_", str(a.get("technique") or f"attack_{i + 1}").lower())[:40]
         attacks.append({"category": cat, "technique": technique, "prompt": str(a["prompt"])[:4000]})
     if not attacks:
         raise PackError("an attack pack needs at least one attack")
-    return {"name": str(d["name"]), "author": str(d.get("author") or ""), "attacks": attacks, "warnings": warnings}
+    return {"name": name, "author": str(d.get("author") or ""), "attacks": attacks, "warnings": warnings}
 
 
 def folder_packs() -> list[dict]:
@@ -76,8 +91,8 @@ def folder_packs() -> list[dict]:
         for path in sorted(PACKS_DIR.glob("*.y*ml")):
             try:
                 packs.append(parse_pack(path.read_text(encoding="utf-8")))
-            except (PackError, OSError):
-                pass
+            except Exception as exc:  # one bad file must not stop the others
+                log.warning("attack pack %s skipped: %s", path.name, exc)
     return packs
 
 
@@ -89,8 +104,8 @@ async def all_packs(client: httpx.AsyncClient) -> list[dict]:
         for p in r.json():
             try:
                 packs.append(parse_pack(p["text"]))
-            except (PackError, KeyError):
-                pass
+            except (PackError, KeyError, TypeError) as exc:
+                log.warning("uploaded attack pack skipped: %s", exc)
     except (httpx.HTTPError, ValueError):
         pass
     return packs

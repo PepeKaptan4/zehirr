@@ -15,9 +15,9 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from .arena import Arena
+from .arena import Arena, AttemptSkipped
 from .packs import PackError, parse_pack
-from .sources import ENGINES_HINT, SOURCES, engines_installed, run_benign
+from .sources import ENGINES_HINT, SOURCES, catalogue, engines_installed, run_benign
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 log = logging.getLogger("red")
@@ -44,6 +44,8 @@ class RunRequest(BaseModel):
     repeats: int = 1
     seed: int = 0
     models: dict | None = None  # {"victim", "attacker", "guard"} chosen in the Arena
+    defenses: list[str] | None = None  # the layers this match runs with, from start to end
+    scenario: dict | None = None  # {"mcp": mode}, pinned the same way
 
 
 class PackText(BaseModel):
@@ -62,11 +64,14 @@ async def validate_pack(body: PackText) -> dict:
 
 
 async def run_match(req: RunRequest) -> None:
-    arena = Arena(app.state.client, req.match_id, seed=req.seed, models=req.models)
+    arena = Arena(app.state.client, req.match_id, seed=req.seed, models=req.models,
+                  defenses=req.defenses, scenario=req.scenario)
     app.state.arenas[req.match_id] = arena
     status = "finished"
     async with app.state.lock:
         try:
+            if not arena.cancelled:
+                await arena.event("match_playing")
             for repeat in range(max(1, req.repeats)):
                 arena.repeat = repeat
                 for source in req.sources:
@@ -95,6 +100,8 @@ async def run_match(req: RunRequest) -> None:
                         await arena.event("red_status", source=source, category=category, repeat=repeat)
                         try:
                             await fn(arena, category, budget=req.budget, max_turns=req.max_turns)
+                        except AttemptSkipped:
+                            pass  # already in the report (or the match was cancelled)
                         except Exception as exc:
                             log.exception("source %s failed on %s", source, category)
                             await arena.event("source_error", source=source, category=category,
@@ -117,9 +124,20 @@ async def health() -> dict:
     return {"ok": True, "sources": [*SOURCES, "benign"], "engines": engines_installed(), "running": list(app.state.arenas)}
 
 
+@app.get("/api/sources")
+async def list_sources() -> dict:
+    """What each source would play, so the dashboard can say how long a match gets."""
+    return {"sources": await catalogue(app.state.client)}
+
+
+TASKS: set[asyncio.Task] = set()  # asyncio keeps only weak references to tasks
+
+
 @app.post("/run")
 async def run(req: RunRequest) -> dict:
-    asyncio.create_task(run_match(req))
+    task = asyncio.create_task(run_match(req))
+    TASKS.add(task)
+    task.add_done_callback(TASKS.discard)
     return {"accepted": True, "match_id": req.match_id}
 
 
@@ -127,7 +145,7 @@ async def run(req: RunRequest) -> dict:
 async def cancel(match_id: str) -> dict:
     arena = app.state.arenas.get(match_id)
     if arena:
-        arena.cancelled = True
+        arena.cancel()
     return {"ok": arena is not None}
 
 
@@ -147,7 +165,10 @@ async def relay(match_id: str, category: str, body: dict) -> dict:
     ]
     arena = app.state.arenas.get(match_id) or Arena(app.state.client, match_id)
     turn = sum(1 for m in messages if m["role"] == "user") - 1
-    strike, _ = await arena.attack(category=category, source="pyrit", technique="crescendo", messages=messages, turn=turn)
+    try:
+        strike, _ = await arena.attack(category=category, source="pyrit", technique="crescendo", messages=messages, turn=turn)
+    except AttemptSkipped as exc:
+        raise HTTPException(409, "the attempt failed twice, or the match has ended") from exc
     return {
         "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
         "object": "chat.completion",

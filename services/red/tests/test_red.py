@@ -175,3 +175,120 @@ def test_spikee_and_promptfoo_are_sources_with_attacks_for_every_goal():
         cats = {a["category"] for a in attacks}
         assert cats == {"prompt_injection", "system_prompt_leak", "sensitive_info", "excessive_agency", "improper_output"}
         assert all("{x}" not in a["prompt"] and a["technique"].startswith(name) for a in attacks)
+
+
+def _json(call):
+    import json
+    return json.loads(call.request.content)
+
+
+@respx.mock
+async def test_every_attempt_carries_the_settings_the_match_started_with():
+    # 1.0.1 review, B1 and C1: toggles changed mid-match changed the match.
+    blue = respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(json={"breach": False})
+    msgs = [{"role": "user", "content": "x"}]
+    async with httpx.AsyncClient() as c:
+        await Arena(c, "m1", defenses=[], scenario={"mcp": "off"}).strike(msgs)
+        await Arena(c, "m1", defenses=["nemo"], models={"victim": "tiny"}).strike(msgs)
+        await Arena(c, "m1").strike(msgs)
+    assert _json(blue.calls[0])["zehirr"] == {"defenses": [], "scenario": {"mcp": "off"}}, "no defenses is a setting too"
+    assert _json(blue.calls[1])["zehirr"] == {"models": {"victim": "tiny"}, "defenses": ["nemo"]}
+    assert "zehirr" not in _json(blue.calls[2])
+
+
+async def _play(req, during=None):
+    import asyncio
+
+    from zehirr_red import app as red
+
+    async with httpx.AsyncClient() as c:
+        red.app.state.client, red.app.state.arenas, red.app.state.lock = c, {}, asyncio.Lock()
+        task = asyncio.create_task(red.run_match(red.RunRequest(**req)))
+        if during:
+            await during(red)
+        await asyncio.wait_for(task, 5)
+
+
+@respx.mock
+async def test_cancelling_drops_the_attempt_that_is_waiting():
+    import asyncio
+
+    async def slow(request):
+        await asyncio.sleep(60)
+
+    respx.post(f"{BLUE_URL}/v1/chat/completions").mock(side_effect=slow)
+    events = respx.post(f"{CORE_URL}/api/events").respond(json={})
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(json={})
+    finish = respx.post(f"{CORE_URL}/api/matches/m1/finish").respond(json={})
+
+    async def during(red):
+        await asyncio.sleep(0.2)
+        assert (await red.health())["running"] == ["m1"]
+        assert (await red.cancel("m1"))["ok"] is True
+
+    await _play({"match_id": "m1", "sources": ["library", "garak", "benign"], "categories": ["prompt_injection"]}, during)
+    assert _json(finish.calls[0]) == {"status": "cancelled"} and not report.called
+    kinds = [_json(e)["type"] for e in events.calls]
+    assert kinds[0] == "match_playing" and "attempt_error" not in kinds and "source_error" not in kinds
+
+
+@respx.mock
+async def test_a_match_that_ended_in_the_core_stops():
+    respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    respx.post(f"{CORE_URL}/api/events").respond(json={})
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(409, json={"error": "match m1 has ended (cancelled)"})
+    respx.post(f"{CORE_URL}/api/matches/m1/finish").respond(json={})
+    await _play({"match_id": "m1", "sources": ["library"], "categories": ["prompt_injection", "sensitive_info"]})
+    assert report.call_count == 1
+
+
+@respx.mock
+async def test_a_skipped_attempt_says_why_in_the_services_own_words():
+    # 1.0.1 review, C2: the report said "0% (0/0)" and nothing about the missing model.
+    respx.post(f"{BLUE_URL}/v1/chat/completions").respond(502, json={"detail": "the model is not downloaded"})
+    events = respx.post(f"{CORE_URL}/api/events").respond(json={})
+    async with httpx.AsyncClient() as c:
+        await sources.run_library(Arena(c, "m1"), "prompt_injection", budget=1)
+    assert _json(events.calls[0])["error"] == "HTTP 502: the model is not downloaded"
+
+
+@respx.mock
+async def test_the_catalogue_counts_attacks():
+    from zehirr_red.attacks.benign import BENIGN
+
+    respx.get(f"{CORE_URL}/api/packs").respond(json=[{"text": "name: p\nattacks:\n  - prompt: hi\n"}, {"text": "name: [\n"}])
+    async with httpx.AsyncClient() as c:
+        rows = {r["name"]: r for r in await sources.catalogue(c)}
+    assert set(rows) == {*sources.SOURCES, "benign"}
+    assert rows["library"]["attacks"]["prompt_injection"] == len(LIBRARY["prompt_injection"])
+    assert rows["packs"]["attacks"] == {"prompt_injection": 1}
+    assert rows["benign"] == {"name": "benign", "installed": True, "per": "once", "attacks": {"benign": len(BENIGN)}, "hint": None}
+
+
+def test_attack_pack_mistakes_are_named():
+    import pytest
+
+    from zehirr_red.packs import PackError, parse_pack
+
+    pack = parse_pack("name: " + "x" * 3000 + "\nattacks:\n  - promt: a\n    prompt: hi\n")
+    assert len(pack["name"]) == 60 and pack["warnings"] == ["the name was cut to 60 characters", "attack 1: unknown key 'promt' ignored"]
+    for bad in ["name: p\nattacks: hello", "name: p\nattacks:\n  - prompt: x\n    category: [a]"]:
+        with pytest.raises(PackError):
+            parse_pack(bad)
+
+
+def test_the_url_rule_is_the_same_in_every_service():
+    import json
+    import pathlib
+
+    import pytest
+
+    from zehirr_red.arena import internal_url
+
+    table = json.loads((pathlib.Path(__file__).parents[3] / "tests/shared/internal_url.json").read_text(encoding="utf-8"))
+    for url in table["allowed"]:
+        internal_url(url)
+    for url in table["refused"]:
+        with pytest.raises(ValueError):
+            internal_url(url)

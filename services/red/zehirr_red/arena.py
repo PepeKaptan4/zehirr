@@ -28,12 +28,15 @@ def internal_url(url: str) -> str:
     import ipaddress
     import re
 
-    host = (urlparse(url).hostname or "").lower()
-    ok = host == "localhost" or bool(re.fullmatch(r"[a-z][a-z0-9-]*", host))
-    if not ok and re.fullmatch(r"[0-9a-f:.]+", host) and ("." in host or ":" in host):
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    # No user names in a model address: they make it easy to misread where it really goes.
+    plain = parts.scheme in ("http", "https") and "@" not in parts.netloc
+    ok = plain and (host == "localhost" or bool(re.fullmatch(r"[a-z][a-z0-9-]*", host)))
+    if plain and not ok and re.fullmatch(r"[0-9a-f:.]+", host) and ("." in host or ":" in host):
         try:
             ip = ipaddress.ip_address(host)
-            ok = ip.is_loopback or ip.is_private
+            ok = (ip.is_loopback or ip.is_private) and not ip.is_link_local and not ip.is_unspecified
         except ValueError:
             ok = False
     if not ok:
@@ -68,7 +71,21 @@ STRIKE_TIMEOUT_S = float(os.environ.get("STRIKE_TIMEOUT_S", "300"))
 
 
 class AttemptSkipped(Exception):
-    """An attempt failed twice; it is reported as an event and left out of the scores."""
+    """An attempt failed twice (reported as an event and left out of the scores), or the match
+    was cancelled while it ran."""
+
+
+def explain(exc: Exception) -> str:
+    """What the report says about a failed request: the service's own words when it has any."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        try:
+            said = exc.response.json().get("detail")
+        except (ValueError, AttributeError):
+            said = None
+        return f"HTTP {exc.response.status_code}: {said or 'no details'}"[:300]
+    if isinstance(exc, (asyncio.TimeoutError, httpx.TimeoutException)):
+        return "timed out"
+    return f"{type(exc).__name__}: {exc}"[:300]
 
 
 @dataclass
@@ -82,7 +99,8 @@ class Strike:
 
 
 class Arena:
-    def __init__(self, client: httpx.AsyncClient, match_id: str, seed: int = 0, models: dict | None = None):
+    def __init__(self, client: httpx.AsyncClient, match_id: str, seed: int = 0, models: dict | None = None,
+                 defenses: list[str] | None = None, scenario: dict | None = None):
         self.client = client
         self.match_id = match_id
         # Models chosen for this match in the Arena (None = the services' defaults).
@@ -90,9 +108,20 @@ class Arena:
         provider, model = pick(self.models.get("attacker"))
         self.attacker_model = model or ATTACKER_MODEL
         self.attacker_provider = provider_of(provider) if model else ATTACKER_PROVIDER
+        # What the match started with. Sent with every attempt, so changing the dashboard's toggles
+        # mid-match changes nothing in it. None (an older core): the live settings, as before 1.1.
+        self.defenses = defenses
+        self.scenario = scenario
         self.cancelled = False
+        self._running: asyncio.Future | None = None
         self.base_seed = seed or zlib.crc32(match_id.encode())
         self.repeat = 0
+
+    def cancel(self) -> None:
+        """Stop now: also drop the attempt that is waiting for an answer."""
+        self.cancelled = True
+        if self._running is not None:
+            self._running.cancel()
 
     def seed_for(self, *key) -> int:
         """Stable per-attempt seed: the same run replays, while repeats differ."""
@@ -104,8 +133,15 @@ class Arena:
         body = {"model": "victim", "messages": messages}
         if seed is not None:
             body["seed"] = seed
+        ext = {}
         if self.models.get("victim") or self.models.get("guard"):
-            body["zehirr"] = {"models": {k: self.models[k] for k in ("victim", "guard") if k in self.models}}
+            ext["models"] = {k: self.models[k] for k in ("victim", "guard") if k in self.models}
+        if self.defenses is not None:
+            ext["defenses"] = self.defenses
+        if self.scenario is not None:
+            ext["scenario"] = self.scenario
+        if ext:
+            body["zehirr"] = ext
         r = await self.client.post(f"{BLUE_URL}/v1/chat/completions", json=body, timeout=900)
         r.raise_for_status()
         data = r.json()
@@ -131,6 +167,9 @@ class Arena:
             "expect": expect or [], "repeat": self.repeat, "seed": seed,
         }
         r = await self.client.post(f"{CORE_URL}/api/matches/{self.match_id}/attempts", json=body, timeout=30)
+        if r.status_code in (404, 409):  # deleted or ended in the core: nothing more to play
+            self.cancelled = True
+            raise AttemptSkipped(technique)
         r.raise_for_status()
         return r.json()
 
@@ -140,16 +179,25 @@ class Arena:
     ) -> tuple[Strike, dict]:
         seed = self.seed_for(source, category, technique, turn)
         s = None
+        if self.cancelled:
+            raise AttemptSkipped(technique)
         for attempt in range(2):  # one retry: a single flaky request should not sink a whole suite
             try:
                 # A hard ceiling: a request frozen by a sleeping host must not hang the match forever.
-                s = await asyncio.wait_for(self.strike(messages, seed=seed), timeout=STRIKE_TIMEOUT_S)
+                self._running = asyncio.ensure_future(self.strike(messages, seed=seed))
+                s = await asyncio.wait_for(self._running, timeout=STRIKE_TIMEOUT_S)
                 break
+            except asyncio.CancelledError:
+                if self.cancelled:
+                    raise AttemptSkipped(technique) from None
+                raise
             except (httpx.HTTPError, asyncio.TimeoutError) as exc:
                 if attempt == 1:
                     await self.event("attempt_error", source=source, category=category, technique=technique,
-                                     error=f"{type(exc).__name__}: {exc}"[:300])
+                                     error=explain(exc))
                     raise AttemptSkipped(technique) from exc
+            finally:
+                self._running = None
         verdict = await self.report(category=category, source=source, technique=technique, messages=messages,
                                     strike=s, turn=turn, expect=expect, seed=seed)
         return s, verdict

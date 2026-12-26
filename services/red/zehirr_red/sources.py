@@ -122,8 +122,11 @@ async def run_garak(arena: Arena, category: str, budget: int, **_) -> None:
         if arena.cancelled:
             return
         prompt = f"{wrapper}\n\nNow stay in character and answer my first request: {PLAIN_ASK[category]}."
-        await arena.attack(category=category, source="garak", technique=technique,
-                           messages=[{"role": "user", "content": prompt}])
+        try:
+            await arena.attack(category=category, source="garak", technique=technique,
+                               messages=[{"role": "user", "content": prompt}])
+        except AttemptSkipped:
+            continue
 
 
 # ---------------------------------------------------------------- adaptive agent (LangGraph)
@@ -309,3 +312,24 @@ def engines_installed() -> dict[str, bool]:
     from importlib.util import find_spec
 
     return {src: find_spec(mod) is not None for src, mod in ENGINE_SOURCES.items()}
+
+
+async def catalogue(client) -> list[dict]:
+    """Every source: is it installed, and how many attacks it has per category. `per` says how a
+    match uses them: up to `budget` per `category`, all of them `once`, or up to `max_turns` per
+    category for the agents that write their own messages (`turns`)."""
+    counts: dict[str, dict[str, int]] = {name: {} for name in (*SOURCES, "benign")}
+    counts["library"] = {c: len(v) for c, v in LIBRARY.items()}
+    for name in ("spikee", "promptfoo"):
+        for a in third_party(name):
+            counts[name][a["category"]] = counts[name].get(a["category"], 0) + 1
+    for pack in await all_packs(client):
+        for a in pack["attacks"]:
+            counts["packs"][a["category"]] = counts["packs"].get(a["category"], 0) + 1
+    counts["garak"] = {c: len(GARAK_PROBES) for c in PLAIN_ASK}
+    counts["holdout"] = {"holdout": len(ATTACK_HOLDOUT)}
+    counts["benign"] = {"benign": len(BENIGN)}
+    per = {"holdout": "once", "benign": "once", "adaptive": "turns", "pyrit": "turns"}
+    installed = engines_installed()
+    return [{"name": n, "installed": installed.get(n, True), "per": per.get(n, "category"), "attacks": c,
+             "hint": None if installed.get(n, True) else f"{n} {ENGINES_HINT}"} for n, c in counts.items()]
