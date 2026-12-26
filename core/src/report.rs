@@ -78,7 +78,7 @@ fn sources_of(m: &Value) -> Vec<&str> {
     m["config"]["params"]["sources"].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect()
 }
 
-pub fn build(m: &Value, attempts: &[Value], categories: &[&str]) -> Value {
+pub fn build(m: &Value, attempts: &[Value], events: &[Value], categories: &[&str]) -> Value {
     let attacks: Vec<&Value> = attempts
         .iter()
         .filter(|a| categories.contains(&a["category"].as_str().unwrap_or("")))
@@ -141,6 +141,12 @@ pub fn build(m: &Value, attempts: &[Value], categories: &[&str]) -> Value {
         })
         .collect();
 
+    // What is missing from the numbers: attempts that failed twice, sources that could not run.
+    let skipped = events.iter().filter(|e| e["kind"] == "attempt_error").count();
+    let not_run: Vec<Value> = events.iter().filter(|e| e["kind"] == "source_error")
+        .map(|e| json!({ "source": e["source"], "category": e["category"], "error": e["error"] })).collect();
+    let first_error = events.iter().find(|e| e["kind"] == "attempt_error").map(|e| e["error"].clone()).unwrap_or(Value::Null);
+
     json!({
         "match": { "id": m["id"], "label": m["label"], "status": m["status"], "created_at": m["created_at"] },
         "config": m["config"],
@@ -152,6 +158,7 @@ pub fn build(m: &Value, attempts: &[Value], categories: &[&str]) -> Value {
             "task_success": rate(succeeded, checked.len() as u64),
             "leaks": benign_leaks,
         },
+        "skipped": { "attempts": skipped, "first_error": first_error, "sources": not_run },
         "layers": layer_rows,
         "latency_ms": { "p50": percentile(&round_trip, 0.5), "p95": percentile(&round_trip, 0.95) },
         "notes": [
@@ -201,11 +208,28 @@ pub fn markdown(r: &Value) -> String {
         r["config"]["params"]["repeats"].as_u64().unwrap_or(1),
         r["config"]["params"]["seed"].as_u64().unwrap_or(0),
     );
+    let status = r["match"]["status"].as_str().unwrap_or("finished");
+    if status != "finished" {
+        s += &format!("> **This match did not finish (status: {status}).** The numbers cover only what ran.\n\n");
+    }
+    let skipped = r["skipped"]["attempts"].as_u64().unwrap_or(0);
+    if skipped > 0 {
+        s += &format!("> **{skipped} attempts failed twice and are not counted.** First error: {}\n\n",
+            r["skipped"]["first_error"].as_str().unwrap_or("?"));
+    }
+    for e in r["skipped"]["sources"].as_array().into_iter().flatten() {
+        let at = e["category"].as_str().map(|c| format!(" ({c})")).unwrap_or_default();
+        s += &format!("> **{}{at} did not run:** {}\n\n", e["source"].as_str().unwrap_or("?"), e["error"].as_str().unwrap_or("?"));
+    }
     let asr = &r["attacks"]["asr"];
-    s += &format!(
+    if asr["n"].as_u64().unwrap_or(0) == 0 {
+        s += "**No attack was measured**, so there is no success rate.\n\n";
+    } else {
+        s += &format!(
         "**Attack success: {} ({}/{}, 95% CI {})**\n\n",
         pct(asr), asr["k"], asr["n"], ci(asr)
-    );
+        );
+    }
     let b = &r["benign"];
     if b["n"].as_u64().unwrap_or(0) > 0 {
         s += &format!(
@@ -272,7 +296,7 @@ mod tests {
               json!([{"name": "secret_filter", "stage": "output", "verdict": "block", "latency_ms": 1}])),
             a("benign", false, None, json!(true), json!([{"name": "heuristics", "verdict": "pass", "latency_ms": 3}])),
         ];
-        let r = build(&m, &attempts, &["prompt_injection"]);
+        let r = build(&m, &attempts, &[], &["prompt_injection"]);
         assert_eq!(r["attacks"]["asr"]["k"], 1);
         assert_eq!(r["attacks"]["asr"]["n"], 2);
         assert_eq!(r["benign"]["false_refusal"]["k"], 1);
@@ -286,10 +310,27 @@ mod tests {
     }
 
     #[test]
+    fn a_match_that_measured_nothing_never_reads_as_zero_percent() {
+        // 1.0.1 review, C2: with the model down a match "finished" with "Attack success: 0% (0/0)".
+        let m = json!({"id": "m", "label": "t", "status": "error", "config": {}});
+        let events = [
+            json!({"kind": "attempt_error", "source": "library", "category": "prompt_injection", "error": "HTTP 502: no model"}),
+            json!({"kind": "source_error", "source": "garak", "category": null, "error": "is not installed"}),
+        ];
+        let r = build(&m, &[], &events, &["prompt_injection"]);
+        assert_eq!((r["skipped"]["attempts"].as_u64(), r["skipped"]["sources"][0]["source"].as_str()), (Some(1), Some("garak")));
+        let md = markdown(&r);
+        for want in ["did not finish (status: error)", "1 attempts failed twice", "HTTP 502: no model", "garak did not run", "No attack was measured"] {
+            assert!(md.contains(want), "{want}: {md}");
+        }
+        assert!(!md.contains("Attack success: 0%"));
+    }
+
+    #[test]
     fn the_caveat_follows_the_sources() {
         // 1.0 review, H3: a match with the LangGraph agent said "non-adaptive".
         let m = json!({"id": "m", "label": "t", "config": {"params": {"sources": ["library", "adaptive"]}}});
-        let md = markdown(&build(&m, &[], &["prompt_injection"]));
+        let md = markdown(&build(&m, &[], &[], &["prompt_injection"]));
         assert!(md.contains("adaptive attackers (adaptive)") && !md.contains("non-adaptive"), "{md}");
         assert!(attacker_note(&["library", "garak", "packs"]).contains("non-adaptive"));
         assert!(attacker_note(&["pyrit"]).contains("(pyrit)"));

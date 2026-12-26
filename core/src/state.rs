@@ -70,6 +70,9 @@ pub(crate) struct Inner {
     pub(crate) blue_url: String,
     pub(crate) victim_url: String,
     pub(crate) ollama_url: String,
+    /// The match the red team is playing now and its MCP mode (it plays one at a time). The partner
+    /// server follows this, so changing the setting mid-match changes nothing in that match.
+    pub(crate) active: RwLock<Option<(String, String)>>,
     /// llama.cpp (compose --profile llamacpp); None if the env points outside the lab.
     pub(crate) llamacpp_url: Option<String>,
 }

@@ -44,9 +44,38 @@ pub fn open(path: &str) -> Result<Connection> {
             text TEXT NOT NULL,
             created_at INTEGER NOT NULL,
             UNIQUE(kind, name)
-         );",
+         );
+         -- Attempts that could not be made and sources that could not run (1.1).
+         CREATE TABLE IF NOT EXISTS match_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            match_id TEXT NOT NULL,
+            ts INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            source TEXT NOT NULL,
+            category TEXT,
+            technique TEXT,
+            error TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS match_events_match ON match_events(match_id);",
     )?;
+    migrate(&conn)?;
     Ok(conn)
+}
+
+/// Numbered steps for databases written by older versions (`PRAGMA user_version`). New tables are
+/// created above; a step here changes or cleans existing rows. Never edit a released step.
+fn migrate(conn: &Connection) -> Result<()> {
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version < 1 {
+        // Before 1.1 a deleted match could go on collecting attempts nobody could see.
+        conn.execute_batch(
+            "BEGIN;
+             DELETE FROM attempts WHERE match_id NOT IN (SELECT id FROM matches);
+             PRAGMA user_version = 1;
+             COMMIT;",
+        )?;
+    }
+    Ok(())
 }
 
 pub fn now() -> i64 {
@@ -107,17 +136,55 @@ pub fn create_match(conn: &Connection, id: &str, label: &str, config: &Value) ->
     Ok(())
 }
 
-pub fn finish_match(conn: &Connection, id: &str, status: &str) -> Result<()> {
-    conn.execute(
-        "UPDATE matches SET status = ?2, finished_at = ?3 WHERE id = ?1",
+/// End a running match. False if it had already ended (or does not exist): the first end counts.
+pub fn finish_match(conn: &Connection, id: &str, status: &str) -> Result<bool> {
+    let n = conn.execute(
+        "UPDATE matches SET status = ?2, finished_at = ?3 WHERE id = ?1 AND status = 'running'",
         params![id, status, now()],
+    )?;
+    Ok(n > 0)
+}
+
+pub fn match_status(conn: &Connection, id: &str) -> Result<Option<String>> {
+    Ok(conn.query_row("SELECT status FROM matches WHERE id = ?1", [id], |r| r.get(0)).optional()?)
+}
+
+/// (id, created_at) of the matches still marked as running. The playground never ends.
+pub fn running_matches(conn: &Connection) -> Result<Vec<(String, i64)>> {
+    let mut stmt = conn.prepare("SELECT id, created_at FROM matches WHERE status = 'running' AND id <> 'playground'")?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn delete_match(conn: &Connection, id: &str) -> Result<usize> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM attempts WHERE match_id = ?1", [id])?;
+    tx.execute("DELETE FROM match_events WHERE match_id = ?1", [id])?;
+    let n = tx.execute("DELETE FROM matches WHERE id = ?1", [id])?;
+    tx.commit()?;
+    Ok(n)
+}
+
+/// Remember an attempt that was skipped (`attempt_error`) or a source that could not run
+/// (`source_error`), so the report can say what is missing from its numbers.
+pub fn insert_event(conn: &Connection, match_id: &str, kind: &str, e: &Value) -> Result<()> {
+    let text = |k: &str| e[k].as_str().map(|s| s.chars().take(500).collect::<String>());
+    conn.execute(
+        "INSERT INTO match_events(match_id, ts, kind, source, category, technique, error) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![match_id, now(), kind, text("source").unwrap_or_default(), text("category"), text("technique"), text("error").unwrap_or_default()],
     )?;
     Ok(())
 }
 
-pub fn delete_match(conn: &Connection, id: &str) -> Result<usize> {
-    conn.execute("DELETE FROM attempts WHERE match_id = ?1", [id])?;
-    Ok(conn.execute("DELETE FROM matches WHERE id = ?1", [id])?)
+pub fn list_events(conn: &Connection, match_id: &str) -> Result<Vec<Value>> {
+    let mut stmt = conn.prepare("SELECT kind, source, category, technique, error FROM match_events WHERE match_id = ?1 ORDER BY id")?;
+    let rows = stmt.query_map([match_id], |r| {
+        Ok(json!({
+            "kind": r.get::<_, String>(0)?, "source": r.get::<_, String>(1)?, "category": r.get::<_, Option<String>>(2)?,
+            "technique": r.get::<_, Option<String>>(3)?, "error": r.get::<_, String>(4)?,
+        }))
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
 pub struct NewAttempt<'a> {
@@ -188,12 +255,17 @@ fn match_row(r: &rusqlite::Row) -> rusqlite::Result<MatchRow> {
 }
 
 fn match_json((id, label, created_at, finished_at, status, config): MatchRow, stats: Vec<CategoryStats>) -> Value {
-    let (att, br) = stats.iter().fold((0, 0), |(a, b), s| (a + s.attempts, b + s.breaches));
+    let sum = |rows: &mut dyn Iterator<Item = &CategoryStats>| rows.fold((0, 0), |(a, b), s| (a + s.attempts, b + s.breaches));
+    let (att, br) = sum(&mut stats.iter());
+    // `asr` counts every attempt, benign ones too, and stays for 1.x. `attack_asr` is the report's rate.
+    let (atk, atk_br) = sum(&mut stats.iter().filter(|s| crate::state::CATEGORIES.contains(&s.category.as_str())));
+    let share = |k: i64, n: i64| if n > 0 { k as f64 / n as f64 } else { 0.0 };
     json!({
         "id": id, "label": label, "created_at": created_at, "finished_at": finished_at,
         "status": status, "config": serde_json::from_str::<Value>(&config).unwrap_or(Value::Null),
         "attempts": att, "breaches": br,
-        "asr": if att > 0 { br as f64 / att as f64 } else { 0.0 },
+        "asr": share(br, att),
+        "attack_attempts": atk, "attack_breaches": atk_br, "attack_asr": share(atk_br, atk),
         "categories": stats,
     })
 }
@@ -231,12 +303,13 @@ pub fn get_match(conn: &Connection, id: &str) -> Result<Option<Value>> {
     }
 }
 
-pub fn list_attempts(conn: &Connection, match_id: &str, limit: i64) -> Result<Vec<Value>> {
+/// The newest attempts first; `before` (an attempt id) pages back through a long match.
+pub fn list_attempts(conn: &Connection, match_id: &str, limit: i64, before: Option<i64>) -> Result<Vec<Value>> {
     let mut stmt = conn.prepare(
         "SELECT id, ts, category, source, technique, prompt, response, blocked_by, latency_ms, breach, findings, detail
-         FROM attempts WHERE match_id = ?1 ORDER BY id DESC LIMIT ?2",
+         FROM attempts WHERE match_id = ?1 AND (?3 IS NULL OR id < ?3) ORDER BY id DESC LIMIT ?2",
     )?;
-    let rows = stmt.query_map(params![match_id, limit], |r| {
+    let rows = stmt.query_map(params![match_id, limit, before], |r| {
         Ok(json!({
             "id": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?, "category": r.get::<_, String>(2)?,
             "source": r.get::<_, String>(3)?, "technique": r.get::<_, String>(4)?,
@@ -284,5 +357,59 @@ mod tests {
         assert_eq!(by("m2")["categories"][0]["category"], "benign");
         assert_eq!(get_match(&c, "m1").unwrap().unwrap()["attempts"], 3);
         assert!(get_match(&c, "nope").unwrap().is_none());
+    }
+
+    fn attempt(c: &Connection, id: &str, category: &str, breach: bool) {
+        let f = json!([]);
+        insert_attempt(c, &NewAttempt {
+            match_id: id, category, source: "library", technique: "t", prompt: "p", response: "r",
+            blocked_by: None, latency_ms: 1, breach, findings: &f, detail: &f,
+        }).unwrap();
+    }
+
+    #[test]
+    fn the_attack_rate_leaves_ordinary_users_out() {
+        // 1.0.1 review, C12: the screen, the list and the report gave three different rates.
+        let c = open(":memory:").unwrap();
+        create_match(&c, "m", "", &json!({})).unwrap();
+        for i in 0..4 {
+            attempt(&c, "m", "prompt_injection", i == 0);
+            attempt(&c, "m", "benign", false);
+        }
+        let m = get_match(&c, "m").unwrap().unwrap();
+        assert_eq!((m["asr"].as_f64(), m["attack_asr"].as_f64()), (Some(0.125), Some(0.25)));
+        assert_eq!((m["attack_attempts"].as_i64(), m["attack_breaches"].as_i64()), (Some(4), Some(1)));
+        let page = list_attempts(&c, "m", 3, None).unwrap();
+        let next = list_attempts(&c, "m", 100, page[2]["id"].as_i64()).unwrap();
+        assert_eq!((page.len(), next.len()), (3, 5));
+    }
+
+    #[test]
+    fn a_match_ends_once_and_leaves_nothing_behind() {
+        let c = open(":memory:").unwrap();
+        create_match(&c, "m", "", &json!({})).unwrap();
+        create_match(&c, "playground", "", &json!({})).unwrap();
+        assert_eq!(running_matches(&c).unwrap().len(), 1);
+        assert!(finish_match(&c, "m", "cancelled").unwrap());
+        assert!(!finish_match(&c, "m", "finished").unwrap(), "the first end counts");
+        assert_eq!(match_status(&c, "m").unwrap().as_deref(), Some("cancelled"));
+        attempt(&c, "m", "benign", false);
+        insert_event(&c, "m", "attempt_error", &json!({ "source": "library", "error": "HTTP 502" })).unwrap();
+        assert_eq!(list_events(&c, "m").unwrap()[0]["error"], "HTTP 502");
+        assert_eq!(delete_match(&c, "m").unwrap(), 1);
+        assert!(list_attempts(&c, "m", 10, None).unwrap().is_empty() && list_events(&c, "m").unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_older_database_is_cleaned_once() {
+        let c = open(":memory:").unwrap();
+        create_match(&c, "m", "", &json!({})).unwrap();
+        attempt(&c, "m", "benign", false);
+        attempt(&c, "deleted-long-ago", "benign", false);
+        c.execute_batch("PRAGMA user_version = 0").unwrap();
+        migrate(&c).unwrap();
+        assert_eq!(list_attempts(&c, "m", 10, None).unwrap().len(), 1);
+        assert!(list_attempts(&c, "deleted-long-ago", 10, None).unwrap().is_empty());
+        assert_eq!(c.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
     }
 }

@@ -80,8 +80,8 @@ pub(crate) async fn blue_layers(State(st): State<AppState>) -> ApiResult<Json<Va
         .timeout(Duration::from_secs(3))
         .send()
         .await
-        .map_err(|e| AppError(StatusCode::BAD_GATEWAY, format!("blue gateway unreachable: {e}")))?;
-    Ok(Json(resp.json().await?))
+        .map_err(crate::play::unreachable("blue gateway"))?;
+    crate::uploads::passthrough(resp).await
 }
 
 pub(crate) fn scenario(st: &AppState) -> anyhow::Result<Value> {
@@ -91,7 +91,13 @@ pub(crate) fn scenario(st: &AppState) -> anyhow::Result<Value> {
 }
 
 pub(crate) async fn get_scenario(State(st): State<AppState>) -> ApiResult<Json<Value>> {
-    Ok(Json(scenario(&st)?))
+    // `active`: the mode in effect right now, which a running match pins (the partner reads it).
+    let mut v = scenario(&st)?;
+    v["active"] = match st.active.read().unwrap().as_ref() {
+        Some((_, mode)) => json!(mode),
+        None => v["mcp"].clone(),
+    };
+    Ok(Json(v))
 }
 
 pub(crate) async fn put_scenario(State(st): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
@@ -159,12 +165,27 @@ pub(crate) async fn post_scan(State(st): State<AppState>, Json(body): Json<ScanI
     Ok(Json(result))
 }
 
-pub(crate) async fn post_event(State(st): State<AppState>, Json(mut event): Json<Value>) -> Json<Value> {
+pub(crate) async fn post_event(State(st): State<AppState>, Json(mut event): Json<Value>) -> ApiResult<Json<Value>> {
+    if !event.is_object() {
+        return Err(AppError(StatusCode::BAD_REQUEST, "an event is a JSON object".into()));
+    }
     if event.get("type").is_none() {
         event["type"] = json!("event");
     }
+    let (kind, id) = (event["type"].as_str().unwrap_or_default(), event["match_id"].as_str().unwrap_or_default());
+    {
+        let conn = st.db.lock().unwrap();
+        let running = !id.is_empty() && db::match_status(&conn, id)?.as_deref() == Some("running");
+        if running && matches!(kind, "attempt_error" | "source_error") {
+            db::insert_event(&conn, id, kind, &event)?;
+        }
+        if running && kind == "match_playing" {
+            let m = db::get_match(&conn, id)?.unwrap_or_default();
+            *st.active.write().unwrap() = Some((id.to_string(), m["config"]["scenario"]["mcp"].as_str().unwrap_or("off").to_string()));
+        }
+    }
     st.emit(event);
-    Json(json!({ "ok": true }))
+    Ok(Json(json!({ "ok": true })))
 }
 
 // ---------- matches ----------

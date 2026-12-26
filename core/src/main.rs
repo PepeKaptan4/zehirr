@@ -54,6 +54,7 @@ async fn main() -> anyhow::Result<()> {
         db: Mutex::new(conn),
         tx,
         gt: RwLock::new(gt),
+        active: RwLock::new(None),
         http: http_client()?,
         red_url: env("RED_URL", "http://localhost:8003"),
         blue_url: env("BLUE_URL", "http://localhost:8002"),
@@ -62,6 +63,8 @@ async fn main() -> anyhow::Result<()> {
             .ok_or_else(|| anyhow::anyhow!("OLLAMA_URL must be a local service (a compose name, localhost or a private IP)"))?,
         llamacpp_url: models::internal_url(&env("LLAMACPP_URL", "http://llamacpp:8080")),
     }));
+
+    tokio::spawn(matches::watch_lost_matches(state.clone()));
 
     let app = Router::new()
         .route("/ws", get(api::ws_handler))
@@ -75,17 +78,21 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/events", post(api::post_event))
         .route("/api/playground", post(matches::playground))
         .route("/api/models", get(models::list))
+        .route("/api/sources", get(matches::sources))
+        .route("/v1/chat/completions", post(play::chat_completions))
         .route("/api/bots", get(play::bots))
         .route("/api/play/pages", get(uploads::get_pages).post(uploads::post_page))
         .route("/api/play/pages/{slug}", axum::routing::delete(uploads::delete_page))
         .route("/api/lab/reset", post(uploads::reset_lab))
         .route("/api/play/{bot}", post(play::play))
         .route("/api/play/{bot}/reset", post(play::reset))
+        .route("/api/play/{bot}/forget", post(play::forget))
         .route("/api/packs", get(uploads::list_packs).post(uploads::add_pack))
         .route("/api/packs/{id}", axum::routing::delete(uploads::delete_pack))
         .route("/api/duel", post(play::duel))
         .route("/api/matches", get(matches::list_matches).post(matches::start_match))
         .route("/api/matches/{id}", get(matches::get_match).delete(matches::delete_match))
+        .route("/api/matches/{id}/cancel", post(matches::cancel_match))
         .route("/api/matches/{id}/attempts", post(matches::post_attempt))
         .route("/api/matches/{id}/finish", post(matches::finish_match))
         .route("/api/matches/{id}/report", get(matches::match_report))
@@ -96,6 +103,8 @@ async fn main() -> anyhow::Result<()> {
         // (and DNS rebinding) from driving the lab through the user's browser.
         .layer(axum::middleware::from_fn(guard::revalidate_dashboard))
         .layer(axum::middleware::from_fn(guard::local_only))
+        .layer(axum::middleware::from_fn(guard::json_errors))
+        .layer(axum::middleware::from_fn(guard::security_headers))
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 

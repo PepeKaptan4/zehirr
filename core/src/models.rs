@@ -94,13 +94,12 @@ pub fn effective(choice: &Choice, role: &str) -> Value {
 /// service name (a letter first, then letters, digits and dashes). A bare number such as
 /// `134744072` is refused: resolvers read it as an IPv4 address (that one is 8.8.8.8).
 pub fn internal_url(url: &str) -> Option<String> {
-    let rest = url.split("://").nth(1)?;
-    let authority = rest.split('/').next()?.to_lowercase();
-    let host = if let Some(v6) = authority.strip_prefix('[') {
-        v6.split(']').next()?.to_string()
-    } else {
-        authority.split(':').next()?.to_string()
-    };
+    let parsed = reqwest::Url::parse(url).ok()?;
+    // `http://localhost:x@evil.example` goes to evil.example: no user names in a model address.
+    if !matches!(parsed.scheme(), "http" | "https") || !parsed.username().is_empty() || parsed.password().is_some() {
+        return None;
+    }
+    let host = parsed.host_str()?.trim_start_matches('[').trim_end_matches(']').to_lowercase();
     let service = host.chars().next().is_some_and(|c| c.is_ascii_lowercase())
         && host.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
     let local_ip = (host.contains('.') || host.contains(':'))
@@ -250,6 +249,18 @@ mod tests {
         assert_eq!(internal_url("http://0x08080808"), None);
         assert_eq!(internal_url("http://8.8.8.8"), None);
         assert_eq!(internal_url("http://ollama.evil.example"), None);
+    }
+
+    #[test]
+    fn the_url_rule_is_the_same_in_every_service() {
+        // The Python services read the same table (tests/shared/internal_url.json).
+        let table: Value = serde_json::from_str(include_str!("../../tests/shared/internal_url.json")).unwrap();
+        for u in table["allowed"].as_array().unwrap() {
+            assert!(internal_url(u.as_str().unwrap()).is_some(), "{u}");
+        }
+        for u in table["refused"].as_array().unwrap() {
+            assert!(internal_url(u.as_str().unwrap()).is_none(), "{u}");
+        }
     }
 
     async fn serve(app: axum::Router) -> String {
