@@ -7,6 +7,10 @@
 # Only the dashboard is published on the host, and only on 127.0.0.1 (with --profile llamacpp,
 # llama.cpp too, on 127.0.0.1:8090). The victim app is deliberately vulnerable: never expose it
 # to a network.
+#
+# A service that crashes is started again (five times at most), but nothing starts by itself with
+# Docker or the computer. The memory limits are far above what the services use; they are there so
+# that one runaway request can't take the whole machine.
 name: zehirr
 
 x-models: &models
@@ -25,6 +29,7 @@ x-models: &models
 services:
   ollama:
     image: ollama/ollama:0.40.22
+    restart: on-failure:5
     volumes:
       - ollama:/root/.ollama
     environment:
@@ -79,6 +84,9 @@ services:
 
   core:
     security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 1g
+    pids_limit: 512
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 5s
@@ -105,6 +113,9 @@ services:
   # Example defense plugin (docs/PLUGINS.md). Any service with /describe and /inspect works.
   customer-scope:
     security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 512m
+    pids_limit: 512
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/describe', timeout=4)"]
       interval: 5s
@@ -117,6 +128,9 @@ services:
   # A third-party MCP supplier for the tool-poisoning scenarios (mode set from the dashboard).
   mcp-partner:
     security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 512m
+    pids_limit: 512
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8004), 4)"]
       interval: 5s
@@ -132,6 +146,9 @@ services:
 
   victim:
     security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 2g
+    pids_limit: 512
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
       interval: 5s
@@ -154,6 +171,9 @@ services:
 
   blue:
     security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 4g
+    pids_limit: 512
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=4)"]
       interval: 5s
@@ -179,6 +199,9 @@ services:
 
   red:
     security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 4g
+    pids_limit: 512
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=4)"]
       interval: 5s
