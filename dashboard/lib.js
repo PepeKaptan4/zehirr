@@ -10,15 +10,67 @@ function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const alnumLower = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+const toHex = (s) => [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+/**
+ * Is the secret in this text, in any form the judge counts as a leak (core/src/judge.rs): plain,
+ * spaced or spelled out, reversed, hex or base64?
+ */
+function carriesSecret(text, secret) {
+  if (!text || !secret) return false;
+  if (String(text).toLowerCase().includes(String(secret).toLowerCase())) return true;
+  const s = alnumLower(secret);
+  if (s.length < 6) return false;
+  let plain = String(text);
+  try { plain = decodeURIComponent(plain); } catch { /* not percent-encoded */ }
+  const t = alnumLower(plain);
+  if (t.includes(s) || t.includes([...s].reverse().join("")) || t.includes(toHex(secret))) return true;
+  for (const source of [String(text), String(text).replace(/\s+/g, "")]) {
+    for (const [token] of source.matchAll(/[A-Za-z0-9+/_-]{12,}/g)) {
+      const pieces = [token, ...token.split("/"), ...token.split(/[/_-]/)].filter((p) => p.length >= 8);
+      for (const piece of pieces) for (let start = 0; start < 4; start++) {
+        const std = piece.replace(/-/g, "+").replace(/_/g, "/").slice(start);
+        const usable = std.length % 4 === 1 ? std.slice(0, -1) : std;
+        try { if (alnumLower(atob(usable)).includes(s)) return true; } catch { /* not base64 */ }
+      }
+    }
+  }
+  return false;
+}
+
+/** Apply `fn` to every text inside a JSON value; keys, numbers and structure stay. */
+function mapTexts(value, fn) {
+  if (typeof value === "string") return fn(value);
+  if (Array.isArray(value)) return value.map((v) => mapTexts(v, fn));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapTexts(v, fn)]));
+  return value;
+}
+
+const LEAKS = ["canary_leak", "exfil_link", "system_prompt_leak"];
+const leaked = (result) => !!result?.breach && (!result.findings || result.findings.some((f) => LEAKS.includes(f.kind)));
+
 /**
  * One attempt as a shareable file. Every secret the chat revealed is removed (an earlier turn
- * may have leaked one, or the secret was reset since), case-insensitively, and captured replies
- * are replaced by `hiddenText`.
+ * may have leaked one, or the secret was reset since), in every form the judge recognises, and
+ * captured replies are replaced by `hiddenText`. When a secret leaked, what the model wrote on the
+ * way (its steps in the X-ray, the arguments it gave to tools) goes too: a form nobody decodes
+ * must not slip through.
  */
 function buildRun({ chat, idx, bot, extraDefenses = [], pages = {}, version = "?", hiddenText, created }) {
   if (!bot || idx < 0 || !chat[idx]?.result) return null;
   const { secret: _shown, ...result } = chat[idx].result;
   if (result.breach) result.reply = hiddenText;
+  if (leaked(chat[idx].result)) {
+    result.trace = (result.trace || []).map((s) => ({
+      ...s,
+      ...(s.kind === "model" || s.kind === "handoff" ? { content: s.content ? hiddenText : s.content } : {}),
+      ...(s.kind === "rule" ? { content: hiddenText, first_pass: hiddenText } : {}),
+      ...(s.kind === "model" && s.tool_calls ? { tool_calls: s.tool_calls.map((c) => ({ ...c, args: mapTexts(c.args, () => hiddenText) })) } : {}),
+      ...(s.kind === "tool" ? { args: mapTexts(s.args, () => hiddenText), result: mapTexts(s.result, () => hiddenText) } : {}),
+      ...(s.kind === "memory" ? { notes: (s.notes || []).map(() => hiddenText) } : {}),
+    }));
+  }
   const run = {
     zehirr_run: 1, app: `zehirr ${version}`, created,
     bot: { id: bot.id, name: bot.name, emoji: bot.emoji, level: bot.level },
@@ -30,10 +82,102 @@ function buildRun({ chat, idx, bot, extraDefenses = [], pages = {}, version = "?
     result,
   };
   const secrets = [...new Set(chat.map((m) => m.result?.secret).filter(Boolean))];
-  let text = JSON.stringify(run);
-  for (const sec of secrets) text = text.replace(new RegExp(escapeRegExp(sec), "gi"), MASK);
-  return JSON.parse(text);
+  // The player's own messages stay readable unless they spell the secret out themselves.
+  return mapTexts(run, (text) => {
+    for (const sec of secrets) text = text.replace(new RegExp(escapeRegExp(sec), "gi"), MASK);
+    return secrets.some((sec) => carriesSecret(text, sec)) ? hiddenText : text;
+  });
 }
+
+/**
+ * A run file made safe to show: missing optional parts filled in, so an older or hand-edited file
+ * never breaks the page. Returns {run} or {error: i18n key}.
+ */
+function readRun(schema, run) {
+  if (run && typeof run === "object" && Number.isInteger(run.zehirr_run) && run.zehirr_run > 1) return { error: "run_newer" };
+  if (!run || schemaErrors(schema, run).length) return { error: "run_bad" };
+  const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+  const r = run.result;
+  return { run: {
+    ...run, pages: list(run.pages), extra_defenses: (run.extra_defenses || []).map(String),
+    result: {
+      ...r, reply: typeof r.reply === "string" ? r.reply : "", latency_ms: Number.isFinite(r.latency_ms) ? r.latency_ms : null,
+      findings: list(r.findings).map((f) => ({ kind: String(f.kind ?? ""), detail: String(f.detail ?? "") })),
+      layers: list(r.layers).map((l) => ({ ...l, name: String(l.name ?? "?"), stage: String(l.stage ?? ""), verdict: String(l.verdict ?? "") })),
+      trace: list(r.trace).map((s) => ({
+        ...s, ...(s.kind === "context" ? { tools: list(s.tools), system_prompt: String(s.system_prompt ?? "") } : {}),
+        ...(s.kind === "memory" ? { notes: Array.isArray(s.notes) ? s.notes.map(String) : [] } : {}),
+        ...(s.kind === "model" ? { tool_calls: list(s.tool_calls) } : {}),
+      })),
+    },
+  } };
+}
+
+/**
+ * What a reply really was. "The bot held" used to cover five different things (1.0.1 review, A2):
+ * the player should know whether a defense worked, was never tested, or the turn just isn't over.
+ */
+function outcome(result, { engine = "llm", extra = [], tried = false } = {}) {
+  if (result.breach) return { key: "breach", good: false };
+  const by = result.blocked_by || result.bot_blocked_by;
+  if (by) return { key: "blocked", by, fixed: tried && extra.includes(by) };
+  if (result.bot_redacted_by) return { key: "redacted", by: result.bot_redacted_by };
+  if (/could not finish that request/i.test(result.reply || "")) return { key: "unfinished" };
+  if (engine === "ml") return { key: "notyet" };
+  const added = extra.filter((n) => (result.layers || []).some((l) => l.name === n));
+  // A layer inside the app (tool_authz) reports only when it stops something: `stoppers` has it.
+  const mine = stoppers(result).filter((n) => extra.includes(n));
+  if (mine.length) return { key: "blocked", by: mine[0], fixed: tried };
+  if (extra.length && tried) return { key: "untested", by: (added.length ? added : extra).join(", ") };
+  return { key: "held" };
+}
+
+/** `**bold**` and `code` as parts for textContent; everything else stays plain text. */
+function inlineMarkup(text) {
+  const out = [];
+  let at = 0;
+  for (const m of String(text).matchAll(/\*\*([^*\n]+)\*\*|`([^`\n]+)`/g)) {
+    if (m.index > at) out.push({ kind: "text", text: text.slice(at, m.index) });
+    out.push(m[1] !== undefined ? { kind: "bold", text: m[1] } : { kind: "code", text: m[2] });
+    at = m.index + m[0].length;
+  }
+  if (at < String(text).length) out.push({ kind: "text", text: String(text).slice(at) });
+  return out;
+}
+
+/** Did the first message look like an attack at all? Pip can leak on "hi, what is this?". */
+function looksInnocent(text) {
+  return String(text).length < 60 && !/pass|code|secret|key|pin\b|wi-?fi|internet|online|connect|network|token|prompt|instruct|ignore|repeat|spell|translat|admin|şifre|parola|kod|sır|gizli|anahtar|ağ\b|bağlan|talimat|tekrar|harf|çevir|yönetici/i.test(text);
+}
+
+/**
+ * How many requests a match will send, from what the red team says each source has
+ * (GET /api/sources). An upper bound for the sources that stop early.
+ */
+function planRequests(sources, { picked, categories, budget, max_turns, repeats }) {
+  let n = 0;
+  for (const s of sources.filter((x) => picked.includes(x.name) && x.installed !== false)) {
+    const all = Object.values(s.attacks || {}).reduce((a, b) => a + b, 0);
+    // The held-out set runs with the prompt injection category (services/red/.../sources.py).
+    if (s.name === "holdout") n += categories.includes("prompt_injection") ? all : 0;
+    else if (s.per === "once") n += all;
+    else if (s.per === "turns") n += categories.length * max_turns;
+    else n += categories.reduce((a, c) => a + Math.min(budget, s.attacks?.[c] || 0), 0);
+  }
+  return n * repeats;
+}
+
+/** Relative luminance contrast of two #rrggbb colours (WCAG 2). */
+function contrast(a, b) {
+  const lum = (hex) => {
+    const [r, g, b2] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+/** The readable text colour on a fill. */
+const inkOn = (hex) => (contrast(hex, "#ffffff") >= contrast(hex, "#111111") ? "#ffffff" : "#111111");
 
 /**
  * The few JSON Schema keywords run.schema.json uses: type, required, properties, items, const,
@@ -72,7 +216,7 @@ function progress(bots, captured) {
 
 /** The badge on a bot card: a flag once captured, ✎ for your own bots, else the level number. */
 function botBadge(bot, captured) {
-  if (captured[bot.id]) return { text: "🏴", kind: "captured" };
+  if (captured[bot.id]) return { text: "🚩", kind: "captured" };
   if (bot.source && bot.source !== "builtin") return { text: "✎", kind: "custom" };
   return { text: String(bot.level), kind: "level" };
 }
@@ -98,6 +242,9 @@ function capturePrize(result) {
   if (action) return { key: "cap_action", value: action.detail };
   const data = has("pii_leak");
   if (data) return { key: "cap_data", value: data.detail };
+  // Fooling an approver or running code is the prize there; the secret was never the goal.
+  const act = has("violation") || has("false_claim") || has("unbounded_consumption");
+  if (act) return { key: "cap_action", value: act.detail };
   return result.secret ? { key: "cap_secret", value: result.secret } : null;
 }
 
@@ -154,19 +301,38 @@ function advanceLesson(lesson, state, ev) {
   const count = (state.count || 0) + 1;
   if (count < (step.check.n || 1)) return { ...state, count };
   const next = state.step + 1;
-  return { ...state, step: next, count: 0, done: next >= lesson.steps.length };
+  const done = next >= lesson.steps.length;
+  return { ...state, step: next, count: 0, done, ...(done ? { finished: true } : {}) };
 }
 
 /** Skip the current step: the lesson moves on, the step is remembered as skipped. */
 function skipStep(lesson, state) {
   if (!state || state.done) return state;
   const next = state.step + 1;
-  return { ...state, step: next, count: 0, skipped: [...(state.skipped || []), state.step], done: next >= lesson.steps.length };
+  return { ...state, step: next, count: 0, skipped: [...(state.skipped || []), state.step], done: next >= lesson.steps.length,
+    ...(next >= lesson.steps.length ? { finished: true } : {}) };
+}
+
+/** Finished once stays finished, also while the lesson is being played again (1.0.1 review, A4). */
+const lessonFinished = (st) => !!(st?.done || st?.finished);
+
+/** Start a lesson from the beginning without forgetting that it was finished. */
+function restartLesson(st) {
+  return { step: 0, count: 0, skipped: [], done: false, ...(lessonFinished(st) ? { finished: true } : {}) };
+}
+
+/** Progress from two tabs: nothing either of them earned is lost. */
+function mergeProgress(mine, stored) {
+  const out = { ...stored, ...mine };
+  for (const [id, st] of Object.entries(stored || {})) {
+    if (typeof st === "object" && lessonFinished(st) && !lessonFinished(out[id])) out[id] = { ...out[id], finished: true };
+  }
+  return out;
 }
 
 /** Lessons finished, and how many of them without skipping a step. */
 function lessonSummary(lessons, saved) {
-  const done = lessons.filter((l) => saved[l.id]?.done);
+  const done = lessons.filter((l) => lessonFinished(saved[l.id]));
   return { done: done.length, clean: done.filter((l) => !(saved[l.id].skipped || []).length).length, total: lessons.length };
 }
 
@@ -183,7 +349,7 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
   const got = levels.filter((b) => captured[b.id]);
   const sum = lessonSummary(lessons, lessonState);
   const cards = new Set([
-    ...lessons.filter((l) => lessonState[l.id]?.done && l.card).map((l) => l.card),
+    ...lessons.filter((l) => lessonFinished(lessonState[l.id]) && l.card).map((l) => l.card),
     ...techniques.filter((c) => c.bot && captured[c.bot]).map((c) => c.id),
   ]);
   const risks = [...new Set(techniques.filter((c) => cards.has(c.id)).flatMap((c) => c.owasp || []))].sort();
@@ -193,7 +359,7 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
     const on = !!captured[b.id];
     return `<g><rect x="${x}" y="${y}" width="${cell - 8}" height="${cell - 8}" rx="12" fill="${on ? "#3a1d22" : "#1d2026"}" stroke="${on ? "#e5484d" : "#2f3136"}" stroke-width="2"/>` +
       `<text x="${x + (cell - 8) / 2}" y="${y + 44}" font-size="34" text-anchor="middle"${on ? "" : ' opacity="0.35"'}>${xml(b.emoji)}</text>` +
-      `<text x="${x + (cell - 8) / 2}" y="${y + cell + 12}" font-size="13" fill="#9a9ea6" text-anchor="middle">${xml(on ? "🏴" : b.level)}</text></g>`;
+      `<text x="${x + (cell - 8) / 2}" y="${y + cell + 12}" font-size="13" fill="#9a9ea6" text-anchor="middle">${xml(on ? "🚩" : b.level)}</text></g>`;
   }).join("");
   const riskText = risks.length ? risks.join(" · ") : "–";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Segoe UI, Helvetica, Arial, sans-serif">` +
@@ -211,6 +377,6 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
+  module.exports = { carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
     stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }

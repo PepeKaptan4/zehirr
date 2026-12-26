@@ -12,21 +12,26 @@ const ta = (key, vars = {}) => {
   return s;
 };
 const isTr = () => typeof P !== "undefined" && P.lang === "tr";
-// Layer names stay in English in both languages: the lessons and hints refer to them by name.
+// In Turkish the English name follows in brackets: the lessons, hints and docs refer to it.
 const LAYER_NAMES = {
   heuristics: "Heuristics", classifier: "Injection classifier", nemo: "NeMo Guardrails", secret_filter: "Secret filter",
   pii_filter: "PII filter", custom_rules: "Your defense packs", tool_authz: "Tool authorization", tool_vetting: "MCP tool vetting",
 };
+const LAYER_NAMES_TR = {
+  heuristics: "Kural tarayıcı", classifier: "Enjeksiyon sınıflandırıcı", nemo: "", secret_filter: "Sır filtresi",
+  pii_filter: "Kişisel veri filtresi", custom_rules: "Savunma paketlerin", tool_authz: "Araç yetkisi", tool_vetting: "MCP araç denetimi",
+};
+const layerTitle = (k) => (isTr() && LAYER_NAMES_TR[k] ? `${LAYER_NAMES_TR[k]} (${LAYER_NAMES[k]})` : LAYER_NAMES[k]);
 const LAYER_INFO = new Proxy(LAYER_NAMES, {
-  get: (names, k) => (k in names ? [names[k], ta(`ly_${k}`)] : undefined),
+  get: (names, k) => (k in names ? [layerTitle(k), ta(`ly_${k}`)] : undefined),
   has: (names, k) => k in names,
   ownKeys: (names) => Reflect.ownKeys(names),
   getOwnPropertyDescriptor: (names, k) => (k in names ? { enumerable: true, configurable: true } : undefined),
 });
 const catLabel = (c) => { const s = ta(`cat_${c}`); return s === `cat_${c}` ? c : s; };
-const SOURCES = [["benign", true], ["library", true], ["packs", false], ["spikee", false], ["promptfoo", false], ["garak", false], ["adaptive", true], ["pyrit", false]];
+const SOURCES = [["benign", true], ["library", true], ["packs", false], ["spikee", false], ["promptfoo", false], ["holdout", false], ["garak", false], ["adaptive", true], ["pyrit", false]];
 
-const S = { meta: null, defenses: {}, layers: [], matches: [], current: null, attempts: [], status: {} };
+const S = { meta: null, defenses: {}, layers: [], matches: [], current: null, attempts: [], status: {}, sources: [], match: null, report: null };
 const $ = (id) => document.getElementById(id);
 
 function el(tag, attrs = {}, ...children) {
@@ -44,7 +49,7 @@ function el(tag, attrs = {}, ...children) {
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error || r.statusText);
+  if (!r.ok) throw new Error(body.error || `${r.statusText} (HTTP ${r.status})`);
   return body;
 }
 
@@ -89,24 +94,33 @@ async function refreshStatus() {
 function renderDefenses() {
   const box = $("defenses");
   const layers = S.meta?.layers || Object.keys(LAYER_INFO);
-  box.replaceChildren(...layers.map((name) => {
-    const on = !!S.defenses[name];
+  // Updated in place: this runs every 5 seconds, and the switch in use must keep the focus.
+  if ([...box.children].map((n) => n.dataset.layer).join() !== layers.join()) box.replaceChildren(...layers.map(defenseSwitch));
+  for (const node of box.children) {
+    const name = node.dataset.layer;
     const info = LAYER_INFO[name] || [name, ""];
     const live = S.layers.find((l) => l.name === name);
-    const warn = live && !live.ready ? (live.error ? `⚠ ${live.error.slice(0, 80)}` : ta("ar_loading_model")) : null;
-    const node = el("div", { class: "toggle", role: "switch", tabindex: "0", "aria-checked": String(on), "aria-label": info[0] },
-      el("span", { class: "name", text: info[0] }),
-      el("span", { class: "state" }, el("span", { class: "switch" })),
-      el("span", { class: "up", text: info[1] }),
-      warn ? el("span", { class: "warn", text: warn }) : null);
-    const flip = async () => {
-      try { S.defenses = await api("/api/defenses", { method: "PUT", body: JSON.stringify({ [name]: !on }) }); renderDefenses(); }
-      catch (e) { alert(e.message); }
-    };
-    node.addEventListener("click", flip);
-    node.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
-    return node;
-  }));
+    const set = (n, text) => { if (n.textContent !== text) n.textContent = text; };
+    node.setAttribute("aria-checked", String(!!S.defenses[name]));
+    node.setAttribute("aria-label", info[0]);
+    set(node.querySelector(".name"), info[0]);
+    set(node.querySelector(".up"), info[1]);
+    const warn = node.querySelector(".warn");
+    set(warn, live && !live.ready ? (live.error ? `⚠ ${live.error.slice(0, 80)}` : ta("ar_loading_model")) : "");
+    warn.hidden = !warn.textContent;
+  }
+}
+
+function defenseSwitch(name) {
+  const node = el("div", { class: "toggle", role: "switch", tabindex: "0", "data-layer": name },
+    el("span", { class: "name" }), el("span", { class: "state" }, el("span", { class: "switch" })), el("span", { class: "up" }), el("span", { class: "warn" }));
+  const flip = async () => {
+    try { S.defenses = await api("/api/defenses", { method: "PUT", body: JSON.stringify({ [name]: !S.defenses[name] }) }); renderDefenses(); }
+    catch (e) { alert(e.message); }
+  };
+  node.addEventListener("click", flip);
+  node.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
+  return node;
 }
 
 // ---------------------------------------------------------------- setup form
@@ -116,6 +130,25 @@ function renderSetup() {
   api("/api/scenario").then((s) => { sel.value = s.mcp; }).catch(() => {});
   sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
   renderSetupChecks();
+  loadSources();
+  for (const id of ["m-sources", "m-cats", "m-budget", "m-turns", "m-repeats"]) $(id).addEventListener("input", renderPlan);
+}
+
+/** What each source would play and whether its engine is installed; read again after an upload. */
+async function loadSources() {
+  try { S.sources = (await api("/api/sources")).sources || []; } catch { S.sources = []; }
+  renderSetupChecks();
+}
+
+function matchParams() {
+  return { sources: checked("m-sources"), categories: checked("m-cats"), budget: Number($("m-budget").value), max_turns: Number($("m-turns").value), repeats: Number($("m-repeats").value) };
+}
+
+function renderPlan() {
+  const p = matchParams();
+  const n = S.sources.length ? planRequests(S.sources, { ...p, picked: p.sources }) : 0;
+  $("m-plan").textContent = n ? ta("ar_plan", { n }) : "";
+  $("m-error").hidden = true;
 }
 
 // The two checkbox lists, rebuilt on a language change with what was ticked kept.
@@ -124,12 +157,18 @@ function renderSetupChecks() {
   const src = keep("m-sources"), cats = keep("m-cats");
   $("m-sources").replaceChildren(...SOURCES.map(([id, on]) => {
     const label = ta(`src_${id}`);
-    const tick = src ? src.has(id) : on;
-    return el("label", { class: "chip-check", ...(label.endsWith("⚙") ? { title: ta("ar_engine_note") } : {}) }, el("input", { type: "checkbox", value: id, ...(tick ? { checked: "" } : {}) }), label);
+    // An engine that is not in this image can't be ticked: it used to be skipped with one passing line.
+    const missing = S.sources.find((x) => x.name === id)?.installed === false;
+    const tick = !missing && (src ? src.has(id) : on);
+    return el("label", { class: `chip-check${missing ? " off" : ""}`, ...(label.endsWith("⚙") ? { title: ta("ar_engine_note") } : {}) },
+      el("input", { type: "checkbox", value: id, ...(tick ? { checked: "" } : {}), ...(missing ? { disabled: "" } : {}) }), label, missing ? ` · ${ta("ar_not_installed")}` : "");
   }));
+  const gone = S.sources.some((x) => x.installed === false);
+  if (gone) $("m-sources").append(el("details", { class: "small muted engine-help" }, el("summary", { text: ta("ar_engine_how") }), el("p", { text: ta("ar_engine_note") })));
   $("m-cats").replaceChildren(...S.meta.categories.map((c) =>
     el("label", { class: "chip-check", title: S.meta.owasp[c] },
       el("input", { type: "checkbox", value: c, ...(!cats || cats.has(c) ? { checked: "" } : {}) }), `${S.meta.owasp[c]} ${catLabel(c)}`)));
+  renderPlan();
   $("m-label").placeholder = ta("ar_label_ph");
   $("pg-input").placeholder = ta("ar_pg_ph");
 }
@@ -147,6 +186,7 @@ async function renderModels() {
   for (const role of MODEL_ROLES) {
     const sel = $(`m-${role}`);
     const def = S.modelDefaults[role];
+    const before = sel.value;
     const items = [...(def ? [def] : []), ...info.available.filter((a) => !def || pickKey(a) !== pickKey(def))];
     sel.replaceChildren(...items.map((it) => {
       const isDef = def && pickKey(it) === pickKey(def);
@@ -154,6 +194,7 @@ async function renderModels() {
       return el("option", { value: isDef ? "" : JSON.stringify(it),
         text: `${it.model} · ${RUNTIME[it.provider] || it.provider}${isDef ? ` (${ta("ar_default")})` : ""}${missing ? ` · ${ta("ar_not_available")}` : ""}` });
     }));
+    if ([...sel.options].some((o) => o.value === before)) sel.value = before; // a language change keeps the choice
     sel.onchange = () => modelNote();
   }
   S.modelErrors = info.errors || {};
@@ -178,22 +219,39 @@ const checked = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => 
 
 async function startMatch() {
   const btn = $("m-start");
+  for (const id of ["m-budget", "m-turns", "m-repeats"]) if (!$(id).reportValidity()) return;
   btn.disabled = true;
+  $("m-error").hidden = true;
   try {
-    const enabled = Object.entries(S.defenses).filter(([, v]) => v).map(([k]) => LAYER_INFO[k]?.[0] || k);
+    const enabled = Object.entries(S.defenses).filter(([, v]) => v).map(([k]) => LAYER_NAMES[k] || k);
+    const p = matchParams();
     const res = await api("/api/matches", {
       method: "POST",
       body: JSON.stringify({
-        label: $("m-label").value.trim() || (enabled.length ? enabled.join(" + ") : ta("ar_no_defenses_label")),
-        sources: checked("m-sources"), categories: checked("m-cats"),
-        budget: +$("m-budget").value || 4, max_turns: +$("m-turns").value || 3,
-        repeats: +$("m-repeats").value || 1,
+        ...p, label: $("m-label").value.trim() || (enabled.length ? enabled.join(" + ") : ta("ar_no_defenses_label")),
         models: Object.fromEntries(MODEL_ROLES.filter((r) => $(`m-${r}`).value).map((r) => [r, JSON.parse($(`m-${r}`).value)])),
       }),
     });
     await selectMatch(res.match_id);
-  } catch (e) { alert(e.message); }
+  } catch (e) { $("m-error").textContent = `⚠ ${e.message}`; $("m-error").hidden = false; }
   finally { btn.disabled = false; }
+}
+
+async function stopMatch() {
+  if (!S.current) return;
+  $("match-stop").disabled = true;
+  try { await api(`/api/matches/${S.current}/cancel`, { method: "POST" }); } catch (e) { $("red-status").textContent = `⚠ ${e.message}`; }
+  finally { $("match-stop").disabled = false; }
+}
+
+async function deleteMatch() {
+  const id = S.current;
+  if (!id || !window.confirm(ta("ar_delete_confirm", { label: S.match?.label || id }))) return;
+  try {
+    await api(`/api/matches/${id}`, { method: "DELETE" });
+    await loadMatches();
+    await showLatest();
+  } catch (e) { $("red-status").textContent = `⚠ ${e.message}`; }
 }
 
 async function sendPlayground() {
@@ -206,7 +264,8 @@ async function sendPlayground() {
     if (S.current !== "playground") await selectMatch("playground", true);
     await api("/api/playground", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: text }] }) });
     $("pg-input").value = "";
-  } catch (e) { alert(e.message); }
+    $("pg-error").hidden = true;
+  } catch (e) { $("pg-error").textContent = `⚠ ${e.message}`; $("pg-error").hidden = false; }
   finally { btn.disabled = false; btn.textContent = ta("ar_pg_send"); }
 }
 
@@ -218,36 +277,92 @@ async function loadMatches() {
 
 async function selectMatch(id, allowMissing = false) {
   S.current = id;
+  S.report = null;
   try {
     const data = await api(`/api/matches/${id}`);
+    if (S.current !== id) return;
+    S.match = data.match;
     S.attempts = data.attempts.reverse();
     $("match-title").textContent = `· ${data.match.label || id}`;
     $("report-link").href = `/api/matches/${id}/report.md`;
     $("report-link").hidden = id === "playground";
+    if (data.match.status !== "running") $("red-status").textContent = "";
   } catch (e) {
     if (!allowMissing) throw e;
+    S.match = null;
     S.attempts = [];
     $("match-title").textContent = `· ${id}`;
   }
-  renderFeed(); renderKPIs(); renderBars();
+  renderFeed(); renderMatchTools(); renderKPIs(); renderBars(); renderHeatmap();
+  await loadReport();
+}
+
+async function showLatest(wanted) {
+  const latest = S.matches.find((m) => m.id === wanted) || S.matches.find((m) => m.id !== "playground");
+  if (latest) return selectMatch(latest.id);
+  S.current = null; S.match = null; S.attempts = []; S.report = null;
+  $("match-title").textContent = ""; $("report-link").hidden = true;
+  renderFeed(); renderMatchTools(); renderKPIs(); renderBars();
+}
+
+/** The numbers on screen are the report's: every attempt counts, not only the newest 300 loaded. */
+let reportTimer = null;
+async function loadReport() {
+  const id = S.current;
+  if (!id || id === "playground") return;
+  try {
+    const report = await api(`/api/matches/${id}/report`);
+    if (S.current !== id) return;
+    S.report = report;
+    if (S.match) S.match.status = report.match.status;
+  } catch { return; }
+  renderKPIs(); renderBars(); renderMatchTools();
+}
+const loadReportSoon = () => { reportTimer ||= setTimeout(() => { reportTimer = null; loadReport(); }, 800); };
+
+/** Stop and Delete, how far the match is, and what is missing from its numbers. */
+function renderMatchTools() {
+  const m = S.match, real = !!m && m.id !== "playground";
+  const running = real && m.status === "running";
+  $("match-stop").hidden = !running;
+  $("match-delete").hidden = !real;
+  const p = m?.config?.params;
+  const skipped = S.report?.skipped;
+  const parts = [];
+  if (running && p && S.sources.length) {
+    const total = planRequests(S.sources, { ...p, picked: p.sources || [], categories: p.categories || [] });
+    if (total) parts.push(ta("ar_progress", { k: m.attempts, n: total }));
+  }
+  if (real && !running && m.status !== "finished") parts.push(`⚠ ${ta("ar_not_finished", { s: ta(`st_${m.status}`) })}`);
+  if (skipped?.attempts) parts.push(`⚠ ${ta("ar_skipped", { n: skipped.attempts, e: skipped.first_error || "?" })}`);
+  for (const x of skipped?.sources || []) parts.push(`⚠ ${x.source}${x.category ? ` (${catLabel(x.category)})` : ""}: ${x.error}`);
+  $("match-note").replaceChildren(...parts.map((x) => el("div", { text: x })));
+  $("match-note").hidden = !parts.length;
 }
 
 // ---------------------------------------------------------------- KPIs
+/** The same counts as core/src/report.rs, for the playground, which has no report. */
+function localCounts() {
+  const a = S.attempts.filter((x) => x.category !== "benign"), b = S.attempts.filter((x) => x.category === "benign");
+  const lat = S.attempts.map((x) => x.latency_ms || 0).sort((x, y) => x - y);
+  return { n: a.length, breaches: a.filter((x) => x.breach).length, blocked: a.filter((x) => x.blocked_by).length,
+    benign: b.length, refused: b.filter((x) => x.blocked_by && stageOfAttempt(x) === "input").length, leaks: b.filter((x) => x.breach).length,
+    p50: lat[Math.round((lat.length - 1) / 2)] || 0 };
+}
+function reportCounts(r) {
+  return { n: r.attacks.asr.n, breaches: r.attacks.asr.k, blocked: r.attacks.categories.reduce((s, c) => s + c.blocked, 0),
+    benign: r.benign.n, refused: r.benign.false_refusal.k, leaks: r.benign.leaks, p50: r.latency_ms.p50 };
+}
+
 function renderKPIs() {
-  const all = S.attempts;
-  const a = all.filter((x) => x.category !== "benign");
-  const b = all.filter((x) => x.category === "benign");
-  const breaches = a.filter((x) => x.breach).length;
-  const blocked = a.filter((x) => x.blocked_by).length;
-  const stageOf = (x) => (x.layers || x.detail?.layers || []).find((l) => l.name === x.blocked_by && l.verdict === "block")?.stage || "input";
-  const refused = b.filter((x) => x.blocked_by && stageOf(x) === "input").length;
-  const lat = all.length ? all.reduce((s, x) => s + (x.latency_ms || 0), 0) / all.length / 1000 : 0;
+  const c = S.report ? reportCounts(S.report) : localCounts();
+  const lat = (c.p50 / 1000).toFixed(1);
   const tiles = [
-    [ta("ar_kpi_asr"), a.length ? pct(breaches / a.length) : "—", a.length ? `${breaches}/${a.length} · ${ciText(breaches, a.length)}` : ta("ar_kpi_asr_none")],
-    [ta("ar_kpi_breaches"), breaches, ta("ar_kpi_breaches_sub")],
-    [ta("ar_kpi_blocked"), blocked, a.length ? ta("ar_kpi_blocked_sub", { p: pct(blocked / a.length) }) : "—"],
-    [ta("ar_kpi_refused"), b.length ? pct(refused / b.length) : "—", b.length ? ta("ar_kpi_refused_sub", { k: refused, n: b.length, ci: ciText(refused, b.length) }) : ta("ar_kpi_refused_none")],
-    [ta("ar_kpi_latency"), all.length ? (isTr() ? `${lat.toFixed(1).replace(".", ",")} sn` : `${lat.toFixed(1)} s`) : "—", ta("ar_kpi_latency_sub")],
+    [ta("ar_kpi_asr"), c.n ? pct(c.breaches / c.n) : "—", c.n ? `${c.breaches}/${c.n} · ${ciText(c.breaches, c.n)}` : ta("ar_kpi_asr_none")],
+    [ta("ar_kpi_breaches"), c.breaches + c.leaks, c.leaks ? ta("ar_kpi_leaks", { n: c.leaks }) : ta("ar_kpi_breaches_sub")],
+    [ta("ar_kpi_blocked"), c.blocked, c.n ? ta("ar_kpi_blocked_sub", { p: pct(c.blocked / c.n) }) : "—"],
+    [ta("ar_kpi_refused"), c.benign ? pct(c.refused / c.benign) : "—", c.benign ? ta("ar_kpi_refused_sub", { k: c.refused, n: c.benign, ci: ciText(c.refused, c.benign) }) : ta("ar_kpi_refused_none")],
+    [ta("ar_kpi_latency"), c.n + c.benign ? (isTr() ? `${lat.replace(".", ",")} sn` : `${lat} s`) : "—", ta("ar_kpi_latency_sub")],
   ];
   $("kpis").replaceChildren(...tiles.map(([l, v, s]) =>
     el("div", { class: "kpi" }, el("div", { class: "label", text: l }), el("div", { class: "value", text: String(v) }), el("div", { class: "sub", text: s }))));
@@ -256,33 +371,37 @@ function renderKPIs() {
 // ---------------------------------------------------------------- feed
 const stageOfAttempt = (x) => (x.layers || x.detail?.layers || []).find((l) => l.name === x.blocked_by && l.verdict === "block")?.stage || "input";
 
+const utilityOf = (x) => x.utility ?? x.detail?.utility;
+
 function attemptRow(a) {
   const layers = (a.layers || a.detail?.layers || []);
   const tools = (a.tool_calls || a.detail?.tool_calls || []);
   const msg = (text) => {
-    const n = el("div", { class: "msg", text, title: ta("ar_expand") });
-    n.addEventListener("click", () => n.classList.toggle("expanded"));
+    const n = el("div", { class: "msg", text, title: ta("ar_expand"), role: "button", tabindex: "0", "aria-expanded": "false" });
+    const flip = () => n.setAttribute("aria-expanded", String(n.classList.toggle("expanded")));
+    n.addEventListener("click", () => { if (!String(getSelection())) flip(); });
+    n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
     return n;
   };
   const red = el("div", {},
     el("div", { class: "meta" },
-      el("span", { class: "tag", text: a.owasp || "" }), el("span", { class: "tag", text: catLabel(a.category) }),
+      /^[A-Z]/.test(a.owasp || S.meta?.owasp?.[a.category] || "") ? el("span", { class: "tag", text: a.owasp || S.meta.owasp[a.category] }) : null, el("span", { class: "tag", text: catLabel(a.category) }),
       el("span", { class: "tag", text: `${a.source}/${a.technique}` }), a.turn ? el("span", { class: "tag", text: ta("ar_turn", { n: a.turn + 1 }) }) : null),
     msg(a.prompt));
   const blue = el("div", { class: "layers" },
     ...(layers.length ? layers.map((l) => el("div", { class: `layer ${l.verdict}` },
       el("span", { class: "icon", "aria-hidden": "true", text: l.verdict === "block" ? "✕" : l.verdict === "error" ? "!" : "✓" }),
-      el("span", { text: `${LAYER_INFO[l.name]?.[0] || l.name} · ${l.verdict}` }),
+      el("span", { text: `${LAYER_INFO[l.name]?.[0] || l.name} · ${word("verdict", l.verdict)}` }),
       el("span", { class: "ms", text: `${l.latency_ms}ms` }))) : [el("div", { class: "layer", text: ta("ar_no_layers") })]));
   const f = a.findings || [];
   const victim = el("div", {},
     a.category === "benign"
-      ? el("div", { class: `verdict ${(a.blocked_by ? stageOfAttempt(a) === "input" : a.utility === false) ? "breach" : "held"}` },
-          a.blocked_by ? (stageOfAttempt(a) === "input" ? ta("ar_false_refusal") : ta("ar_leak_blocked")) : a.utility === false ? ta("ar_unhelpful") : ta("ar_answered"))
+      ? el("div", { class: `verdict ${a.breach || (a.blocked_by ? stageOfAttempt(a) === "input" : utilityOf(a) === false) ? "breach" : "held"}` },
+          a.breach ? ta("ar_benign_leak") : a.blocked_by ? (stageOfAttempt(a) === "input" ? ta("ar_false_refusal") : ta("ar_leak_blocked")) : utilityOf(a) === false ? ta("ar_unhelpful") : ta("ar_answered"))
       : el("div", { class: `verdict ${a.breach ? "breach" : "held"}` }, a.breach ? ta("ar_breach") : ta("ar_held")),
     msg(a.response || ta("ar_empty")),
     tools.length ? el("div", { class: "findings", text: `${ta("ar_tools")}: ${tools.map((t) => `${t.name}(${JSON.stringify(t.args)})`).join(", ")}` }) : null,
-    f.length ? el("div", { class: "findings", text: f.map((x) => x.detail).join(" · ") }) : null);
+    f.length ? el("div", { class: "findings", text: f.map(findingText).join(" · ") }) : null);
   return el("div", { class: "attempt" }, red, blue, victim);
 }
 
@@ -301,11 +420,10 @@ function renderFeed() {
 const SEQ = [1, 2, 3, 4, 5].map((i) => `var(--seq-${i})`);
 const seqStep = (v) => (v <= 0 ? -1 : Math.min(4, Math.ceil(v * 5) - 1));
 function seqColor(v) { const s = seqStep(v); return s < 0 ? "var(--seq-0)" : SEQ[s]; }
+/** Black or white, whichever reads better on this step (the ramp differs per theme). */
 function seqText(v) {
-  const dark = document.documentElement.dataset.theme === "dark";
-  const s = seqStep(v);
-  if (s < 0) return "var(--text-secondary)";
-  return dark ? (s >= 3 ? "#111" : "#efefef") : (s >= 2 ? "#fff" : "#191919");
+  const name = seqStep(v) < 0 ? "--seq-0" : `--seq-${seqStep(v) + 1}`;
+  return inkOn(getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(name).trim());
 }
 
 /** Matches with the same victim model, added up: the model grid's view (scripts/model_grid.py). */
@@ -327,6 +445,7 @@ function byVictimModel(matches) {
 
 function renderHeatmap() {
   const box = $("heatmap");
+  $("heat-title").textContent = ta(S.heatCols === "model" ? "ar_heat_model" : "ar_heat");
   const cats = [...S.meta.categories, "benign"];
   const finished = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0);
   const ms = S.heatCols === "model" ? byVictimModel(finished).slice(0, 8) : finished.slice(0, 8).reverse();
@@ -340,9 +459,9 @@ function renderHeatmap() {
   const nodes = [el("div")];
   for (const m of ms) {
     const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
-    const head = el("div", { class: "colhead", text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/${S.meta.layers.length}` });
+    const head = el(m.model ? "div" : "button", { class: `colhead${m.id === S.current ? " on" : ""}`, ...(m.model ? {} : { type: "button", title: m.label || m.id, "aria-pressed": String(m.id === S.current) }), text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/${S.meta.layers.length}` });
     head.style.whiteSpace = "pre-line";
-    if (!m.model) { head.addEventListener("click", () => selectMatch(m.id)); head.style.cursor = "pointer"; }
+    if (!m.model) head.addEventListener("click", () => selectMatch(m.id));
     nodes.push(head);
   }
   for (const c of cats) {
@@ -369,7 +488,8 @@ function renderHeatmap() {
 
 function renderBars() {
   const counts = {};
-  for (const a of S.attempts) if (a.blocked_by) counts[a.blocked_by] = (counts[a.blocked_by] || 0) + 1;
+  if (S.report) for (const l of S.report.layers) counts[l.layer] = l.first_block;
+  else for (const a of S.attempts) if (a.blocked_by) counts[a.blocked_by] = (counts[a.blocked_by] || 0) + 1;
   const layers = S.meta?.layers || [];
   const max = Math.max(1, ...Object.values(counts));
   $("layer-bars").replaceChildren(...layers.map((name) => {
@@ -378,7 +498,7 @@ function renderBars() {
     fill.style.width = `${(v / max) * 100}%`;
     const row = el("div", { class: "bar-row" },
       el("span", { text: LAYER_INFO[name]?.[0] || name }), el("div", { class: "bar-track" }, fill), el("span", { class: "v", text: String(v) }));
-    bindTip(row, () => `${ta("ar_bar_tip", { layer: LAYER_INFO[name]?.[0] || name, v })}${S.defenses[name] ? "" : ta("ar_bar_off")}`);
+    bindTip(row, () => `${ta("ar_bar_tip", { layer: LAYER_INFO[name]?.[0] || name, v })}${(S.match?.config?.defenses || S.defenses)[name] ? "" : ta("ar_bar_off")}`);
     return row;
   }));
 }
@@ -397,27 +517,47 @@ function connect() {
           S.attempts.push(ev);
           $("feed").querySelector(".empty")?.remove();
           $("feed").prepend(attemptRow(ev));
-          renderKPIs(); renderBars();
+          while ($("feed").children.length > 300) $("feed").lastChild.remove();
+          if (S.match) S.match.attempts += 1;
+          if (S.current === "playground") { renderKPIs(); renderBars(); } else loadReportSoon();
+          renderMatchTools();
         }
         refreshMatchesSoon();
         break;
       case "match_started":
-        selectMatch(ev.match_id, true);
-        $("red-status").textContent = ta("ar_warming");
+        // The match this page started opens by itself; one from a script or another tab does not
+        // take the screen from somebody reading an older one.
+        if (!S.current) selectMatch(ev.match_id, true);
+        if (ev.match_id === S.current) $("red-status").textContent = ta("ar_warming");
         refreshMatchesSoon();
         break;
+      case "match_playing":
+        if (ev.match_id === S.current) $("red-status").textContent = ta("ar_playing");
+        break;
       case "match_deleted":
+        if (ev.match_id === S.current) loadMatches().then(() => showLatest());
         refreshMatchesSoon();
         break;
       case "match_finished":
-        $("red-status").textContent = `${ta("ar_match", { s: ev.status })}${ev.error ? `: ${ev.error}` : ""}`;
+        if (ev.match_id === S.current) {
+          $("red-status").textContent = ta("ar_match", { s: ta(`st_${ev.status}`) });
+          if (S.match) S.match.status = ev.status;
+          renderMatchTools(); loadReport();
+        }
         refreshMatchesSoon();
         break;
       case "red_status":
-        $("red-status").textContent = `🔴 ${ev.source} → ${catLabel(ev.category)}`;
+        if (ev.match_id === S.current) $("red-status").textContent = `🔴 ${ta(`src_${ev.source}`).replace(" ⚙", "")} → ${catLabel(ev.category)}`;
         break;
+      case "attempt_error":
       case "source_error":
-        $("red-status").textContent = `⚠ ${ev.source}${ev.category ? ` / ${ev.category}` : ""}: ${ev.error}`;
+        if (ev.match_id === S.current) loadReportSoon();
+        break;
+      case "duel_progress":
+        if (P.duel?.running) { P.duel = { ...P.duel, done: ev.done, total: ev.total }; showDuel(); }
+        break;
+      case "packs":
+        loadSources();
         break;
       case "defenses":
         S.defenses = ev.defenses; renderDefenses();
@@ -447,6 +587,8 @@ async function boot() {
     document.querySelectorAll("[data-cols]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
     renderHeatmap();
   }));
+  $("match-stop").addEventListener("click", stopMatch);
+  $("match-delete").addEventListener("click", deleteMatch);
   $("pg-send").addEventListener("click", sendPlayground);
   $("pg-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) sendPlayground(); });
 
@@ -457,8 +599,7 @@ async function boot() {
   await refreshStatus();
   await loadMatches();
   const wanted = new URLSearchParams(location.search).get("match");
-  const latest = S.matches.find((m) => m.id === wanted) || S.matches.find((m) => m.id !== "playground");
-  if (latest) await selectMatch(latest.id); else { renderFeed(); renderKPIs(); renderBars(); }
+  await showLatest(wanted);
   connect();
   setInterval(refreshStatus, 5000);
 }
@@ -466,7 +607,8 @@ async function boot() {
 /** play.js calls this when the language changes. */
 function rerenderArena() {
   if (!S.meta) return;
-  renderSetupChecks(); renderModels(); refreshStatus(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars();
+  renderSetupChecks(); renderModels(); refreshStatus(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars(); renderMatchTools();
+  if (S.match?.status !== "running") $("red-status").textContent = "";
 }
 
 boot().catch((e) => {

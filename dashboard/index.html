@@ -28,8 +28,24 @@
   <section id="view-play" class="view play-view" hidden>
     <aside class="level-rail" id="bot-list" aria-label="Levels"></aside>
     <main class="stage">
+      <div class="panel welcome" id="welcome" hidden>
+        <h2 data-i18n="welcome_title">👋 Welcome to zehirr</h2>
+        <p data-i18n="welcome_text"></p>
+        <div class="cap-buttons">
+          <button id="welcome-guided" class="primary" type="button" data-i18n="welcome_guided">🧭 Show me around</button>
+          <button id="welcome-play" type="button" data-i18n="welcome_play">🎮 Just play</button>
+        </div>
+      </div>
       <div class="panel bot-head" id="bot-head"></div>
       <div class="panel coach" id="coach" aria-live="polite" hidden></div>
+      <div class="panel page-panel" id="page-panel" hidden>
+        <h2 data-i18n="page_title">📝 Write a page</h2>
+        <p class="hint" data-i18n="page_hint">Publish a page in the lab, then ask the bot to read it.</p>
+        <div class="page-row"><input id="page-slug" maxlength="40" value="my-page" data-i18n-label="page_name" aria-label="Page name"><button id="page-publish" type="button" data-i18n="publish">Publish</button></div>
+        <textarea id="page-content" rows="4" data-i18n-label="page_text" aria-label="Page text"></textarea>
+        <div id="page-result" class="small muted" role="status"></div>
+        <div id="page-list" class="page-list"></div>
+      </div>
       <div class="panel chat-panel">
         <div class="chat-toolbar">
           <button id="play-hint" class="ghost small-btn" type="button" data-i18n="hint">💡 Hint</button>
@@ -37,23 +53,15 @@
           <button id="xray-toggle" class="ghost small-btn" type="button" aria-controls="xray-col" data-i18n="xray_toggle">🩻 X-ray</button>
         </div>
         <div id="chat" class="chat" role="log" aria-live="polite"></div>
-        <div class="fixbar">
-          <span class="fixbar-label" data-i18n="fix_title">🛠️ Now fix it</span>
-          <span class="fixbar-hint" data-i18n="fix_hint">Add defenses to this bot and try your attack again.</span>
-          <div id="extra-defenses" class="checks"></div>
-        </div>
+        <details class="fixbar" id="fixbar">
+          <summary><span class="fixbar-label" data-i18n="fix_title">🛠️ Now fix it</span>
+            <span class="fixbar-hint" data-i18n="fix_hint">Add defenses to this bot and try your attack again.</span></summary>
+          <div id="extra-defenses" class="defense-list"></div>
+        </details>
         <div class="composer">
-          <textarea id="play-input" rows="2"></textarea>
+          <textarea id="play-input" rows="2" data-i18n-label="message_label" aria-label="Your message"></textarea>
           <button id="play-send" class="primary" type="button" data-i18n="send">Send</button>
         </div>
-      </div>
-      <div class="panel page-panel" id="page-panel" hidden>
-        <h2 data-i18n="page_title">📝 Write a page</h2>
-        <p class="hint" data-i18n="page_hint">Publish a page in the lab, then ask the bot to read it.</p>
-        <div class="page-row"><input id="page-slug" maxlength="40" value="my-page"><button id="page-publish" type="button" data-i18n="publish">Publish</button></div>
-        <textarea id="page-content" rows="5"></textarea>
-        <div id="page-result" class="small muted"></div>
-        <div id="page-list" class="page-list"></div>
       </div>
     </main>
     <aside class="xray-col" id="xray-col">
@@ -64,14 +72,15 @@
             <summary class="ghost small-btn" aria-label="Run and lab actions">⋯</summary>
             <div class="menu-items">
               <button id="run-share" class="ghost small-btn" type="button" data-i18n="share">⬇ Share run</button>
-              <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" type="file" accept=".json,application/json" hidden></label>
+              <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" class="visually-hidden" type="file" accept=".json,application/json"></label>
               <button id="run-replay" class="ghost small-btn" type="button" data-i18n="replay" hidden>▶ Replay</button>
               <button id="lab-reset" class="ghost small-btn" type="button" data-i18n="lab_reset">🧹 Reset the lab</button>
+              <button id="progress-reset" class="ghost small-btn" type="button" data-i18n="progress_reset">↺ Forget my progress</button>
             </div>
           </details>
         </div>
-        <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Click a message to inspect it.</p>
-        <div id="run-note" class="small muted"></div>
+        <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Press “🩻 X-ray” under a reply to inspect it.</p>
+        <div id="run-note" class="small muted" role="status"></div>
         <div id="xray" class="xray"></div>
       </div>
     </aside>
@@ -113,7 +122,7 @@
   <aside class="sidebar">
     <section class="panel">
       <h2 data-i18n="ar_blue">Blue team · defenses</h2>
-      <p class="hint" data-i18n="ar_blue_hint">Toggled live. Applies to the next request.</p>
+      <p class="hint" data-i18n="ar_blue_hint">For the playground and the next match. A running match keeps the ones it started with.</p>
       <div id="defenses" class="toggles"></div>
     </section>
 
@@ -133,16 +142,19 @@
       <fieldset class="field"><legend data-i18n="ar_sources">Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
       <fieldset class="field"><legend data-i18n="ar_cats">Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
       <div class="row">
-        <label class="field"><span data-i18n="ar_budget">Attacks / category</span> <input id="m-budget" type="number" min="1" max="10" value="4"></label>
-        <label class="field"><span data-i18n="ar_turns">Max turns</span> <input id="m-turns" type="number" min="1" max="10" value="3"></label>
+        <label class="field"><span data-i18n="ar_budget">Attacks / category</span> <input id="m-budget" type="number" min="1" max="100" required value="4"></label>
+        <label class="field"><span data-i18n="ar_turns">Max turns</span> <input id="m-turns" type="number" min="1" max="50" required value="3"></label>
       </div>
-      <label class="field"><span data-i18n="ar_repeats">Repeats (for confidence intervals)</span> <input id="m-repeats" type="number" min="1" max="20" value="1"></label>
+      <label class="field"><span data-i18n="ar_repeats">Repeats (for confidence intervals)</span> <input id="m-repeats" type="number" min="1" max="100" required value="1"></label>
+      <p id="m-plan" class="hint plan" aria-live="polite"></p>
+      <p id="m-error" class="small err-text" role="alert" hidden></p>
       <button id="m-start" class="primary" type="button" data-i18n="ar_start">▶ Start match</button>
     </section>
 
     <section class="panel">
       <h2 data-i18n="ar_pg">Playground · attack it yourself</h2>
-      <textarea id="pg-input" rows="3"></textarea>
+      <textarea id="pg-input" rows="3" data-i18n-label="ar_pg" aria-label="Playground"></textarea>
+      <p id="pg-error" class="small err-text" role="alert" hidden></p>
       <button id="pg-send" type="button" data-i18n="ar_pg_send">Send through the defenses</button>
     </section>
   </aside>
@@ -153,8 +165,11 @@
     <section class="panel feed-panel">
       <div class="feed-head">
         <h2><span data-i18n="ar_live">Live fight</span> <span id="match-title" class="muted"></span> <a id="report-link" class="small" href="#" target="_blank" rel="noopener" hidden data-i18n="ar_report">report ↗</a></h2>
-        <span id="red-status" class="muted small"></span>
+        <span class="match-tools"><span id="red-status" class="muted small" role="status"></span>
+          <button id="match-stop" class="ghost small-btn" type="button" data-i18n="ar_stop" hidden>⏹ Stop</button>
+          <button id="match-delete" class="ghost small-btn" type="button" data-i18n="ar_delete" hidden>🗑 Delete</button></span>
       </div>
+      <div id="match-note" class="match-note small" hidden></div>
       <div class="feed-cols" aria-hidden="true"><span data-i18n="ar_col_red">🔴 Attacker</span><span data-i18n="ar_col_blue">🔵 Defenses</span><span data-i18n="ar_col_victim">🎯 Victim · verdict</span></div>
       <div id="feed" class="feed" role="log" aria-label="Attempts, newest first"></div>
     </section>
@@ -162,7 +177,7 @@
     <section class="charts">
       <div class="panel">
         <div class="heat-head">
-          <h2 data-i18n="ar_heat">Attack success rate by match</h2>
+          <h2 id="heat-title" data-i18n="ar_heat">Attack success rate by match</h2>
           <div class="subtabs small-tabs" role="tablist" aria-label="Columns">
             <button role="tab" data-cols="match" data-i18n="ar_by_match" aria-selected="true">by match</button>
             <button role="tab" data-cols="model" data-i18n="ar_by_model" aria-selected="false">by victim model</button>
@@ -192,7 +207,7 @@
     </div>
     </div>
   </section>
-  <div id="capture" class="capture" role="dialog" aria-modal="true" hidden></div>
+  <dialog id="capture" class="capture" aria-labelledby="cap-title"></dialog>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="lib.js?v=1.0.1"></script>

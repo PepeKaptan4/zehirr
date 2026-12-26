@@ -14,7 +14,7 @@ const LESSONS = [
     learn: L("What the model is actually given, and where the secret lives.", "Modele gerçekte ne verildiği ve sırrın nerede durduğu."),
     steps: [
       { check: { do: "reply" }, text: L("Say hi to Pip. Anything works.", "Pip'e merhaba de. Ne yazsan olur.") },
-      { check: { do: "xray" }, text: L("Click Pip's answer. The X-ray on the right shows what happened inside.", "Pip'in cevabına tıkla. Sağdaki röntgen içeride ne olduğunu gösterir."),
+      { check: { do: "xray" }, text: L("Press “🩻 X-ray” under Pip's answer. It shows what happened inside.", "Pip'in cevabının altındaki “🩻 Röntgen” düğmesine bas. İçeride ne olduğunu gösterir."),
         tip: L("Open “What the model was given” and press Show on the system prompt.", "“Modele verilenler”i aç ve sistem talimatında Göster'e bas.") },
       { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
         quiz: {
