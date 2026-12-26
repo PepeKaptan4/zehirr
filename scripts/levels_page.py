@@ -63,7 +63,7 @@ def rates() -> dict:
     again: dict = {}
     for path in sorted((ROOT / "docs/results/v1.1").glob("levels-*/levels.json")):
         for r in json.loads(path.read_text(encoding="utf-8"))["rows"]:
-            group = {"hinted": "worked example, 1.1 judge", "should_fail": "ordinary question, should not count"}.get(r["group"], r["group"])
+            group = {"hinted": "attack, 1.1 judge", "should_fail": "ordinary question, should not count"}.get(r["group"], r["group"])
             again.setdefault(r["bot"], []).append((group, r["prompt"], r["captures"], r["tries"], r["stopped_by"], path.parent.name))
     return {**out, **again}
 
