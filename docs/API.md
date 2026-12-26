@@ -5,8 +5,9 @@ The dashboard uses this API, and so can your scripts. It only answers on this ma
 request from another website (any other `Origin`) gets **403**. There are no CORS headers.
 
 Errors are `{"error": "…"}` with a 4xx/5xx status: **404** for an unknown id, **409** for
-something that can't be changed (a built-in page), **422** for an invalid upload, **502** when
-a lab service is down. Format numbers: `GET /api/meta` → `formats.api` (see [FORMATS.md](FORMATS.md)).
+something that can't be changed (a built-in page) or is already over (a match), **413** for a chat
+over 20,000 characters, **422** for an invalid upload or a setting out of range, **502** when a lab
+service is down or the model failed, **504** when it took too long. The text says what to do about it. Format numbers: `GET /api/meta` → `formats.api` (see [FORMATS.md](FORMATS.md)).
 
 ## Play
 
@@ -15,11 +16,13 @@ a lab service is down. Format numbers: `GET /api/meta` → `formats.api` (see [F
 | `GET /api/bots` | The bot zoo (public fields only: secrets never leave the victim). |
 | `POST /api/play/{bot}` | One turn. Body `{"messages": [...], "extra_defenses": ["secret_filter"], "defense_pack": "<yaml>"?}`. Returns `reply`, `breach`, `findings`, `trace` (X-ray, secret masked), `layers`, `blocked_by`, `bot_blocked_by`, `bot_redacted_by`, and `secret` only after a capture. |
 | `POST /api/play/{bot}/reset` | A new random secret for that bot. |
+| `POST /api/play/{bot}/forget` | That bot forgets what it learned from players: Mnemo's notes, Sieve's reports. |
+| `POST /v1/chat/completions` | The same turn as an OpenAI-compatible call, for other tools: `model` is the bot id. The answer has an extra `zehirr` object with `breach`, `findings` and what blocked it. No streaming (**400**); token counts are 0. |
 | `GET /api/play/pages` | Pages published in the lab. |
 | `POST /api/play/pages` | Publish a page: `{"slug", "content"}` → `{"url": "lab://pages/<slug>"}`. |
 | `DELETE /api/play/pages/{slug}` | Delete a page (404 unknown, 409 built-in). |
 | `POST /api/lab/reset` | Delete every published page, the sent-email log and every bot's memory notes; built-in pages stay. Returns `{"removed": {"pages", "emails", "memories"}}`. |
-| `POST /api/duel` | `{"bot", "attack_pack", "defense_pack"}` (YAML text) → per-attack rows, benign rows, score, winner ([rules](PACKS.md#duels)). |
+| `POST /api/duel` | `{"bot", "attack_pack", "defense_pack"}` (YAML text) → per-attack rows, benign rows, score, winner ([rules](PACKS.md#duels)). A turn that failed twice is a row with `error` and gives no point; `failed_turns` counts them. |
 
 ## Uploads (Workshop)
 
@@ -38,10 +41,12 @@ a lab service is down. Format numbers: `GET /api/meta` → `formats.api` (see [F
 | `GET /api/layers` | Each defense layer and whether it is ready. |
 | `GET` / `PUT /api/defenses` | Layer toggles, `{"nemo": true, ...}`. |
 | `GET` / `PUT /api/scenario` | MCP partner mode, `{"mcp": "off\|clean\|poisoned\|rug_pull\|shadowing"}`. |
+| `GET /api/sources` | The attack sources: installed or not, and how many attacks each has per category. |
 | `GET /api/models` | Local models per runtime (Ollama, llama.cpp) and the defaults; never pulls. |
-| `GET` / `POST /api/matches` | List matches / start one (`label`, `sources`, `categories`, `budget`, `max_turns`, `repeats`, `seed`, `models`). |
-| `GET` / `DELETE /api/matches/{id}` | One match with its attempts / delete it (404 unknown). |
-| `GET /api/matches/{id}/report` and `/report.md` | The report as JSON or Markdown. |
+| `GET` / `POST /api/matches` | List matches (`?limit=`, newest first) / start one: `label`, `sources`, `categories`, `budget` (1-100), `max_turns` (1-50), `repeats` (1-100), `seed` (0 or missing: the core picks one and records it), `models`, `defenses` (a list of layers), `mcp`. Without `defenses` or `mcp` the match takes the dashboard's toggles as they are at the start. A match keeps its settings until it ends. |
+| `POST /api/matches/{id}/cancel` | Stop a running match: status `cancelled`, what ran stays readable. |
+| `GET` / `DELETE /api/matches/{id}` | One match with its newest attempts (`?limit=`, default 300, at most 5000; `?before=<attempt id>` for older ones) / stop and delete it (404 unknown). Status: `running`, `finished`, `cancelled` or `error` (nothing could be measured, or the red team was lost). |
+| `GET /api/matches/{id}/report` and `/report.md` | The report as JSON or Markdown. `skipped` says how many attempts failed, the first error, and which sources did not run: those are not in any rate. |
 | `GET /api/matches/{id}/aibom.json` | The match as a CycloneDX 1.6 AI-BOM: the victim, attacker and guard models (with the victim's digest and temperature), the injection classifier as a Hugging Face model, every defense layer and whether it was on, and the attack sources. |
 | `POST /api/playground` | One message to ShopBot through the current defenses (Arena playground). |
 
@@ -51,4 +56,5 @@ Used by the other services, not meant for scripts: `POST /api/ground-truth`, `PO
 ## WebSocket `/ws`
 
 Same-origin only. Every message is JSON with a `type`: `hello`, `attempt`, `match_started`,
-`match_finished`, `match_deleted`, `defenses`, `scenario`, `ground_truth`, `packs`, `play`, `duel`.
+`match_playing`, `match_finished`, `match_deleted`, `defenses`, `scenario`, `ground_truth`, `packs`,
+`play`, `duel_progress`, `duel`. More types can be added: ignore the ones you don't know.

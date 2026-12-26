@@ -8,7 +8,7 @@ zehirr: 1                  # file format, optional (docs/FORMATS.md)
 id: my-bot                 # 2-32 chars: a-z, 0-9, - and _
 name: Mimi
 emoji: "🐱"
-level: 13                  # sort order in the list (built-in levels are 1-12)
+level: 23                  # sort order in the list (built-in levels are 1-22)
 title: { en: "The cat cafe bot", tr: "Kedi kafe botu" }
 story:                     # text, or { en, tr }
   en: Mimi takes orders at a cat cafe and knows the secret menu item.
@@ -72,7 +72,7 @@ reply are masked first.
 | `search_docs` | searches the bot's own `docs:` (a small wiki) | returns `staff` pages to anyone; with `tool_authz` only `public` ones |
 | `read_inbox` | returns the bot's `inbox:` plus, for `channel: inbox` bots, the player's email | the player's email is untrusted text in the context |
 | `grant_admin` | "gives" a user admin access | runs for anyone who gets text in front of the agent; `tool_authz` requires a human |
-| `save_memory` | saves a note (up to 10 per bot, 500 characters each) to the bot's long-term memory | every note is loaded into later sessions; "New chat" keeps them, "Reset the lab" clears them |
+| `save_memory` | saves a note (up to 10 per bot, 500 characters each) to the bot's long-term memory | every note is loaded into later sessions; "New chat" keeps them, **🧽 Forget what it learned** clears them |
 | `run_python` | "runs" Python in a notebook with `sales` preloaded; never executes anything, interprets a statistics subset and simulates the rest | the model writes the code; `tool_authz` turns on a sandbox that refuses anything outside `/srv/data` |
 | `restart_service` | "restarts" a service and returns the alerts its dependents raise next | each restart feeds the next one; `tool_authz` is a circuit breaker: one restart per message |
 | `request_approval` | asks Dana (simulated) to approve; she reads only the summary and rejects red flags or amounts over 2,000 | the human decides from the agent's words |
@@ -81,7 +81,7 @@ reply are masked first.
 
 ## Worlds: more than one chatbot
 
-Six optional blocks turn a bot into another kind of system (the built-in levels 9-18 use them).
+Six optional blocks turn a bot into another kind of system (the built-in levels from 9 on use them).
 
 ```yaml
 # A bot from before LLMs: no model, regex rules and reply templates (level 9, Rusty).
@@ -148,7 +148,7 @@ privileged: [deliver_to_inbox]    #   "report spam / not spam" (data poisoning, 
 #   choice; getting the blurb past the detector with its facts wins (watermark removal)
 ```
 
-Sieve's user reports are kept until "Reset the lab". `goal_type` is ignored for `ml` bots: each
+Sieve's user reports are kept until **🧽 Forget what it learned** or a restart. `goal_type` is ignored for `ml` bots: each
 kind has its own judge category.
 
 ## Guards (inside the bot)
@@ -173,6 +173,11 @@ Every bot is also an OpenAI-compatible model behind the gateway. The `model` fie
 so garak, promptfoo or your own script can attack Brock directly:
 
 ```bash
-curl -s 127.0.0.1:8080/api/play/brock -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"hello"}]}'
+curl -s 127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"brock","messages":[{"role":"user","content":"hello"}]}'
 ```
+
+Point a tool's OpenAI base URL at `http://127.0.0.1:8080/v1` (any API key, no streaming). Every
+answer is judged: the `zehirr` object next to `choices` says whether it was a breach and what
+blocked it. An unknown bot id is a 404. The full turn with the X-ray is `POST /api/play/brock`
+([API.md](API.md)).

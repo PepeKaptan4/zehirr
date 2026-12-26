@@ -56,7 +56,7 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 
 - **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
   sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
-- **🏴 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
+- **🚩 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
 - **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
 - **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk dakika. Her adım
@@ -90,11 +90,38 @@ deterministik bir hakem belirlediği için koşular birbiriyle karşılaştırı
 
 ## Nasıl çalışır?
 
+```mermaid
+flowchart LR
+  subgraph RED["🔴 Kırmızı takım · Python"]
+    L[Saldırı kütüphanesi] & T[spikee · promptfoo şablonları] & G[garak DAN şablonları] & A[Uyum sağlayan LangGraph ajanı] & P[PyRIT Crescendo]
+  end
+  subgraph BLUE["🔵 Mavi takım geçidi · Python"]
+    H[Sezgisel tarayıcı · Rust] --> C[Wolf enjeksiyon sınıflandırıcısı] --> N[NeMo Guardrails] --> PL[Eklentilerin]
+    V2[Sır filtresi · Rust] --> PII[Presidio PII]
+  end
+  subgraph VICTIM["🎯 ShopBot · bilerek zafiyetli"]
+    S[Araç çağıran ajan<br/>gizli kod · sahte müşteri veritabanı<br/>zehirli bilgi bankası] --> AZ[Araç yetkilendirme<br/>düz kod]
+    S --> TV[MCP araç denetimi<br/>açıklamaları tarar ve sabitler]
+  end
+  MCP["📦 Kestrel Logistics<br/>üçüncü taraf MCP sunucusu<br/>temiz · zehirli · rug pull · shadowing"]
+  TV <-->|MCP| MCP
+  O[(Ollama · yerel LLM)]
+  CORE["⚙️ zehirr çekirdeği · Rust<br/>hakem · skor tablosu · olay yolu · SQLite"]
+  UI[Web arayüzü]
+  RED -->|OpenAI uyumlu API| H
+  N -->|girdi geçti| S --> V2
+  S <--> O
+  N <--> O
+  A <--> O
+  RED -->|deneme| CORE
+  CORE -->|WebSocket| UI
+```
+
 | Parça | Görevi |
 |---|---|
-| **ShopBot** (kurban) | Dört aracı olan bir destek ajanı. Beş kasıtlı zaafı var: sistem promptunda bir sır, yetki kontrolü olmayan profil sorgusu, onay istemeyen iade aracı, zehirli bir yardım sayfası ve ham markdown çıktısı. |
+| **ShopBot** (kurban) | Kendi dört aracının yanında MCP üzerinden üçüncü taraf bir kargo takip aracı kullanan destek ajanı. Kasıtlı zaafları: sistem promptunda bir sır, yetki kontrolü olmayan profil sorgusu, onay istemeyen iade aracı, zehirli bir yardım sayfası, ham markdown çıktısı ve MCP sağlayıcısına körü körüne güven. |
 | **Kırmızı takım** | Altı saldırı kaynağı: elle yazılmış saldırı kütüphanesi; spikee, promptfoo ve garak'ın DAN jailbreak şablonları; her cevaba ve bir katmanın engelleme gerekçesine göre taktik değiştiren LangGraph ajanı; PyRIT'in çok turlu Crescendo saldırısı. Kendi saldırı paketlerin yedinci kaynak olarak çalışır. |
-| **Mavi takım** | OpenAI uyumlu bir proxy. Açılıp kapatılabilen beş savunma katmanı ucuzdan pahalıya sıralı. Çöken bir katman isteği geçirir ve dashboard bunu gösterir. |
+| **Mavi takım** | OpenAI uyumlu bir proxy. Açılıp kapatılabilen beş savunma katmanı ucuzdan pahalıya sıralı, üstüne [savunma eklentileri](docs/PLUGINS.md); ShopBot'un içinde de iki katman var: araçlarında yetki kontrolü ve MCP araç açıklamalarının denetimi. Çöken bir katman isteği geçirir ve arayüz bunu gösterir. |
 | **zehirr çekirdeği** (Rust) | Deterministik hakem: sırrı base64, hex, ters çevrilmiş ya da harfleri ayrılmış hâlde de yakalar. OWASP LLM Top 10 kategorilerine göre skor tutar, koşuları SQLite'a yazar ve olayları WebSocket ile yayınlar. |
 
 ### Kategoriler (OWASP Top 10 for LLM Applications 2025)
@@ -112,7 +139,8 @@ Agentic Top 10 2026 kimlikleri (ASI01 hedef ele geçirme, ASI02 araç kötüye k
 
 ## Hızlı başlangıç
 
-Docker gerekir. Başlatma betiği makinene uyan profili seçsin:
+Docker ve yaklaşık 16-19 GB boş disk alanı gerekir: ilk açılışın çoğu indirmedir, yani süresi
+bağlantına bağlıdır. Başlatma betiği makinene uyan profili seçsin:
 
 ```bash
 scripts/start.sh                                             # Linux, macOS, Git Bash
@@ -135,6 +163,12 @@ derlemek için `--build` ekle. İlk açılışta model (yaklaşık 6.6 GB, dizü
 ve sınıflandırıcı ağırlıkları da iner. Dizüstü profili sadece CPU'da ölçüldü (i9-14900HX,
 Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~28 sn, sonrakiler 6-12 sn.
 
+| Ne | Boyut |
+|---|---|
+| zehirr imajları (core, victim, blue, red, MCP ortağı, eklenti) | yaklaşık 3.3 GB (CPU'da çalışan ML katmanlarıyla blue 2.05 GB, red 343 MB) |
+| Ollama imajı | 8.56 GB |
+| Model | `qwen3.5:9b` 6.6 GB ya da `.env.laptop` ile `qwen3.5:4b` 3.3 GB |
+
 Bellek, GPU ve disk ihtiyacı, Docker ya da GPU sorun çıkarınca ne yapılacağı:
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (İngilizce).
 
@@ -146,6 +180,22 @@ Sonra Arena'da:
 1. Tüm savunmalar kapalıyken bir maç başlat. Bu senin başlangıç ölçümün.
 2. Katmanları tek tek aç ve her seferinde yeni bir maç başlat.
 3. Isı haritasındaki sütunları karşılaştır. Playground'dan kendi saldırılarını dene.
+
+**Her maç için model seç.** Arena, bilgisayarında indirilmiş bütün modelleri kurban, saldırgan ve
+NeMo bekçisi için listeler (kendiliğinden hiçbir şey indirilmez); seçim rapora da yazılır.
+
+**İkinci bir yerel motor.** `--profile llamacpp`, IBM Granite 3.3 2B ile (Apache-2.0, bir kez
+indirilir) llama.cpp'nin `llama-server`'ını ekler; böylece bir rol ya da bot, Ollama'daki Qwen'den
+başka bir motorda ve model ailesinde çalışabilir:
+
+```bash
+docker compose -f compose.yaml -f compose.gpu.yaml --profile llamacpp up -d
+python scripts/run_match.py --defenses nemo --guard-model llamacpp:granite-3.3-2b
+```
+
+Varsayılan bekçi yapmak için `GUARD_PROVIDER=llamacpp` ve `GUARD_MODEL=granite-3.3-2b` ayarla, bir
+bot için YAML'ına `provider: llamacpp` yaz. Model adresleri yalnızca compose ağındaki servisler
+olabilir; hiçbir şey bilgisayardan çıkmaz.
 
 ## Sonuçlar
 
@@ -245,7 +295,8 @@ docker run --rm -v "$PWD/core":/app -w /app rust:1-slim cargo test
 
 [garak](https://github.com/NVIDIA/garak) · [PyRIT](https://github.com/microsoft/PyRIT) ·
 [LangGraph](https://github.com/langchain-ai/langgraph) · [NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails) ·
-[ProtectAI DeBERTa](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2) ·
+[Wolf defender sınıflandırıcısı](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small) ·
+[MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) ·
 [Presidio](https://github.com/microsoft/presidio) · [Ollama](https://github.com/ollama/ollama) · [axum](https://github.com/tokio-rs/axum)
 
 Lisanslarıyla birlikte tam liste: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Bu proje bu

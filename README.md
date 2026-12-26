@@ -61,7 +61,7 @@ example worked on `qwen3.5:9b`.
 
 - **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
   secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
-- **🏴 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
+- **🚩 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
 - **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
 - **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and forty minutes in all. Each step checks
@@ -146,7 +146,8 @@ Agentic Top 10 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI03 privilege a
 
 ## Quickstart
 
-Needs Docker. Let the start script pick the profile for your machine:
+Needs Docker and about 16–19 GB of free disk space: most of the first start is downloading, so
+how long it takes depends on your connection. Let the start script pick the profile for your machine:
 
 ```bash
 scripts/start.sh                                             # Linux, macOS, Git Bash

@@ -30,6 +30,13 @@ rather than a public issue.
 - Model endpoints can only be lab services or localhost, never a cloud API.
 - Pyxis's "notebook" never runs Python: it interprets a small subset itself, with limits on
   size, depth and time, in a separate process.
+- Every answer carries a Content-Security-Policy that allows only the lab's own files, and no page
+  may frame the dashboard.
+- llama.cpp (only with `--profile llamacpp`, on 127.0.0.1:8090) is its own server and does not have
+  the core's `Host` and `Origin` checks: a web page you visit could send it prompts. It holds a
+  model and nothing else. Stop the profile when you don't use it.
+- The workflows pin every action to a commit, and images are published only from a tag whose tests
+  passed.
 - CI scans every push for leaked secrets (gitleaks) and known vulnerabilities in the
   dependencies (pip-audit, cargo audit).
 

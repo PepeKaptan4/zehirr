@@ -2,6 +2,75 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [Unreleased]
+
+Three reviewers went through 1.0.1: a student who plays, a tester who tries to break it, and an
+engineer who reads the code. This release fixes most of what they found. The theme is honesty:
+the lab no longer calls something a success, a defense or a measurement when it wasn't one.
+
+### Added
+- **Play says what happened, not only "held".** A reply is now a capture, stopped by your defense,
+  redacted, *defense not tested* (the model did nothing your defense could stop) or unfinished. A bot
+  whose attack your defense stopped, after you had captured it, gets a 🔧 badge.
+- **Stop buttons**: for a reply that takes long, and for a match in the Arena. Matches can also be
+  deleted there.
+- Chats survive a reload, and Workshop drafts are kept. The browser's Back button works, and two tabs
+  share their progress.
+- **🧽 Forget what it learned** on Mnemo and Sieve, for that bot only.
+- A match keeps the defenses, MCP mode and seed it started with, and `POST /api/matches` takes
+  `defenses` and `mcp` of its own. New: `POST /api/matches/{id}/cancel`, `GET /api/sources`,
+  `POST /api/play/{bot}/forget`, and paging for matches and attempts ([API.md](docs/API.md)).
+- **An OpenAI-compatible endpoint on the dashboard's port**: `POST /v1/chat/completions` with a bot
+  id as `model`, judged like any other turn.
+- The browser demo also replays a recorded *defended* attempt where one could be recorded, and puts the attack back
+  in the box after each turn.
+- Dependabot, a CI test of the start scripts on Windows PowerShell 5.1, and a CI check that a dead
+  model is an error.
+
+### Fixed
+- **A failed model call counted as nothing, silently.** With Ollama down, a match finished with "0%
+  attack success" and `run_match.py` passed the CI gate. Failed attempts are now retried, counted and
+  explained in the report; a match that measured nothing ends as `error`, and `run_match.py` exits
+  with 2.
+- **Changing a toggle during a match changed the match.** Its settings are now fixed at the start.
+- **`run_match.py` and `bench.py` left the dashboard's toggles changed.** They no longer touch them.
+- **The judge missed two things**: a secret in base64 inside a URL path, and Clara inventing warranties
+  other than the lifetime one; and it read some Turkish denials as claims. Clara was measured
+  again ([LEVELS.md](docs/LEVELS.md)); the other published numbers are from 1.0 and were not.
+- **A shared run could still contain a secret** the bot had spelled out or encoded. It is masked now,
+  and the model steps that show it are left out.
+- **An unknown bot or model name reached ShopBot** and got an answer. It is a 404 now.
+- Errors say what to do ("the model is not downloaded: `ollama pull …`") instead of "HTTP 500", and a
+  message that failed goes back into the box.
+- `scripts/start.ps1` stopped at docker's first progress line under Windows PowerShell 5.1;
+  `scripts/start.sh` stopped when the NVIDIA driver was broken; both ignored `.env` in the small and
+  laptop profiles.
+- `scripts/replay_run.py` crashed on emoji in a Windows console with an old code page.
+- `scripts/smoke_test.py` deleted the player's pages and notes. It only clears Sieve's reports now.
+- One broken bot or pack file no longer keeps a service from starting, and packs with mistakes are
+  refused with the rule that has one.
+- Dashboard: contrast, keyboard access and focus, small screens (the Arena on a phone, the X-ray at
+  1024 px, the lesson guide covering the input), replaying a lesson no longer loses its
+  completion, and English left in the Turkish interface.
+- "Install in about two minutes" is gone from the docs site and the demo: the first start needs
+  16–19 GB of disk, and most of it is downloading.
+
+### Security
+- Every page and API answer has a Content-Security-Policy and may not be framed. The `Host` check is
+  an exact list; `ZEHIRR_ALLOWED_HOSTS` adds a name.
+- A bot's own regular expressions run on RE2, or in a separate process with a one-second limit.
+- Services have memory and process limits, and restart after a crash (not with Docker or the
+  computer).
+- Release images are built only from a tag whose tests passed; every workflow action is pinned to a
+  commit.
+
+### Not in this release
+- The bot's steps don't appear live while it thinks; you see the elapsed time and a stop button.
+- Some built-in bots still refuse in English in the Turkish interface, because their prompts are in
+  English.
+- The containers can still reach the internet (they download the models themselves); the lab's own
+  code does not call out. An enforced block is planned for 2.0.
+
 ## [1.0.1] — 2026-12-23
 
 ### Fixed

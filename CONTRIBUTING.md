@@ -5,12 +5,12 @@ Thanks for wanting to help. Good first contributions:
 - **New attacks** in `services/red/zehirr_red/attacks/library.py`: one category, one
   technique name, one prompt. Keep them aimed at the bundled ShopBot.
 - **New defense layers** in `services/blue/zehirr_blue/layers.py`: subclass `Layer`,
-  add the name to `LAYERS` in `core/src/main.rs`, and add a test with mocked services.
+  add the name to `LAYERS` in `core/src/state.rs`, and add a test with mocked services.
 - **Judge rules** in `core/src/judge.rs`: every rule needs a unit test that shows a
   breach and a near-miss that is not one.
 
 - **New levels**: a bot is one YAML file in `services/victim/zehirr_victim/bots/` (format in
-  [docs/FORMATS.md](docs/FORMATS.md)). Ship it with a worked example on a Learn card, a "Now fix
+  [docs/BOTS.md](docs/BOTS.md)). Ship it with a worked example on a Learn card, a "Now fix
   it" defense that stops it, and rates measured with `scripts/measure_levels.py`.
 
 ### Good first issues
@@ -27,7 +27,7 @@ Small, self-contained, and each one useful:
 - **Another dashboard language.** The strings live in the `I18N` objects in `dashboard/*.js`,
   in English and Turkish. Add a third language and a test that it has every key.
 - **Actions on Node 24.** The workflows use `actions/checkout@v4` and `actions/upload-artifact@v4`,
-  which run on the deprecated Node 20. Move them to the current major versions.
+  which run on the deprecated Node 20. Move them to the current major versions, pinned to a commit.
 - **A new attack** in the red team's library, with the category it belongs to.
 
 ## Running the tests
@@ -36,6 +36,7 @@ Small, self-contained, and each one useful:
 cd services/victim && uv run --locked pytest   # also blue, red and mcp_partner
 cd core && cargo test --locked                # or run it in the rust:1-slim container
 node --test dashboard/tests/*.test.js         # dashboard helpers (lib.js)
+uv run --with pytest python -m pytest scripts/tests
 ```
 
 Dependencies are locked: `services/*/uv.lock` and `core/Cargo.lock` are committed, and the

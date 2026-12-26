@@ -38,10 +38,12 @@ The `release images` workflow checks the tag against the files, builds every ima
 arm64 (`red-engines`: amd64 only), adds an SBOM and provenance, tags `X.Y.Z` and `latest`, and
 signs each tag with cosign.
 
-- [ ] The workflow passed. If only a later job failed (the tag jobs, signing), fix the workflow
-      on `main` and run it again with **Run workflow** on `main`; the images are rebuilt from the
-      same code. The signature then names `refs/heads/main` instead of the tag: say so in the
-      release notes and in [STABILITY.md](STABILITY.md). Do not move the tag.
+It first waits until `ci` has passed on the tagged commit, and it only runs on a tag: a run on
+`main` could replace released images with other code.
+
+- [ ] The workflow passed. If a job failed for a passing reason (network, a busy runner), use
+      **Re-run failed jobs**. If the workflow itself is broken, fix it on `main` and release the
+      next patch version. Do not move the tag.
 - [ ] Anyone can pull: `docker pull ghcr.io/pepekaptan4/zehirr-core:X.Y.Z` while logged out.
 - [ ] The signature verifies (command in [STABILITY.md](STABILITY.md#verifying-the-images)).
 

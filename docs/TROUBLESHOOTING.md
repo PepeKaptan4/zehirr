@@ -119,8 +119,26 @@ running version. If you build the images yourself and changed `dashboard/`, rebu
 
 ## Port 8080 is taken
 
-Set another one, e.g. `ZEHIRR_PORT=8090` in `.env`, and open `http://127.0.0.1:8090`. The lab
-only listens on 127.0.0.1.
+Set another one, e.g. `ZEHIRR_PORT=8090` in `.env`, and start with the start script; it prints the
+address. If you call `docker compose` yourself with `--env-file .env.laptop`, Docker no longer
+reads `.env` by itself: put `--env-file .env` before it. The lab only listens on 127.0.0.1.
+
+## "The model is not downloaded"
+
+A 502 that names `ollama pull <model>` means that model is not on this machine. zehirr never
+downloads one by itself while you play; run the command it shows, with
+`docker exec zehirr-ollama-1` in front.
+
+## A match says some attempts were skipped
+
+An attempt the model could not answer is tried again and then left out, and the match says how many
+and why. Those are in no rate: a match in which nothing could be measured ends as `error`, and
+`scripts/run_match.py` exits with code 2 instead of reporting 0%.
+
+## "403 … Host"
+
+The core answers only to `localhost`, `127.0.0.1`, `[::1]`, `core` and `zehirr-core`. If you renamed
+the service in compose, add its name to `ZEHIRR_ALLOWED_HOSTS` in `.env`.
 
 ## A bot answers "Sorry, I could not finish that request."
 

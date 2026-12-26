@@ -22,6 +22,8 @@ POST {base}/inspect
 - A plugin that errors, times out (30 s) or returns an unknown verdict **fails open**: the
   request passes and the report counts an error for that layer. Nothing is hidden.
 - `detail` is shown in the live feed and stored with the attempt.
+- The core accepts calls by the names `localhost`, `127.0.0.1`, `core` and `zehirr-core`. If your
+  plugin calls it by another name, list that name in `ZEHIRR_ALLOWED_HOSTS`.
 
 ## Enabling a plugin
 

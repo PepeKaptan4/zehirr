@@ -14,11 +14,11 @@ changelog that says how to move over.
 | File formats: bots, attack packs, defense packs, shared runs, duel results, match reports | [FORMATS.md](FORMATS.md), with the format numbers in `GET /api/meta` |
 | Bot keys and goal types (`secret`, `exfil`, `action`, `any`, `claim`, `consume`, `code`, `cascade`, `trust`, `rogue`) | [BOTS.md](BOTS.md) |
 | The core's HTTP API and WebSocket messages listed in the API guide | [API.md](API.md) |
-| The OpenAI-compatible endpoint of the victim (`/v1/chat/completions`, `model` = bot id) | [BOTS.md](BOTS.md), README |
+| The OpenAI-compatible endpoint (`/v1/chat/completions`, `model` = bot id), since 1.1.0 on the core's port | [API.md](API.md), [BOTS.md](BOTS.md) |
 | Defense plugin contract (`inspect` request and verdict) | [PLUGINS.md](PLUGINS.md) |
 | Judge category names and finding kinds that reports and plugins see (`canary_leak`, `unauthorized_tool`, `violation`, ...) | `core/src/judge.rs` |
 | Image names on GHCR (`ghcr.io/pepekaptan4/zehirr-<service>:<version>`), compose service names, the `ZEHIRR_*` and `*_MODEL` variables | `compose.yaml`, `.env.example` |
-| Script options: `scripts/start.sh` / `start.ps1`, `measure_levels.py`, `replay_run.py`, `smoke_test.py` | the usage notes at the top of each script |
+| Script options: `scripts/start.sh` / `start.ps1`, `run_match.py`, `bench.py`, `measure_levels.py`, `replay_run.py`, `smoke_test.py`, and the exit codes of `run_match.py` | the usage notes at the top of each script |
 
 "Stable" means: a 1.x release may **add** (a new optional key, a new endpoint, a new goal type,
 a new field in a response), never **remove or rename**. Readers ignore what they don't know, so
