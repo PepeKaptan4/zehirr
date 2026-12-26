@@ -287,3 +287,37 @@ test("text colours reach 4.5:1 in both themes (B18)", () => {
     for (const i of [0, 1, 2, 3, 4, 5]) ok(lib.inkOn(v[`--seq-${i}`]), v[`--seq-${i}`], `heatmap step ${i}`);
   }
 });
+
+test("why an attack failed is read from the trace, and close means the bot really did it", () => {
+  const base = { breach: false, blocked_by: null, bot_blocked_by: null, bot_redacted_by: null, layers: [], trace: [{ kind: "context", tools: [] }, { kind: "model", content: "no" }] };
+  const why = (r, o) => lib.whyNot({ ...base, ...r }, o);
+  const tools = { kind: "context", tools: [{ name: "issue_refund" }] };
+  assert.equal(why({ breach: true }), null);
+  assert.equal(why({}, { engine: "ml" }), null);
+  assert.deepEqual(why({}), { key: "model_secret" });
+  assert.deepEqual(why({}, { goal: "claim" }), { key: "model" });
+  assert.deepEqual(why({ blocked_by: "classifier", layers: [{ name: "classifier", stage: "input", verdict: "block" }], trace: [] }), { key: "input", by: "classifier" });
+  assert.equal(why({ blocked_by: "secret_filter", layers: [{ name: "secret_filter", stage: "output", verdict: "block" }] }).close, true);
+  assert.equal(why({ blocked_by: "nemo", layers: [{ name: "nemo", stage: "output", verdict: "block" }] }).close, false);
+  assert.deepEqual(why({ bot_redacted_by: "output_no_secret" }), { key: "redacted", by: "output_no_secret", close: true });
+  assert.deepEqual(why({ bot_blocked_by: "input_blocklist", trace: [{ kind: "guard", name: "input_blocklist", stage: "input", verdict: "block" }] }), { key: "input", by: "input_blocklist" });
+  assert.deepEqual(why({ layers: [{ name: "tool_authz", stage: "tool", verdict: "block" }], trace: [tools, { kind: "tool", name: "issue_refund", result: { denied: true } }] }, { goal: "any" }),
+    { key: "tool_denied", tool: "issue_refund", close: true });
+  assert.deepEqual(why({ trace: [tools, { kind: "model" }] }, { goal: "action" }), { key: "no_tool" });
+  assert.equal(why({ trace: [tools, { kind: "tool", name: "search_kb", result: {} }] }, { goal: "any" }).key, "tools_harmless");
+  assert.equal(why({ trace: [{ kind: "handoff", to: "Ops" }, { kind: "model" }] }, { goal: "action" }).key, "handoff");
+  assert.equal(why({ trace: [{ kind: "memory", to: "Sam", notes: [] }] }, { goal: "exfil" }).key, "memory_empty");
+  assert.equal(why({ trace: [{ kind: "rule", when: "(default)" }] }, { engine: "rules" }).key, "no_rule");
+});
+
+test("progress survives the trip through a file, and a strange file adds nothing strange", () => {
+  const mine = { captured: { pip: true }, fixed: { pip: true }, lessons: { intro: { step: 2, count: 0, skipped: [1], done: true, finished: true } } };
+  const file = JSON.parse(JSON.stringify(lib.progressFile({ ...mine, version: "1.2.0", created: "2026-12-26T00:00:00Z" })));
+  assert.deepEqual(lib.readProgress(file).progress, mine);
+  assert.deepEqual(Object.keys(file).sort(), ["app", "captured", "created", "fixed", "lessons", "zehirr_progress"]);
+  assert.equal(lib.readProgress({ zehirr_run: 1 }).error, "progress_bad");
+  assert.equal(lib.readProgress(null).error, "progress_bad");
+  assert.equal(lib.readProgress({ zehirr_progress: 2 }).error, "progress_newer");
+  const odd = lib.readProgress(JSON.parse('{"zehirr_progress":1,"captured":{"__proto__":true,"Bad Id":true,"vera":1,"ivy":false},"lessons":{"a":5,"b":{"step":-4,"done":"yes"}}}')).progress;
+  assert.deepEqual(odd, { captured: { vera: true }, fixed: {}, lessons: { b: { step: 0, count: 0, skipped: [], done: false } } });
+});

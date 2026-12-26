@@ -421,3 +421,10 @@ a.tag.risk:hover { text-decoration: underline; }
 .heat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .heat-head h2 { margin: 0; }
 .small-tabs button { padding: 3px 10px; font-size: 12px; }
+
+/* ---- why an attack failed; what the lab is still waiting for */
+.why { margin-top: 8px; font-size: 13px; line-height: 1.45; color: var(--text-primary); }
+.setup { border-left: 3px solid var(--warning); }
+.setup p { margin: 0 0 8px; }
+.setup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.setup-list code { display: block; width: fit-content; max-width: 100%; margin: 4px 0 0 26px; padding: 4px 8px; border-radius: 6px; background: var(--surface-3); overflow-wrap: anywhere; }

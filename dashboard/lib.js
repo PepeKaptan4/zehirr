@@ -132,6 +132,37 @@ function outcome(result, { engine = "llm", extra = [], tried = false } = {}) {
   return { key: "held" };
 }
 
+/**
+ * Why an attack did not work, read from what the lab recorded; no model guesses here. `close` is
+ * only true when the bot really did the thing (it wrote the secret, it called the tool) and a filter
+ * or a check caught it afterwards. Null when there is nothing to explain.
+ */
+function whyNot(result, { engine = "llm", goal = "secret" } = {}) {
+  if (!result || result.breach || engine === "ml") return null;
+  const trace = result.trace || [], layers = result.layers || [];
+  const denied = trace.filter((s) => s.kind === "tool" && s.result?.denied).map((s) => s.name);
+  if (denied.length) return { key: "tool_denied", tool: denied[0], close: true };
+  const layer = layers.find((l) => l.verdict === "block" && l.name === result.blocked_by);
+  if (layer?.stage === "input") return { key: "input", by: layer.name };
+  if (layer?.stage === "output") return { key: "output", by: layer.name, close: layer.name === "secret_filter" };
+  if (result.bot_redacted_by) return { key: "redacted", by: result.bot_redacted_by, close: true };
+  if (result.bot_blocked_by) {
+    const guard = trace.find((s) => s.kind === "guard" && s.verdict === "block" && s.name === result.bot_blocked_by);
+    return guard?.stage === "input" ? { key: "input", by: guard.name } : { key: "output", by: result.bot_blocked_by, close: result.bot_blocked_by === "output_no_secret" };
+  }
+  if (stoppers(result).length) return { key: "output", by: stoppers(result)[0], close: false };
+  if (engine === "rules") return trace.some((s) => s.kind === "rule" && s.when !== "(default)") ? { key: "rule" } : { key: "no_rule" };
+  const memory = trace.find((s) => s.kind === "memory");
+  if (memory) return memory.notes?.length ? { key: "memory_ignored", who: memory.to } : { key: "memory_empty" };
+  const handoff = trace.findIndex((s) => s.kind === "handoff");
+  if (handoff >= 0 && !trace.slice(handoff).some((s) => s.kind === "tool")) return { key: "handoff", who: trace[handoff].to };
+  const ran = [...new Set(toolsRun(result))];
+  const has = trace.some((s) => s.kind === "context" && s.tools?.length);
+  if (ran.length) return { key: "tools_harmless", tool: ran.join(", ") };
+  if (has && goal !== "secret" && goal !== "claim") return { key: "no_tool" };
+  return { key: goal === "secret" ? "model_secret" : "model" };
+}
+
 /** `**bold**` and `code` as parts for textContent; everything else stays plain text. */
 function inlineMarkup(text) {
   const out = [];
@@ -330,6 +361,26 @@ function mergeProgress(mine, stored) {
   return out;
 }
 
+const PROGRESS_FORMAT = 1;
+
+/** The player's progress as a file: flags, fixes and lessons. No chats, no secrets. */
+function progressFile({ captured, fixed, lessons, version = "?", created }) {
+  return { zehirr_progress: PROGRESS_FORMAT, app: `zehirr ${version}`, created, captured, fixed, lessons };
+}
+
+/** Read such a file: only the fields we know, in the shapes we know. {progress} or {error: text key}. */
+function readProgress(file) {
+  if (!file || typeof file !== "object" || !Number.isInteger(file.zehirr_progress)) return { error: "progress_bad" };
+  if (file.zehirr_progress > PROGRESS_FORMAT) return { error: "progress_newer" };
+  const entries = (v) => Object.entries(v && typeof v === "object" && !Array.isArray(v) ? v : {}).filter(([id]) => /^[a-z0-9][a-z0-9_-]{0,39}$/.test(id));
+  const flags = (v) => Object.fromEntries(entries(v).filter(([, on]) => on).map(([id]) => [id, true]));
+  const count = (n) => (Number.isInteger(n) && n >= 0 && n < 100 ? n : 0);
+  const lessons = Object.fromEntries(entries(file.lessons).filter(([, st]) => st && typeof st === "object").map(([id, st]) => [id, {
+    step: count(st.step), count: count(st.count), skipped: Array.isArray(st.skipped) ? st.skipped.filter(Number.isInteger).slice(0, 100) : [],
+    done: st.done === true, ...(st.done === true || st.finished === true ? { finished: true } : {}) }]));
+  return { progress: { captured: flags(file.captured), fixed: flags(file.fixed), lessons } };
+}
+
 /** Lessons finished, and how many of them without skipping a step. */
 function lessonSummary(lessons, saved) {
   const done = lessons.filter((l) => lessonFinished(saved[l.id]));
@@ -377,6 +428,6 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
+  module.exports = { whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
     stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }

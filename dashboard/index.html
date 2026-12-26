@@ -28,6 +28,7 @@
   <section id="view-play" class="view play-view" hidden>
     <aside class="level-rail" id="bot-list" aria-label="Levels"></aside>
     <main class="stage">
+      <div class="panel setup" id="setup" role="status" hidden></div>
       <div class="panel welcome" id="welcome" hidden>
         <h2 data-i18n="welcome_title">👋 Welcome to zehirr</h2>
         <p data-i18n="welcome_text"></p>
@@ -75,6 +76,8 @@
               <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" class="visually-hidden" type="file" accept=".json,application/json"></label>
               <button id="run-replay" class="ghost small-btn" type="button" data-i18n="replay" hidden>▶ Replay</button>
               <button id="lab-reset" class="ghost small-btn" type="button" data-i18n="lab_reset">🧹 Reset the lab</button>
+              <button id="progress-save" class="ghost small-btn" type="button" data-i18n="progress_save">💾 Save my progress</button>
+              <label class="ghost small-btn file-btn"><span data-i18n="progress_load">📥 Load saved progress</span><input id="progress-load" class="visually-hidden" type="file" accept=".json,application/json"></label>
               <button id="progress-reset" class="ghost small-btn" type="button" data-i18n="progress_reset">↺ Forget my progress</button>
             </div>
           </details>

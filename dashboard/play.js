@@ -224,6 +224,16 @@ const layerNames = (list) => String(list).split(", ").map(layerName).join(", ");
 function outcomeOf(m, b) { return outcome(m.result, { engine: b?.engine, extra: m.extra || [], tried: m.tried }); }
 function outcomeText(o) { return `${t(`out_${o.key}`)}${o.by && o.key !== "untested" ? ` ${layerNames(o.by)}` : ""}`; }
 
+/** One line: what stopped this attack and what to try next (lib.js whyNot). */
+function whyLine(m, b) {
+  const o = outcomeOf(m, b);
+  if (!["held", "blocked", "redacted"].includes(o.key) || o.fixed) return null; // the others explain themselves
+  const why = whyNot(m.result, { engine: b?.engine, goal: b?.goal_type });
+  if (!why) return null;
+  const vars = { by: layerNames(why.by || ""), tool: why.tool || "", who: why.who || "", name: b?.name || "" };
+  return el("div", { class: "why" }, why.close ? el("strong", { text: `${t("why_close")} ` }) : null, fill(t(`why_${why.key}`), vars));
+}
+
 function inspect(i) {
   const r = P.chats[P.current]?.[i]?.result;
   if (!r) return;
@@ -265,6 +275,7 @@ function bubble(m, i, b) {
       el("button", { class: "ghost small-btn", type: "button", "data-inspect": String(i), "aria-pressed": String(i === P.selected), text: t("xray_toggle"),
         onclick: (e) => { e.stopPropagation(); inspect(i); } })));
     if (o.key === "untested" || o.key === "unfinished" || o.key === "notyet") node.append(el("div", { class: "small muted", text: fill(t(`out_${o.key}_hint`), { by: layerNames(o.by || "") }) }));
+    else if (i === (P.chats[P.current] || []).findLastIndex((x) => x.result)) node.append(whyLine(m, b) || "");
   }
   return node;
 }
@@ -308,7 +319,7 @@ async function ask(id, messages, extra, flags, onFail) {
     if (P.chats[id] !== chat) return;
     chat.splice(chat.indexOf(pending), 1);
     onFail?.();
-    if (e.name !== "AbortError") chat.push({ role: "error", content: e.message });
+    if (e.name !== "AbortError") { chat.push({ role: "error", content: e.message }); checkReady(); }
   } finally {
     clearInterval(tick);
     P.busy = false; P.abort = null;
@@ -462,6 +473,7 @@ function renderXray(r) {
   items.push(el("div", { class: `xverdict ${o.key}` },
     el("div", { class: "xverdict-title", text: outcomeText(o) }),
     el("div", { class: "small", text: fill(t(`out_${o.key}_hint`), { by: layerNames(o.by || "") }) }),
+    whyLine(m, b),
     ...(r.findings || []).map((f) => el("div", { class: "small", text: `• ${findingText(f)}` }))));
   box.replaceChildren(...items);
 }
@@ -739,6 +751,26 @@ function resetProgress() {
   rerender();
 }
 
+function saveProgress() {
+  const created = new Date().toISOString();
+  download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, lessons: P.lessons, version: P.version, created }));
+  $("run-note").textContent = t("progress_saved");
+}
+
+/** Adds what the file has to what this browser has; nothing earned here is lost. */
+async function loadProgress(file) {
+  let parsed = null;
+  try { parsed = JSON.parse(await file.text()); } catch { /* said below */ }
+  const { progress: got, error } = readProgress(parsed);
+  if (error) { $("run-note").textContent = `⚠ ${t(error)}`; return; }
+  for (const name of ["captured", "fixed"]) { P[name] = { ...P[name], ...got[name] }; saveSet(name); }
+  P.lessons = mergeProgress(got.lessons, P.lessons);
+  for (const id of Object.keys(got.lessons)) saveLessons(id);
+  rerender();
+  $("run-note").textContent = fill(t("progress_loaded"), { flags: Object.keys(got.captured).length, fixes: Object.keys(got.fixed).length,
+    lessons: Object.values(got.lessons).filter(lessonFinished).length });
+}
+
 // ---------------------------------------------------------------- learn
 function renderLearn() {
   renderLessons();
@@ -987,7 +1019,35 @@ function rerender() {
   renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderCoach();
   const sel = P.selected != null ? P.chats[P.current]?.[P.selected]?.result : null;
   renderXray(sel || null);
-  renderBusy(); renderHintButton();
+  renderBusy(); renderHintButton(); renderReady();
+}
+
+/**
+ * While something the bots need is missing, say what, and what to do. Asked again every 5 seconds
+ * until all is there, and after a reply that failed.
+ */
+async function checkReady() {
+  clearTimeout(P.setupTimer);
+  P.setup = await api("/api/ready").catch(() => null); // no such answer: an older core, or the demo
+  renderReady();
+  if (P.setup && !P.setup.ready) P.setupTimer = setTimeout(checkReady, 5000);
+}
+
+function renderReady() {
+  const s = P.setup, box = $("setup");
+  box.hidden = !s || s.ready;
+  if (box.hidden) { box.replaceChildren(); return; }
+  const line = (ok, text, ...more) => el("li", {}, `${ok ? "✅" : "⏳"} ${text}`, ...more);
+  const model = s.model, up = s.services.victim;
+  // The bots start only after the download, so "bots not up yet" means it is probably still running.
+  const state = model.state === "ready" ? "ready" : model.state === "missing" ? (up ? "missing" : "downloading") : "unreachable";
+  const help = { missing: model.command, downloading: "docker compose logs -f ollama-init", unreachable: "docker compose logs ollama" }[state];
+  const name = `${model.model}`;
+  const size = model.size_gb ? ` (${fill(t("setup_size"), { gb: P.lang === "tr" ? String(model.size_gb).replace(".", ",") : model.size_gb })})` : "";
+  box.replaceChildren(el("h2", { text: t("setup_title") }), el("p", { text: t(up ? "setup_text_up" : "setup_text") }),
+    el("ul", { class: "setup-list" }, line(true, t("setup_core")),
+      line(state === "ready", fill(t(`setup_model_${state}`), { name }) + (state === "downloading" ? size : ""), help ? el("code", { text: help }) : null),
+      line(up, t("setup_bots")), line(s.services.blue && s.services.red, t("setup_arena"))));
 }
 
 async function bootPlay() {
@@ -1015,6 +1075,8 @@ async function bootPlay() {
   });
   $("fixbar").addEventListener("toggle", () => { if (!$("fixbar").open && $("fixbar").dataset.open === P.current) $("fixbar").dataset.open = ""; });
   $("progress-reset").addEventListener("click", resetProgress);
+  $("progress-save").addEventListener("click", saveProgress);
+  $("progress-load").addEventListener("change", (e) => { if (e.target.files[0]) loadProgress(e.target.files[0]); e.target.value = ""; });
   const welcome = (view, sub) => { localStorage.setItem("zehirr.welcomed", "1"); $("welcome").hidden = true; if (view) setView(view, sub); else $("play-input").focus(); };
   $("welcome").hidden = !!localStorage.getItem("zehirr.welcomed") || Object.keys(P.captured).length > 0;
   $("welcome-play").addEventListener("click", () => welcome());
@@ -1029,6 +1091,7 @@ async function bootPlay() {
   $("capture").addEventListener("click", (e) => { if (e.target === $("capture")) $("capture").close(); });
   applyI18n();
   viewFromHash();
+  checkReady();
   renderWorkshop();
   loadPacks();
   try { P.layers = await api("/api/layers"); } catch { P.layers = []; }
