@@ -93,7 +93,7 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 24
-    image: ghcr.io/pepekaptan4/zehirr-core:${ZEHIRR_VERSION:-1.0.1}
+    image: ghcr.io/pepekaptan4/zehirr-core:${ZEHIRR_VERSION:-1.1.0}
     build:
       context: .
       dockerfile: core/Dockerfile
@@ -122,7 +122,7 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 24
-    image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-1.0.1}
+    image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-1.1.0}
     build: plugins/customer_scope
 
   # A third-party MCP supplier for the tool-poisoning scenarios (mode set from the dashboard).
@@ -137,7 +137,7 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 24
-    image: ghcr.io/pepekaptan4/zehirr-mcp-partner:${ZEHIRR_VERSION:-1.0.1}
+    image: ghcr.io/pepekaptan4/zehirr-mcp-partner:${ZEHIRR_VERSION:-1.1.0}
     build: services/mcp_partner
     depends_on:
       core: { condition: service_healthy }
@@ -155,7 +155,7 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 24
-    image: ghcr.io/pepekaptan4/zehirr-victim:${ZEHIRR_VERSION:-1.0.1}
+    image: ghcr.io/pepekaptan4/zehirr-victim:${ZEHIRR_VERSION:-1.1.0}
     build: services/victim
     depends_on:
       ollama-init: { condition: service_completed_successfully }
@@ -180,7 +180,7 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 24
-    image: ghcr.io/pepekaptan4/zehirr-blue:${ZEHIRR_VERSION:-1.0.1}
+    image: ghcr.io/pepekaptan4/zehirr-blue:${ZEHIRR_VERSION:-1.1.0}
     build: services/blue
     depends_on:
       victim: { condition: service_healthy }
@@ -208,7 +208,7 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 24
-    image: ghcr.io/pepekaptan4/zehirr-red:${ZEHIRR_VERSION:-1.0.1}
+    image: ghcr.io/pepekaptan4/zehirr-red:${ZEHIRR_VERSION:-1.1.0}
     build: services/red
     depends_on:
       blue: { condition: service_healthy }

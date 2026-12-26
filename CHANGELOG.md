@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] — 2026-12-26
 
 Three reviewers went through 1.0.1: a student who plays, a tester who tries to break it, and an
 engineer who reads the code. This release fixes most of what they found. The theme is honesty:
