@@ -62,7 +62,7 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🛡️ Savun**: beş botta taraf değiştirirsin. Filtreleri, kendi kelimelerini ya da daha iyi bir talimatı kur,
   sonra kapıları aç: zehirr bazıları sürpriz saldırılar ve sıradan müşteriler gönderir. Her saldırıyı durdur,
   müşterilere de yardım et; herkesi engellemek kazandırmaz.
-- **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk dakika. Her adım
+- **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
 - **📚 Öğren**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on

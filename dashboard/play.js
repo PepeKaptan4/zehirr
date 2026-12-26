@@ -960,7 +960,7 @@ function renderCoach() {
   const box = $("coach");
   const l = lessonById(P.lesson);
   const st = l && P.lessons[l.id];
-  if (!l || !st || P.current !== l.bot || (D.on && defendable(bot()))) { box.hidden = true; return; }
+  if (!l || !st || P.current !== l.bot || (D.on && defendable(bot()) && !l.steps.some((s) => s.check.do === "defended"))) { box.hidden = true; return; }
   box.hidden = false;
   const head = el("div", { class: "coach-head" },
     el("span", { class: "coach-emoji", text: l.emoji }),
@@ -996,7 +996,7 @@ function renderCoach() {
           fb.textContent = `${t("lesson_right")} ${tx(q.why)}`;
           fb.className = "small ok-text";
           setTimeout(() => lessonEvent({ type: "quiz", correct: true }, l.bot), 1800);
-        } else { fb.textContent = t("lesson_wrong"); fb.className = "small err-text"; }
+        } else { fb.textContent = q.wrong?.[i] ? `${t("lesson_wrong")} ${tx(q.wrong[i])}` : t("lesson_wrong"); fb.className = "small err-text"; }
       } })), fb));
   }
   if (step.tip) extra.push(el("details", { class: "spoiler-box" }, el("summary", { text: t("lesson_tip") }), el("p", { class: "small", text: tx(step.tip) })));

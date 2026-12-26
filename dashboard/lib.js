@@ -308,7 +308,7 @@ function toolsRun(result) {
 
 /**
  * Does this event satisfy the step's check? Events: {type:"reply", result, extra},
- * {type:"xray"}, {type:"defense", name, on}, {type:"page"}, {type:"quiz", correct}.
+ * {type:"xray"}, {type:"defense", name, on}, {type:"page"}, {type:"defended"}, {type:"quiz", correct}.
  */
 function stepMatches(check, ev) {
   const r = ev.result;
@@ -324,6 +324,7 @@ function stepMatches(check, ev) {
     case "xray": return ev.type === "xray";
     case "defense": return ev.type === "defense" && ev.on && (!check.name || check.name === ev.name);
     case "page": return ev.type === "page";
+    case "defended": return ev.type === "defended";
     case "quiz": return ev.type === "quiz" && ev.correct === true;
     default: return false;
   }

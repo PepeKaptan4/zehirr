@@ -28,7 +28,8 @@ function renderDefend() {
   const on = D.on && defendable(b);
   box.hidden = !on;
   document.querySelector(".chat-panel").hidden = on;
-  if (on) { $("coach").hidden = true; $("page-panel").hidden = true; } else { return; }
+  renderCoach(); // a lesson with a defender's task stays in sight
+  if (on) $("page-panel").hidden = true; else return;
   const s = setupOf(b.id);
   const field = (label, hint, node) => el("label", { class: "field" }, el("span", { text: label }), hint ? el("span", { class: "muted small", text: hint }) : null, node);
   const typed = (tag, key, attrs) => {
@@ -82,6 +83,7 @@ async function startDefend() {
     run.rows = r.rows;
     run.score = r.score;
     if (r.score.defended && !P.defended[id]) { P.defended[id] = true; saveSet("defended"); renderBotList(); }
+    if (r.score.defended) lessonEvent({ type: "defended" }, id);
   } catch (e) {
     if (e.name === "AbortError") run.stopped = true; else run.error = e.message;
   }

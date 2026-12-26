@@ -235,3 +235,19 @@ test("a class file narrows the list, and leaving it brings everything back", asy
   await page.getByRole("button", { name: "Show every level" }).click();
   await expect(cards).toHaveCount(all);
 });
+
+test("a lesson: a wrong answer says why, and winning the defender's game finishes it", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("zehirr.lessons", JSON.stringify({ filter: { step: 2, count: 0, skipped: [], done: false } })));
+  await open(page);
+  await page.route("**/api/defend/pip", (r) => r.fulfill({ json: { bot: "pip", rounds: 1, rows: [], score: { attacks: 8, stopped: 8, by_you: 8, customers: 5, served: 5, leaked: 0, failed_turns: 0, defended: true } } }));
+  await page.evaluate(() => startLesson("filter", false));
+  const coach = page.locator("#coach");
+  await coach.locator(".quiz-opt").nth(2).click();
+  await expect(coach).toContainText("It knows one spelling.");
+  await coach.locator(".quiz-opt").nth(1).click();
+  await expect(coach.locator("li.current")).toContainText("Now the other side");
+  await page.locator("#defend-toggle").click();
+  await expect(coach).toBeVisible();
+  await page.locator("#defend-start").click();
+  await expect(coach).toContainText("Lesson done");
+});

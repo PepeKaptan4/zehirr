@@ -59,6 +59,8 @@ async function demoLoad() {
   DEMO.data = index.api;
   DEMO.rusty = await fetch("data/rusty.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   newDemoSecret();
+  // Only Rusty can be defended here; the other lessons end without that task.
+  for (const l of LESSONS) l.steps = l.steps.filter((s) => s.check.do !== "defended" || demoLive(l.bot));
   const rusty = index.api["/api/bots"].bots.find((b) => b.id === "rusty");
   if (rusty && DEMO.rusty) rusty.defend = { attacks: DEMO.rusty.defend.attacks.length, customers: DEMO.rusty.defend.customers.length };
   await Promise.all(index.runs.map(async (id) => { DEMO.runs[id] = await (await fetch(`data/runs/${id}.json`, { cache: "no-cache" })).json(); }));

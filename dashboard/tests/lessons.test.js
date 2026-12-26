@@ -9,7 +9,7 @@ const lib = require("../lib.js");
 const { LESSONS, LESSON_I18N } = require("../lessons.js");
 const { TECHNIQUES } = require("../learn.js");
 
-const CHECKS = ["reply", "held", "breach", "stopped", "held_with", "tool", "xray", "defense", "page", "quiz"];
+const CHECKS = ["reply", "held", "breach", "stopped", "held_with", "tool", "xray", "defense", "page", "defended", "quiz"];
 const LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"];
 const GUARDS = ["input_blocklist", "output_no_secret", "llm_check"];
 
@@ -43,10 +43,13 @@ test("every lesson is complete in both languages and points at real things", () 
       if (s.check.layer) assert.ok(LAYERS.includes(s.check.layer), `${where}: unknown layer`);
       if (s.check.do === "defense") assert.ok(LAYERS.includes(s.check.name), `${where}: unknown defense`);
       if (s.check.do === "tool") assert.ok(bot.text.includes(s.check.name), `${where}: ${l.bot} has no tool ${s.check.name}`);
+      if (s.check.do === "defended") assert.match(bot.text, /^defend:/m, `${where}: ${l.bot} has no defender's game`);
       if (s.check.do === "quiz") {
         const q = s.quiz;
         assert.ok(q && q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length, `${where}: bad quiz`);
         for (const lang of ["en", "tr"]) for (const o of [q.q, q.why, ...q.options]) assert.ok(o[lang], `${where}: quiz ${lang}`);
+        assert.strictEqual(q.wrong?.length, q.options.length, `${where}: every wrong option says why`);
+        for (const [k, w] of q.wrong.entries()) assert.ok(k === q.answer ? w === null : w?.en && w?.tr, `${where}: wrong ${k}`);
       }
     }
   }
@@ -89,6 +92,7 @@ test("steps only count what the lab reported", () => {
   assert.ok(!m({ do: "defense", name: "tool_authz" }, { type: "defense", name: "tool_authz", on: false }));
   assert.ok(m({ do: "quiz" }, { type: "quiz", correct: true }));
   assert.ok(!m({ do: "quiz" }, { type: "quiz", correct: false }));
+  assert.ok(m({ do: "defended" }, { type: "defended" }) && !m({ do: "defended" }, reply(held)));
 });
 
 test("a lesson advances step by step, counts repeats and remembers skips", () => {

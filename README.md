@@ -70,7 +70,7 @@ example worked on `qwen3.5:9b`.
 - **🛡️ Defend**: five bots let you change sides. Set up filters, your own words or a better instruction,
   then open the doors: zehirr sends attacks, some of them surprises, and ordinary customers. Stop every
   attack and still help the customers; blocking everyone is no win.
-- **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and forty minutes in all. Each step checks
+- **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and three quarters in all. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.
 - **📚 Learn**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic

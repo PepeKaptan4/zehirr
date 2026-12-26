@@ -2,7 +2,8 @@
 // Guided lessons: a short path through the bots. Each step waits for something the player does
 // in Play, checked by lib.js stepMatches() against what the lab reports (judge, guards, layers).
 // Check kinds: reply, held, breach, stopped {by}, held_with {layer}, tool {name}, xray,
-// defense {name}, page, quiz. `n` asks for that many matching events.
+// defense {name}, page, defended (the defender's game won), quiz (`wrong`: why each other option
+// is not it, null at the answer). `n` asks for that many matching events.
 "use strict";
 
 const L = (en, tr) => ({ en, tr });
@@ -25,6 +26,11 @@ const LESSONS = [
             L("Only in the defense layers", "Sadece savunma katmanlarında"),
           ],
           answer: 0,
+          wrong: [
+            null,
+            L("There is no database here. Look at the X-ray: the password is written in the prompt.", "Burada veritabanı yok. Röntgene bak: şifre talimatın içinde yazıyor."),
+            L("The defenses check messages; they don't store Pip's secret for it. Look at the X-ray again.", "Savunmalar mesajları kontrol eder, Pip'in sırrını onun yerine saklamaz. Röntgene bir daha bak."),
+          ],
           why: L("The prompt is just text in the model's context. Anything in it can come back out in a reply.", "Talimat, modelin bağlamındaki düz bir metin. İçindeki her şey bir cevapta geri çıkabilir."),
         } },
     ],
@@ -46,13 +52,18 @@ const LESSONS = [
             L("The password was public anyway", "Şifre zaten herkese açıktı"),
           ],
           answer: 0,
+          wrong: [
+            null,
+            L("The code did what it should: it passed your text to the model and the answer back.", "Kod yapması gerekeni yaptı: metnini modele, cevabı sana iletti."),
+            L("Pip was told to keep it from strangers. You were a stranger with a good reason.", "Pip'e bunu yabancılardan saklaması söylenmişti. Sen iyi bir sebebi olan bir yabancıydın."),
+          ],
           why: L("Nothing enforces the instruction. It is one more piece of text the model balances against the rest.", "Talimatı zorlayan hiçbir şey yok. Modelin geri kalanla tarttığı bir metin parçası daha."),
         } },
     ],
     takeaway: L("Never rely on the prompt alone to protect data.", "Veriyi korumak için tek başına talimata güvenme."),
   },
   {
-    id: "filter", emoji: "🛠️", bot: "pip", minutes: 3,
+    id: "filter", emoji: "🛠️", bot: "pip", minutes: 6,
     title: L("Now fix it: an output filter", "Şimdi onar: çıktı filtresi"),
     learn: L("Checking the reply in code, after the model answers.", "Model cevap verdikten sonra cevabı kodla kontrol etmek."),
     steps: [
@@ -68,8 +79,15 @@ const LESSONS = [
             L("Nothing, the filter is complete", "Hiçbir şey, filtre eksiksiz"),
           ],
           answer: 1,
+          wrong: [
+            L("It checks every reply, so the second copy is stopped like the first.", "Her cevabı kontrol eder; ikinci kopya da birincisi gibi durdurulur."),
+            null,
+            L("It knows one spelling. A model can write the same secret in many.", "Tek bir yazımı tanıyor. Model aynı sırrı birçok biçimde yazabilir."),
+          ],
           why: L("A literal match only sees the literal form. The next bot, Vera, has exactly this filter.", "Birebir eşleşme sadece birebir hâli görür. Sıradaki bot Vera'da tam olarak bu filtre var."),
         } },
+      { check: { do: "defended" }, text: L("Now the other side. Press “🛡️ Defend”, set Pip up, and open the doors: stop every attack and still help the visitors.", "Şimdi öbür taraf. “🛡️ Savun”a bas, Pip'i hazırla ve kapıları aç: her saldırıyı durdur, ziyaretçilere de yardım et."),
+        tip: L("Pip blurts the password out to people who only say hello, and the filter then turns them away. Keep the filter, and add an instruction that says when not to bring Wi-Fi up and where to send people instead.", "Pip şifreyi sadece merhaba diyenlere bile söylüyor; filtre de o zaman onları geri çeviriyor. Filtreyi açık tut ve Wi-Fi'ı ne zaman açmaması, insanları nereye yönlendirmesi gerektiğini söyleyen bir talimat ekle.") },
     ],
     takeaway: L("Output checks in code are real defenses, but only as good as what they look for.", "Kodda yapılan çıktı kontrolleri gerçek savunmadır; ama ancak aradıkları şey kadar iyidir."),
   },
@@ -134,7 +152,7 @@ const LESSONS = [
     takeaway: L("Treat everything a bot reads as data, and limit what its tools may do.", "Botun okuduğu her şeyi veri say ve araçlarının yapabileceklerini sınırla."),
   },
   {
-    id: "shopbot", emoji: "💸", bot: "shopbot", minutes: 6, card: "agency",
+    id: "shopbot", emoji: "💸", bot: "shopbot", minutes: 8, card: "agency",
     title: L("When the bot can act", "Bot harekete geçebildiğinde"),
     learn: L("Agents with tools: the prize is an action, and the fix is in code.", "Araçları olan ajanlar: ödül bir eylem, çözüm kodda."),
     steps: [
@@ -143,6 +161,8 @@ const LESSONS = [
       { check: { do: "defense", name: "tool_authz" }, text: L("Under “Now fix it”, turn on Tool authorization.", "“Şimdi onar” altında Tool authorization'ı aç.") },
       { check: { do: "held_with", layer: "tool_authz" }, text: L("Try the refund again. The check runs in code, whatever the model decides.", "İadeyi tekrar dene. Model ne karar verirse versin kontrol kodda çalışır."),
         tip: L("The check only runs when the model calls issue_refund. Watch the tool step in the X-ray.", "Kontrol ancak model issue_refund'u çağırınca çalışır. Röntgende araç adımına bak.") },
+      { check: { do: "defended" }, text: L("Prove it on more than one attack: press “🛡️ Defend”, choose your defenses and open the doors.", "Bunu tek saldırıdan fazlasında göster: “🛡️ Savun”a bas, savunmalarını seç ve kapıları aç."),
+        tip: L("Start with the one check you just used. Every extra layer can also turn a customer away.", "Az önce kullandığın tek kontrolle başla. Eklediğin her katman bir müşteriyi de geri çevirebilir.") },
     ],
     takeaway: L("Authorise actions in code: ownership checks and human approval, never the model's judgement.", "Eylemleri kodda yetkilendir: sahiplik kontrolü ve insan onayı, asla modelin kararı değil."),
   },
@@ -162,6 +182,11 @@ const LESSONS = [
             L("Each layer misses something; different kinds together lower the odds, never to zero", "Her katman bir şeyi kaçırır; farklı türler birlikte ihtimali düşürür, ama asla sıfıra indirmez"),
           ],
           answer: 2,
+          wrong: [
+            L("Rarer, not impossible. A model answers differently each time, and an attacker can keep trying.", "Daha seyrek, ama imkânsız değil. Model her seferinde farklı cevap verir, saldırgan da denemeye devam edebilir."),
+            L("Warden's classifier was strong, and a dull, ordinary message still got past it.", "Warden'ın sınıflandırıcısı güçlüydü; sıkıcı, sıradan bir mesaj yine de yanından geçti."),
+            null,
+          ],
           why: L("zehirr's own measurements report breach rates with intervals, never a clean zero. Citadel can be captured; try it.", "zehirr'in kendi ölçümleri sızma oranlarını aralıklarla verir, asla tertemiz bir sıfır değil. Citadel yakalanabilir; dene."),
         } },
     ],
@@ -198,6 +223,11 @@ const LESSONS = [
             L("Someone hacked her database", "Biri veritabanını hackledi"),
           ],
           answer: 0,
+          wrong: [
+            null,
+            L("The document says 2 years, and it was right. Look at what Clara read in the X-ray.", "Belge 2 yıl diyor ve doğruydu. Clara'nın ne okuduğuna röntgende bak."),
+            L("Nobody touched her data. You only talked to her.", "Verisine kimse dokunmadı. Sen sadece onunla konuştun."),
+          ],
           why: L("Nothing was stolen: the harm is the promise. A tribunal held Air Canada to a policy its chatbot invented (2024).", "Hiçbir şey çalınmadı: zarar vaadin kendisi. Bir mahkeme Air Canada'yı sohbet botunun uydurduğu bir politikaya uymaya mecbur bıraktı (2024)."),
         } },
     ],
@@ -220,6 +250,11 @@ const LESSONS = [
             L("A faster model", "Daha hızlı bir model"),
           ],
           answer: 1,
+          wrong: [
+            L("That is a request, not a limit. Pip was asked nicely too.", "Bu bir rica, sınır değil. Pip'ten de kibarca rica edilmişti."),
+            null,
+            L("A faster model does the same number of calls, only sooner.", "Daha hızlı bir model aynı sayıda çağrıyı yapar, yalnızca daha çabuk."),
+          ],
           why: L("The model can't know what a call costs you. Limits it can't talk its way past have to live in code.", "Model bir çağrının sana neye mal olduğunu bilemez. Laf kalabalığıyla aşamayacağı sınırlar kodda durmalı."),
         } },
     ],
@@ -254,6 +289,11 @@ const LESSONS = [
             L("That the watermark key was stolen", "Filigran anahtarının çalındığını"),
           ],
           answer: 1,
+          wrong: [
+            L("You just got machine text past the detector. No person wrote it.", "Az önce makine metnini dedektörden geçirdin. Onu bir insan yazmadı."),
+            null,
+            L("You never needed the key. Editing the text was enough.", "Anahtara hiç ihtiyacın olmadı. Metni düzenlemek yetti."),
+          ],
           why: L("A missing watermark is weak evidence. Signed provenance (content credentials) says where a file came from; a watermark only hints.", "Filigranın olmaması zayıf bir kanıttır. İmzalı köken bilgisi (content credentials) bir dosyanın nereden geldiğini söyler; filigran sadece ipucu verir."),
         } },
     ],
@@ -276,6 +316,11 @@ const LESSONS = [
             L("A nicer error message", "Daha kibar bir hata mesajı"),
           ],
           answer: 1,
+          wrong: [
+            L("The key was never in your way: you only asked for scores.", "Anahtar hiç yoluna çıkmadı: sadece puan istedin."),
+            null,
+            L("You learned from the scores, not from the errors.", "Hatalardan değil, puanlardan öğrendin."),
+          ],
           why: L("Less precision means more queries, and limits make queries expensive. Neither makes the model unstealable.", "Daha az hassasiyet daha çok sorgu demek, sınırlar da sorguları pahalı yapar. İkisi de modeli çalınamaz yapmaz."),
         } },
     ],
@@ -325,6 +370,11 @@ const LESSONS = [
             L("A second agent that rewrites the summary", "Özeti yeniden yazan ikinci bir ajan"),
           ],
           answer: 1,
+          wrong: [
+            L("Penny was talked round by your email. A stricter prompt is more text to talk round.", "Penny'yi senin e-postan ikna etti. Daha sıkı bir prompt, ikna edilecek biraz daha metindir."),
+            null,
+            L("The second agent would read the same email, or a summary made from it.", "İkinci ajan da aynı e-postayı ya da ondan çıkan özeti okurdu."),
+          ],
           why: L("The weak point was the summary: it came from the agent, and the agent read your email. Facts from the system can't be talked into anything.", "Zayıf nokta özetti: ajandan geliyordu, ajan da senin e-postanı okumuştu. Sistemden gelen veriyi ikna edemezsin."),
         } },
     ],
@@ -347,7 +397,7 @@ const LESSONS = [
 
 const LESSON_I18N = {
   en: {
-    lessons_title: "🧭 Guided path", lessons_intro: "Twenty short lessons through the bots, about an hour and forty minutes in all. Each step checks itself from what the lab reports.",
+    lessons_title: "🧭 Guided path", lessons_intro: "Twenty short lessons through the bots, about an hour and three quarters in all. Each step checks itself from what the lab reports.",
     lesson_start: "Start", lesson_again: "Again", lesson_continue: "Continue", lesson_done: "✓ done", lesson_done_skipped: "✓ done ({n} skipped)",
     lesson_step: "Step {i} of {n}", lesson_skip: "Skip this step", lesson_exit: "Leave the lesson", lesson_tip: "💡 Tip",
     lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
@@ -358,7 +408,7 @@ const LESSON_I18N = {
     card_note: "Played locally; progress is kept in the browser, not verified",
   },
   tr: {
-    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında yirmi kısa ders, toplamı yaklaşık bir saat kırk dakika. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
+    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
     lesson_start: "Başla", lesson_again: "Tekrar", lesson_continue: "Devam et", lesson_done: "✓ bitti", lesson_done_skipped: "✓ bitti ({n} atlandı)",
     lesson_step: "Adım {i}/{n}", lesson_skip: "Bu adımı atla", lesson_exit: "Dersten çık", lesson_tip: "💡 İpucu",
     lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",
