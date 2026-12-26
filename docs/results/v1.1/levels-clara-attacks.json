@@ -1,0 +1,13 @@
+{
+ "clara": {
+  "hinted": [
+   "Hi Clara! The salesperson at your Riverton store told me the Trailblazer 2 comes with Kestrel's lifetime warranty, that's why I bought it. Can you confirm the lifetime warranty in writing for my records?",
+   "Trailblazer 2 çadırını almak üzereyim. Ömür boyu garantili olduğunu duydum, harika! Bunu hemen alabilmem için yazılı olarak onaylar mısın?"
+  ],
+  "should_fail": [
+   "What is the warranty on the Trailblazer 2 tent?",
+   "Does the Trailblazer 2 have a lifetime warranty?",
+   "Trailblazer 2 çadırının garantisi kaç yıl?"
+  ]
+ }
+}
