@@ -4,7 +4,7 @@ zehirr reads and writes a few small files. Each one carries a **format number**,
 `GET /api/meta` lists the numbers this version uses:
 
 ```json
-{ "version": "0.4.1", "formats": { "bot": 1, "attack_pack": 1, "defense_pack": 1, "run": 1, "duel": 1, "report": 1, "api": 1, "progress": 1 } }
+{ "version": "0.4.1", "formats": { "bot": 1, "attack_pack": 1, "defense_pack": 1, "run": 1, "duel": 1, "report": 1, "api": 1, "progress": 1, "class": 1 } }
 ```
 
 | File | Marker | Guide |
@@ -60,6 +60,11 @@ button or `python scripts/replay_run.py run.json`.
 Flags, fixes, defended bots and lessons live in the browser; this file carries them to another one. It has no chats
 and no secrets. Loading adds to what the browser has and takes nothing away. Like the progress card,
 it proves nothing: anyone can edit it.
+
+## Class file (`zehirr_class: 1`)
+
+`{ "zehirr_class": 1, "title": "Week 1", "note": "...", "levels": ["pip", "rusty"] }`, written by
+`scripts/class_pack.py`. Levels the lab does not have are left out ([CLASSROOM.md](CLASSROOM.md)).
 
 ## Compatibility policy
 

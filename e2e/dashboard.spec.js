@@ -220,3 +220,18 @@ test("the X-ray puts an attempt next to the one before it", async ({ page }) => 
   await expect(page.locator(".versus tr.changed").first()).toContainText("help");
   await expect(page.locator(".versus tr.changed").first()).toContainText("what are your hours");
 });
+
+test("a class file narrows the list, and leaving it brings everything back", async ({ page }) => {
+  await open(page);
+  const cards = page.locator("#bot-list .bot-card");
+  const all = await cards.count();
+  const file = { zehirr_class: 1, title: "Week 1", note: "Break both.", levels: ["vera", "rusty"] };
+  await page.locator("#class-open").setInputFiles({ name: "week1.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator("#bot-list")).toContainText("0/2");
+  await expect(page.locator('[data-bot="vera"]')).toHaveAttribute("aria-current", "true");
+  await page.reload();
+  await expect(cards).toHaveCount(2);
+  await page.getByRole("button", { name: "Show every level" }).click();
+  await expect(cards).toHaveCount(all);
+});

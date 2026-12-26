@@ -369,6 +369,15 @@ function mergeProgress(mine, stored) {
   return out;
 }
 
+/** A class file (scripts/class_pack.py): which levels a teacher picked. {pack} or {error: text key}. */
+function readClass(file, bots) {
+  if (!file || typeof file !== "object" || !Number.isInteger(file.zehirr_class) || !Array.isArray(file.levels)) return { error: "class_bad" };
+  if (file.zehirr_class > 1) return { error: "progress_newer" };
+  const levels = [...new Set(file.levels.map(String))].filter((id) => bots.some((b) => b.id === id));
+  if (!levels.length) return { error: "class_empty" };
+  return { pack: { title: String(file.title || "").slice(0, 80), note: String(file.note || "").slice(0, 500), levels } };
+}
+
 /**
  * Two attempts side by side: every check and tool that ran in either, and what it said in each.
  * [{kind: layer|guard|tool, name, stage, a, b, same}]; a or b is null when it did not run there.
@@ -470,6 +479,6 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { compareRuns, wordRules, whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
+  module.exports = { readClass, compareRuns, wordRules, whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
     stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }

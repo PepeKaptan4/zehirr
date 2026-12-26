@@ -39,6 +39,7 @@ PAGES = {
     "docs/API.md": "api.md",
     "docs/STABILITY.md": "stability.md",
     "docs/MAINTENANCE.md": "maintenance.md",
+    "docs/CLASSROOM.md": "classroom.md",
     "ROADMAP.md": "roadmap.md",
     "CHANGELOG.md": "changelog.md",
     "CONTRIBUTING.md": "contributing.md",

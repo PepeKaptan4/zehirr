@@ -159,7 +159,6 @@ Still open, in no fixed order:
 - ✅ A coding-agent scenario: indirect injection through a repository the agent reads (Patch, 1.2).
 - The defender's game for more bots, and a lesson at the end of each chapter that uses it.
 - More model-free levels (Sieve, Ledger, Inkwell) really playable in the browser demo, as Rusty is.
-- A classroom pack: the levels a teacher picked, as one file, without a server.
 - Llama Prompt Guard 2 and LlamaFirewall adapters (from the v0.2 list). Prompt Guard 2 is gated
   behind Meta's licence on Hugging Face, so it needs an account that accepted it.
 - Levels that also work on the laptop model: Ivy's worked example captured 0/10 and 1/10 on

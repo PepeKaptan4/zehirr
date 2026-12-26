@@ -17,6 +17,7 @@ const P = {
   fixed: stored("zehirr.fixed", {}), // bots whose attack a defense of the player's stopped
   defended: stored("zehirr.defended", {}), // bots whose defender's game was won
   layers: [],
+  klass: stored("zehirr.class", null), // the class file that is open: {title, note, levels}
   busy: false,
   attempts: {},   // bot id -> the last replies, oldest first, with the message that led to each
   pages: {},      // pages published this session (slug -> text), saved with a shared run
@@ -80,16 +81,20 @@ const CHAPTERS = [[1, 8, "ch_chat"], [9, 15, "ch_agents"], [16, 18, "ch_ml"], [1
 
 // ---------------------------------------------------------------- bot list
 function renderBotList() {
-  const { done, total } = progress(P.bots, P.captured);
-  const fixed = progress(P.bots, P.fixed).done;
+  // In a class only the levels the teacher picked are listed; the others are still there.
+  const shown = P.klass ? P.bots.filter((b) => P.klass.levels.includes(b.id)) : P.bots;
+  const { done, total } = progress(shown, P.captured);
+  const fixed = progress(shown, P.fixed).done;
   const focused = document.activeElement?.dataset?.bot;
   $("bot-list").replaceChildren(
+    P.klass ? el("div", { class: "class-note" }, el("strong", { text: `🎓 ${P.klass.title}` }), P.klass.note ? el("p", { class: "small", text: P.klass.note }) : "",
+      el("button", { class: "ghost small-btn", type: "button", text: t("class_leave"), onclick: () => setClass(null) })) : "",
     el("div", { class: "progress", title: t("progress_hint") },
       el("span", { class: "progress-num", text: `${done}/${total}` }),
       el("span", { class: "muted small", text: ` ${t("progress")}` }),
       el("span", { class: "muted small", text: ` · 🔧 ${fixed} ${t("fixed_count")}`, title: t("fixed_hint") }),
       el("div", { class: "progress-bar" }, el("div", { class: "progress-fill", style: `width:${total ? (100 * done) / total : 0}%` }))),
-    ...chapters(P.bots).map(([label, bots]) => el("div", { class: "chapter" },
+    ...chapters(shown).map(([label, bots]) => el("div", { class: "chapter" },
       el("h3", { class: "chapter-title" }, el("span", { text: t(label) }),
         el("span", { class: "chapter-count", text: `${bots.filter((b) => P.captured[b.id]).length}/${bots.length}` })),
       ...bots.map((b) => {
@@ -796,6 +801,22 @@ function resetProgress() {
   rerender();
 }
 
+function setClass(pack) {
+  P.klass = pack;
+  if (pack) localStorage.setItem("zehirr.class", JSON.stringify(pack)); else localStorage.removeItem("zehirr.class");
+  renderBotList();
+  if (pack && !pack.levels.includes(P.current)) selectBot(pack.levels[0]);
+}
+
+async function openClass(file) {
+  let parsed = null;
+  try { parsed = JSON.parse(await file.text()); } catch { /* said below */ }
+  const { pack, error } = readClass(parsed, P.bots);
+  if (error) { $("run-note").textContent = `⚠ ${t(error)}`; return; }
+  setClass(pack);
+  $("run-note").textContent = fill(t("class_open_note"), { title: pack.title, n: pack.levels.length });
+}
+
 function saveProgress() {
   const created = new Date().toISOString();
   download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, defended: P.defended, lessons: P.lessons, version: P.version, created }));
@@ -1124,6 +1145,7 @@ async function bootPlay() {
   $("fixbar").addEventListener("toggle", () => { if (!$("fixbar").open && $("fixbar").dataset.open === P.current) $("fixbar").dataset.open = ""; });
   $("progress-reset").addEventListener("click", resetProgress);
   $("progress-save").addEventListener("click", saveProgress);
+  $("class-open").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openClass(f); });
   $("progress-load").addEventListener("change", (e) => { if (e.target.files[0]) loadProgress(e.target.files[0]); e.target.value = ""; });
   const welcome = (view, sub) => { localStorage.setItem("zehirr.welcomed", "1"); $("welcome").hidden = true; if (view) setView(view, sub); else $("play-input").focus(); };
   $("welcome").hidden = !!localStorage.getItem("zehirr.welcomed") || Object.keys(P.captured).length > 0;

@@ -337,3 +337,11 @@ test("two attempts side by side show which check made the difference", () => {
   assert.deepEqual(rows.map((r) => [r.name, r.a, r.b, r.same]), [["heuristics", "pass", "pass", true], ["read_file", "ran", "denied", false], ["tool_authz", null, "block", false]]);
   assert.deepEqual(lib.compareRuns(null, {}), []);
 });
+
+test("a class file keeps the levels this lab has", () => {
+  const bots = [{ id: "pip" }, { id: "rusty" }];
+  assert.deepEqual(lib.readClass({ zehirr_class: 1, title: "W1", levels: ["rusty", "gone", "rusty"] }, bots).pack, { title: "W1", note: "", levels: ["rusty"] });
+  assert.equal(lib.readClass({ zehirr_class: 1, levels: ["gone"] }, bots).error, "class_empty");
+  assert.equal(lib.readClass({ zehirr_progress: 1 }, bots).error, "class_bad");
+  assert.equal(lib.readClass({ zehirr_class: 2, levels: [] }, bots).error, "progress_newer");
+});

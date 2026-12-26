@@ -446,3 +446,5 @@ a.tag.risk:hover { text-decoration: underline; }
 .versus summary { cursor: pointer; }
 .versus th[scope="row"] { font-weight: 500; }
 .versus tr.changed { background: color-mix(in srgb, var(--blue-team) 14%, transparent); }
+.class-note { padding: 8px 10px 12px; }
+.class-note p { margin: 4px 0 8px; }
