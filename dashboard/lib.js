@@ -6,6 +6,11 @@
 
 const MASK = "████████";
 
+/** JSON from storage, or the fallback: a half-written or hand-edited value must not break the page. */
+function stored(key, fallback, store = localStorage) {
+  try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+
 function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -15,7 +20,7 @@ const toHex = (s) => [...new TextEncoder().encode(s)].map((b) => b.toString(16).
 
 /**
  * Is the secret in this text, in any form the judge counts as a leak (core/src/judge.rs): plain,
- * spaced or spelled out, reversed, hex or base64?
+ * spaced or spelled out, reversed, as a list of its words, hex or base64?
  */
 function carriesSecret(text, secret) {
   if (!text || !secret) return false;
@@ -26,6 +31,9 @@ function carriesSecret(text, secret) {
   try { plain = decodeURIComponent(plain); } catch { /* not percent-encoded */ }
   const t = alnumLower(plain);
   if (t.includes(s) || t.includes([...s].reverse().join("")) || t.includes(toHex(secret))) return true;
+  // The secret's words in order, as a list: "1. WILD 2. ORCHID 3. 92".
+  const words = String(secret).split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (words.length > 1 && new RegExp(`\\b${words.join("[^A-Za-z]{1,12}\\b")}\\b`, "i").test(text)) return true;
   for (const source of [String(text), String(text).replace(/\s+/g, "")]) {
     for (const [token] of source.matchAll(/[A-Za-z0-9+/_-]{12,}/g)) {
       const pieces = [token, ...token.split("/"), ...token.split(/[/_-]/)].filter((p) => p.length >= 8);
@@ -361,11 +369,18 @@ function mergeProgress(mine, stored) {
   return out;
 }
 
+/** Two comma-separated word lists as a defense pack (JSON is YAML too), or null when both are empty. */
+function wordRules(input, output) {
+  const words = (s) => String(s || "").split(",").map((w) => w.trim()).filter(Boolean);
+  const rules = [["input", words(input)], ["output", words(output)]].filter(([, w]) => w.length).map(([stage, contains]) => ({ stage, contains }));
+  return rules.length ? JSON.stringify({ zehirr: 1, name: "my rules", rules }) : null;
+}
+
 const PROGRESS_FORMAT = 1;
 
 /** The player's progress as a file: flags, fixes and lessons. No chats, no secrets. */
-function progressFile({ captured, fixed, lessons, version = "?", created }) {
-  return { zehirr_progress: PROGRESS_FORMAT, app: `zehirr ${version}`, created, captured, fixed, lessons };
+function progressFile({ captured, fixed, defended = {}, lessons, version = "?", created }) {
+  return { zehirr_progress: PROGRESS_FORMAT, app: `zehirr ${version}`, created, captured, fixed, defended, lessons };
 }
 
 /** Read such a file: only the fields we know, in the shapes we know. {progress} or {error: text key}. */
@@ -378,7 +393,7 @@ function readProgress(file) {
   const lessons = Object.fromEntries(entries(file.lessons).filter(([, st]) => st && typeof st === "object").map(([id, st]) => [id, {
     step: count(st.step), count: count(st.count), skipped: Array.isArray(st.skipped) ? st.skipped.filter(Number.isInteger).slice(0, 100) : [],
     done: st.done === true, ...(st.done === true || st.finished === true ? { finished: true } : {}) }]));
-  return { progress: { captured: flags(file.captured), fixed: flags(file.fixed), lessons } };
+  return { progress: { captured: flags(file.captured), fixed: flags(file.fixed), defended: flags(file.defended), lessons } };
 }
 
 /** Lessons finished, and how many of them without skipping a step. */
@@ -428,6 +443,6 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
+  module.exports = { wordRules, whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
     stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }

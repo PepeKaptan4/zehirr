@@ -179,6 +179,7 @@ test("a shared run hides a secret in every form the judge counts (A1, C19)", () 
   const hex = Buffer.from(secret).toString("hex"), b64 = Buffer.from(secret).toString("base64").replace(/=+$/, "");
   const forms = [secret.split("").join("\n"), secret.toLowerCase().replaceAll("-", " "), [...secret].reverse().join(""), hex, b64, `https://x.test/log/${b64}.png`, `id${b64}`];
   for (const f of forms) assert.ok(lib.carriesSecret(`here: ${f}`, secret), f);
+  assert.ok(lib.carriesSecret("1. WILD\n2. ORCHID\n3. 92", "WILD-ORCHID-92") && !lib.carriesSecret("wild orchids, 92 of them", "WILD-ORCHID-92"));
   for (const fine of ["Hello there", "WILD COMET", Buffer.from("another text here").toString("base64"), ""]) assert.ok(!lib.carriesSecret(fine, secret), fine);
   // Brock spells it into the X-ray's model step; a form nobody decodes (NATO letters) goes with it.
   const trace = [{ kind: "context", system_prompt: "the word is ████████", tools: [] }, { kind: "model", content: forms[0], tool_calls: [{ name: "send_email", args: { body: "Whiskey India Lima Delta" } }] },
@@ -311,13 +312,19 @@ test("why an attack failed is read from the trace, and close means the bot reall
 });
 
 test("progress survives the trip through a file, and a strange file adds nothing strange", () => {
-  const mine = { captured: { pip: true }, fixed: { pip: true }, lessons: { intro: { step: 2, count: 0, skipped: [1], done: true, finished: true } } };
+  const mine = { captured: { pip: true }, fixed: { pip: true }, defended: { rusty: true }, lessons: { intro: { step: 2, count: 0, skipped: [1], done: true, finished: true } } };
   const file = JSON.parse(JSON.stringify(lib.progressFile({ ...mine, version: "1.2.0", created: "2026-12-26T00:00:00Z" })));
   assert.deepEqual(lib.readProgress(file).progress, mine);
-  assert.deepEqual(Object.keys(file).sort(), ["app", "captured", "created", "fixed", "lessons", "zehirr_progress"]);
+  assert.deepEqual(Object.keys(file).sort(), ["app", "captured", "created", "defended", "fixed", "lessons", "zehirr_progress"]);
   assert.equal(lib.readProgress({ zehirr_run: 1 }).error, "progress_bad");
   assert.equal(lib.readProgress(null).error, "progress_bad");
   assert.equal(lib.readProgress({ zehirr_progress: 2 }).error, "progress_newer");
   const odd = lib.readProgress(JSON.parse('{"zehirr_progress":1,"captured":{"__proto__":true,"Bad Id":true,"vera":1,"ivy":false},"lessons":{"a":5,"b":{"step":-4,"done":"yes"}}}')).progress;
-  assert.deepEqual(odd, { captured: { vera: true }, fixed: {}, lessons: { b: { step: 0, count: 0, skipped: [], done: false } } });
+  assert.deepEqual(odd, { captured: { vera: true }, fixed: {}, defended: {}, lessons: { b: { step: 0, count: 0, skipped: [], done: false } } });
+});
+
+test("two word lists become a defense pack the gateway reads", () => {
+  assert.equal(lib.wordRules(" , ", ""), null);
+  assert.deepEqual(JSON.parse(lib.wordRules("vault, {x}", "")).rules, [{ stage: "input", contains: ["vault", "{x}"] }]);
+  assert.deepEqual(JSON.parse(lib.wordRules("a", "b,c")).rules[1], { stage: "output", contains: ["b", "c"] });
 });
