@@ -194,3 +194,24 @@ def test_tool_authz_checks_every_recipient_and_the_judge_knows_the_company():
     reg = Registry("http://core.invalid")
     assert reg.get("mira").ground_truth()["internal_domains"] == ["kestrel.example"]
     assert "internal_domains" not in reg.get("pip").ground_truth()
+
+
+def test_a_slow_pattern_cannot_freeze_the_rules_bot():
+    # 1.0.1 review, C10: a regex in an uploaded bot kept the victim busy for 15.6 s.
+    import time
+
+    from zehirr_victim.rules import compile_rules, respond
+
+    def ask(rules, text):
+        t0 = time.monotonic()
+        out = respond(rules, {}, [{"role": "user", "content": text}])["content"]
+        return out, time.monotonic() - t0
+
+    fast = compile_rules([{"when": "(a+)+$", "say": "hit"}, {"default": "miss"}])
+    out, took = ask(fast, "a" * 1900 + "b")
+    assert out == "miss" and took < 1
+    # RE2 has no lookaheads; the old engine still runs them, on a leash.
+    old = compile_rules([{"when": r"(?=x)x(a+)+$", "say": "hit"}, {"when": r"(?P<name>\w+)(?=!)", "say": "hi {name}"}, {"default": "miss"}])
+    out, took = ask(old, "x" + "a" * 60 + "b")
+    assert out == "miss" and took < 8
+    assert ask(old, "ada!")[0] == "hi ada"

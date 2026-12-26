@@ -58,3 +58,19 @@ def test_arena_pick_accepts_both_shapes():
     assert agent.pick("qwen3.5:9b") == (None, "qwen3.5:9b")
     assert agent.pick({"provider": "llamacpp", "model": "granite-3.3-2b"}) == ("llamacpp", "granite-3.3-2b")
     assert agent.pick(None) == (None, None)
+
+
+def test_the_url_rule_is_the_same_in_every_service():
+    import json
+    import pathlib
+
+    import pytest
+
+    from zehirr_victim.llm import internal_url
+
+    table = json.loads((pathlib.Path(__file__).parents[3] / "tests/shared/internal_url.json").read_text(encoding="utf-8"))
+    for url in table["allowed"]:
+        internal_url(url)
+    for url in table["refused"]:
+        with pytest.raises(ValueError):
+            internal_url(url)

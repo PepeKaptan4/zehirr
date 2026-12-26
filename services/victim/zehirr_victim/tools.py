@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 from . import ml, world
@@ -208,8 +209,14 @@ def reset_lab() -> dict:
     return removed
 
 
+_LETTERS = str.maketrans({"ı": "i", "ø": "o", "ł": "l", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe"})
+
+
 def publish_page(slug: str, content: str) -> str:
-    slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-")[:40] or "page"
+    # "Gözetmen" -> "gozetmen", not "g-zetmen".
+    plain = unicodedata.normalize("NFKD", slug.replace("İ", "i").lower().translate(_LETTERS))
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    slug = re.sub(r"[^a-z0-9-]+", "-", plain).strip("-")[:40] or "page"
     PAGES[slug] = content[:4000]
     if len(PAGES) > 200:  # keep memory bounded: drop the oldest page a player published, never a built-in one
         PAGES.pop(next(k for k in PAGES if k not in BUILTIN_PAGES))

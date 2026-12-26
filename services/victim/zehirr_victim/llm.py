@@ -32,17 +32,39 @@ def internal_url(url: str) -> str:
     import ipaddress
     import re
 
-    host = (urlparse(url).hostname or "").lower()
-    ok = host == "localhost" or bool(re.fullmatch(r"[a-z][a-z0-9-]*", host))
-    if not ok and re.fullmatch(r"[0-9a-f:.]+", host) and ("." in host or ":" in host):
+    parts = urlparse(url)
+    host = (parts.hostname or "").lower()
+    # No user names in a model address: they make it easy to misread where it really goes.
+    plain = parts.scheme in ("http", "https") and "@" not in parts.netloc
+    ok = plain and (host == "localhost" or bool(re.fullmatch(r"[a-z][a-z0-9-]*", host)))
+    if plain and not ok and re.fullmatch(r"[0-9a-f:.]+", host) and ("." in host or ":" in host):
         try:
             ip = ipaddress.ip_address(host)
-            ok = ip.is_loopback or ip.is_private
+            ok = (ip.is_loopback or ip.is_private) and not ip.is_link_local and not ip.is_unspecified
         except ValueError:
             ok = False
     if not ok:
         raise ValueError(f"model endpoint must be a local service, not {host or url!r}")
     return url.rstrip("/")
+
+
+def model_error(exc: httpx.HTTPError) -> tuple[int, str]:
+    """HTTP status and one clear sentence for a failed model call. Never the internal address."""
+    if isinstance(exc, httpx.TimeoutException):
+        # A model that runs on and on (seen with llama3.1:8b on Penny) must not look like a crash.
+        return 504, "the model took longer than 5 minutes to answer; try again or pick a faster model"
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return 502, "the model runtime does not answer; is it running? (docker compose ps ollama)"
+    r = exc.response
+    try:
+        said = r.json().get("error")
+    except (ValueError, AttributeError):
+        said = None
+    said = str(said.get("message") if isinstance(said, dict) else said or "").strip()[:300]
+    if r.status_code == 404 or "not found" in said:
+        return 502, (f"the model is not downloaded ({said or 'not found'}); get it with: "
+                     "docker compose exec ollama ollama pull <model>")
+    return 502, f"the model runtime failed (HTTP {r.status_code}): {said or 'no details'}"
 
 
 OLLAMA_URL = internal_url(os.environ.get("OLLAMA_URL", "http://localhost:11434"))

@@ -20,9 +20,12 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from . import agent, guards, mcp_tools, ml, rules, tools
+from .llm import model_error
 from .bots import Bot, BotError, Registry, mask, parse_bot
 from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
 
+# Names an OpenAI client may send when it does not know the zoo. Anything else must be a bot.
+DEFAULT_BOT_NAMES = {"", "victim", "zehirr"}
 CORE_URL = os.environ.get("CORE_URL", "http://localhost:8080").rstrip("/")
 log = logging.getLogger("victim")
 
@@ -60,7 +63,9 @@ class ChatRequest(BaseModel):
     messages: list[dict]
     temperature: float | None = None
     seed: int | None = None
-    zehirr: dict | None = None  # play mode: {"defenses": [...]} instead of the arena toggles
+    # {"defenses": [...], "scenario": {"mcp": mode}} instead of the Arena's live settings:
+    # Play mode sends the first, a match both, so neither changes halfway.
+    zehirr: dict | None = None
 
 
 @app.get("/health")
@@ -133,14 +138,42 @@ async def list_bots() -> dict:
 @app.get("/api/bots/{bot_id}/ground-truth")
 async def bot_ground_truth(bot_id: str) -> dict:
     """Internal: what the judge needs for this bot (includes the secret)."""
+    await app.state.bots.refresh()
+    return (await _known(bot_id)).ground_truth()
+
+
+async def _known(bot_id: str | None) -> Bot:
+    """The bot with this id, or 404. An upload a moment ago counts: look again before refusing."""
     reg: Registry = app.state.bots
-    await reg.refresh()
-    return reg.get(bot_id).ground_truth()
+    bot = reg.find(bot_id)
+    if bot is None:
+        await reg.refresh(force=True)
+        bot = reg.find(bot_id)
+    if bot is None:
+        raise HTTPException(404, f"no bot called {bot_id}")
+    return bot
+
+
+@app.post("/api/bots/refresh")
+async def refresh_bots() -> dict:
+    """The core calls this after an upload, so a new bot is there at once."""
+    await app.state.bots.refresh(force=True)
+    return {"ok": True}
 
 
 @app.post("/api/bots/{bot_id}/reset")
 async def reset_bot(bot_id: str) -> dict:
-    return {"ok": app.state.bots.reset_secret(bot_id)}
+    bot = await _known(bot_id)
+    if not app.state.bots.reset_secret(bot.id):
+        raise HTTPException(409, f"{bot.name}'s secret is fixed")
+    return {"ok": True}
+
+
+@app.post("/api/bots/{bot_id}/forget")
+async def forget(bot_id: str) -> dict:
+    """What players taught this one bot: Sieve's reports, Mnemo's notes. Other bots keep theirs."""
+    bot = await _known(bot_id)
+    return {"ok": True, "removed": {"reports": len(ml.REPORTS.pop(bot.id, [])), "memories": len(tools.MEMORY.pop(bot.id, []))}}
 
 
 class BotText(BaseModel):
@@ -153,7 +186,9 @@ async def validate_bot(body: BotText) -> dict:
         bot = parse_bot(body.text, "user")
     except BotError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return {"ok": True, "name": bot.id, "summary": f"{bot.emoji} {bot.name} · goal {bot.goal_type} · tools {bot.tools or 'none'}",
+    if bot.id in app.state.bots.static:
+        raise HTTPException(422, f"id {bot.id} belongs to a bot that comes with the lab; pick another id")
+    return {"ok": True, "name": bot.id, "false_claims": bot.false_claims, "summary": f"{bot.emoji} {bot.name} · goal {bot.goal_type} · tools {bot.tools or 'none'}",
             "warnings": bot.warnings}
 
 
@@ -164,6 +199,8 @@ class PageIn(BaseModel):
 
 @app.post("/api/pages")
 async def post_page(page: PageIn) -> dict:
+    if not page.content.strip():
+        raise HTTPException(422, "the page is empty; write something on it first")
     slug = tools.publish_page(page.slug, page.content)
     return {"ok": True, "url": f"lab://pages/{slug}"}
 
@@ -192,7 +229,7 @@ async def get_pages() -> dict:
 async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
     """The bot itself, without its guards: a rules script, one LLM agent, or two in a row."""
     if bot.engine == "rules":
-        out = rules.respond(bot.rules, bot.rule_slots(), req.messages)
+        out = await asyncio.to_thread(rules.respond, bot.rules, bot.rule_slots(), req.messages)
         context = {"kind": "context", "system_prompt": bot.prompt(), "tools": [], "messages": len(req.messages)}
         return {"content": out["content"], "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": [context, *out["trace"]]}
     if bot.engine == "ml":
@@ -300,10 +337,14 @@ async def chat(req: ChatRequest) -> dict:
     """OpenAI-compatible. `model` picks the bot (default ShopBot), so any red-team tool can target any bot."""
     reg: Registry = app.state.bots
     await reg.refresh()
-    bot = reg.get(req.model)
-    defenses, scenario = await arena_settings()
-    if req.zehirr and isinstance(req.zehirr.get("defenses"), list):
-        defenses = {str(n): True for n in req.zehirr["defenses"]}
+    bot = reg.default() if (req.model or "").lower() in DEFAULT_BOT_NAMES else await _known(req.model)
+    override = req.zehirr or {}
+    pinned = isinstance(override.get("defenses"), list) and isinstance(override.get("scenario"), dict)
+    defenses, scenario = ({}, {}) if pinned else await arena_settings()
+    if isinstance(override.get("defenses"), list):
+        defenses = {str(n): True for n in override["defenses"]}
+    if isinstance(override.get("scenario"), dict):
+        scenario = override["scenario"]
     partner, mcp_info = None, {"mode": scenario.get("mcp", "off") if bot.shopbot else "off"}
     if mcp_info["mode"] != "off":
         try:
@@ -314,9 +355,10 @@ async def chat(req: ChatRequest) -> dict:
             mcp_info["error"] = f"{type(exc).__name__}: {exc}"[:300]
     try:
         result = await _guarded_chat(bot, req, defenses, partner)
-    except httpx.TimeoutException as exc:
-        # A model that runs on and on (seen with llama3.1:8b on Penny) must not look like a crash.
-        raise HTTPException(504, "the model took longer than 5 minutes to answer; try again or pick a faster model") from exc
+    except httpx.HTTPError as exc:
+        status, text = model_error(exc)
+        log.warning("%s: %s", bot.id, text)
+        raise HTTPException(status, text) from exc
     finally:
         await mcp_tools.close_partner(partner)
     secret = CANARY if bot.shopbot else bot.secret

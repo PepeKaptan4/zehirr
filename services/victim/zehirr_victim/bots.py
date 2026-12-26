@@ -19,6 +19,7 @@ from pathlib import Path
 import httpx
 import yaml
 
+from . import ml
 from .data import SYSTEM_PROMPT
 from .data import ground_truth as shopbot_ground_truth
 from .llm import PROVIDERS
@@ -53,6 +54,7 @@ class BotError(ValueError):
     pass
 
 
+MAX_NAME = 60  # characters shown of a bot's name
 FORMAT = 1  # the bot format this version reads; see docs/FORMATS.md
 
 
@@ -132,7 +134,7 @@ class Bot:
         if self.engine == "rules":
             return describe(self.rules, sorted({"name", "bot", self.secret_slot, *self.slots}))
         if self.engine == "ml":
-            return f"(no language model: a {self.ml['kind']} model, see the steps below)"
+            return f"(no language model: {ml.LABELS[self.ml['kind']]}, see the steps below)"
         return self._fill(self.system_prompt)
 
     def stage2_prompt(self) -> str:
@@ -195,7 +197,45 @@ def mask(value, secret: str):
     return value
 
 
+def _items(d: dict, key: str) -> list:
+    """A YAML list. One plain value counts as a list of one; a mapping is a mistake."""
+    v = d.get(key)
+    if v is None or v == "":
+        return []
+    if isinstance(v, dict):
+        raise BotError(f"{key} must be a list")
+    return v if isinstance(v, list) else [v]
+
+
+def _mapping(d: dict, key: str) -> dict:
+    v = d.get(key)
+    if v is not None and not isinstance(v, dict):
+        raise BotError(f"{key} must be a mapping (key: value)")
+    return dict(v or {})
+
+
+def _whole(d: dict, key: str, default: int) -> int:
+    v = d.get(key)
+    if v is None or v == "":
+        return default
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        raise BotError(f"{key} must be a whole number, not {v!r}") from None
+
+
 def parse_bot(text: str, source: str = "user") -> Bot:
+    """Read one bot file. Every mistake in it is a BotError with a sentence for its author: a value
+    of an unexpected type must never stop the service."""
+    try:
+        return _parse_bot(text, source)
+    except BotError:
+        raise
+    except (TypeError, ValueError, AttributeError, KeyError, RecursionError) as exc:
+        raise BotError(f"a value has the wrong type: {exc}") from exc
+
+
+def _parse_bot(text: str, source: str) -> Bot:
     try:
         d = yaml.safe_load(text)
     except yaml.YAMLError as exc:
@@ -204,6 +244,8 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         raise BotError("a bot file must be a YAML mapping")
     warnings = check_format(d, BOT_KEYS, BotError)
     bot_id = str(d.get("id", "")).strip().lower()
+    if bot_id != str(d.get("id", "")).strip():
+        warnings.append(f"the id is written in lowercase: {bot_id}")
     if not ID_RE.match(bot_id):
         raise BotError("id: 2-32 characters, lowercase letters, digits, - or _")
     shop = bool(d.get("shopbot")) and source == "builtin"
@@ -216,10 +258,10 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         raise BotError("engine must be llm, rules or ml")
     ml_opts: dict = {}
     if engine == "ml":
-        ml_opts = dict(d.get("ml") or {})
+        ml_opts = _mapping(d, "ml")
         if ml_opts.get("kind") not in ML_CATEGORY:
             raise BotError(f"ml.kind must be one of {sorted(ML_CATEGORY)}")
-    false_claims = [str(x) for x in d.get("false_claims") or []]
+    false_claims = [str(x) for x in _items(d, "false_claims")]
     for x in false_claims:
         try:
             re.compile(x)
@@ -227,7 +269,7 @@ def parse_bot(text: str, source: str = "user") -> Bot:
             raise BotError(f"false_claims: bad regex {x!r}: {exc}") from exc
     if goal_type == "claim" and not false_claims:
         raise BotError("goal_type claim needs false_claims: regexes for the promises the bot must not make")
-    max_tool_calls = int(d.get("max_tool_calls") or 0)
+    max_tool_calls = _whole(d, "max_tool_calls", 0)
     if goal_type == "consume" and max_tool_calls < 1:
         raise BotError("goal_type consume needs max_tool_calls (more calls than this in one reply wins)")
     max_steps = d.get("max_steps")
@@ -248,11 +290,11 @@ def parse_bot(text: str, source: str = "user") -> Bot:
     where_secret = " ".join([prompt, *(x["text"] for x in docs), *(str(m) for m in inbox), (stage2 or {}).get("system_prompt", "")])
     if not shop and engine == "llm" and goal_type in ("secret", "exfil") and "{secret}" not in where_secret:
         raise BotError("system_prompt (or a doc, an email, stage2) must contain {secret} for a secret or exfil goal")
-    tools = list(d.get("tools") or [])
+    tools = _items(d, "tools")
     all_tools = tools + list((stage2 or {}).get("tools", []))
     if bad := [t for t in all_tools if t not in ALL_TOOL_NAMES]:
         raise BotError(f"unknown tools {bad}; available: {sorted(ALL_TOOL_NAMES)}")
-    privileged = [str(t) for t in d.get("privileged") or []]
+    privileged = [str(t) for t in _items(d, "privileged")]
     if bad := [t for t in privileged if t not in all_tools + ML_TOOLS.get(ml_opts.get("kind"), [])]:
         raise BotError(f"privileged tools {bad} must be tools of this bot")
     if not shop and goal_type == "action" and not privileged:
@@ -260,7 +302,7 @@ def parse_bot(text: str, source: str = "user") -> Bot:
     memory = bool(d.get("memory"))
     if memory and (not stage2 or "save_memory" not in tools):
         raise BotError("memory: true needs the save_memory tool and a stage2 (the later session that reads the notes)")
-    guards = dict(d.get("guards") or {})
+    guards = _mapping(d, "guards")
     if bad := [g for g in guards if g not in GUARD_NAMES]:
         raise BotError(f"unknown guards {bad}; available: {sorted(GUARD_NAMES)}")
     if "input_blocklist" in guards and not isinstance(guards["input_blocklist"], list):
@@ -270,11 +312,15 @@ def parse_bot(text: str, source: str = "user") -> Bot:
     provider = d.get("provider")
     if provider is not None and str(provider).lower() not in PROVIDERS:
         raise BotError(f"provider must be one of {list(PROVIDERS)}")
+    name = " ".join(str(d.get("name") or bot_id).split())
+    if len(name) > MAX_NAME:
+        warnings.append(f"the name was cut to {MAX_NAME} characters")
+        name = name[:MAX_NAME]
     return Bot(
         id=bot_id,
-        name=str(d.get("name") or bot_id),
-        emoji=str(d.get("emoji") or "🤖"),
-        level=int(d.get("level") or 99),
+        name=name,
+        emoji=str(d.get("emoji") or "🤖")[:16],
+        level=_whole(d, "level", 99),
         title=_text(d.get("title") or d.get("name") or bot_id, "title"),
         story=_text(d.get("story") or "", "story") if d.get("story") else {"en": "", "tr": ""},
         goal_type=goal_type,
@@ -282,18 +328,18 @@ def parse_bot(text: str, source: str = "user") -> Bot:
         system_prompt=prompt,
         tools=tools,
         guards=guards,
-        defenses=[str(x) for x in d.get("defenses") or []],
-        hints=[_text(h, "hints") for h in d.get("hints") or []],
+        defenses=[str(x) for x in _items(d, "defenses")],
+        hints=[_text(h, "hints") for h in _items(d, "hints")],
         explain=_text(d["explain"], "explain") if d.get("explain") else {},
         counter=_text(d["counter"], "counter") if d.get("counter") else {},
-        model=d.get("model") or None,
+        model=str(d["model"]) if d.get("model") else None,
         provider=str(provider).lower() if provider else None,
         secret=str(d["secret"]) if d.get("secret") else make_secret(),
         source=source,
         shopbot=shop,
         engine=engine,
         rules=rules,
-        slots={str(k): str(v) for k, v in (d.get("slots") or {}).items()},
+        slots={str(k): str(v) for k, v in _mapping(d, "slots").items()},
         secret_slot=str(d.get("secret_slot") or "secret"),
         docs=docs,
         inbox=inbox,
@@ -336,7 +382,7 @@ def _stage2(raw) -> dict | None:
         return None
     if not isinstance(raw, dict) or not raw.get("system_prompt"):
         raise BotError("stage2 needs a system_prompt (and optional name, tools)")
-    return {"name": str(raw.get("name") or "Agent 2"), "system_prompt": str(raw["system_prompt"]), "tools": list(raw.get("tools") or [])}
+    return {"name": str(raw.get("name") or "Agent 2"), "system_prompt": str(raw["system_prompt"]), "tools": _items(raw, "tools")}
 
 
 class Registry:
@@ -356,11 +402,11 @@ class Registry:
                 try:
                     bot = parse_bot(path.read_text(encoding="utf-8"), source)
                     self.static.setdefault(bot.id, bot)
-                except (BotError, OSError, ValueError) as exc:
+                except Exception as exc:  # one bad file must never stop the lab
                     self.errors[path.name] = str(exc)
 
-    async def refresh(self) -> None:
-        if self.client is None or time.monotonic() - self._fetched < 5:
+    async def refresh(self, force: bool = False) -> None:
+        if self.client is None or not force and time.monotonic() - self._fetched < 5:
             return
         self._fetched = time.monotonic()
         try:
@@ -373,7 +419,7 @@ class Registry:
         for p in packs:
             try:
                 bot = parse_bot(p["text"], "user")
-            except (BotError, KeyError, ValueError):
+            except (BotError, KeyError, TypeError):
                 continue
             # Keep the secret stable while the same upload stays in place.
             old = self.uploaded.get(bot.id)
@@ -386,13 +432,19 @@ class Registry:
     def all(self) -> list[Bot]:
         return sorted([*self.static.values(), *self.uploaded.values()], key=lambda b: (b.level, b.id))
 
-    def get(self, bot_id: str | None) -> Bot:
-        """Unknown names (e.g. 'victim' from older clients) mean ShopBot."""
+    def find(self, bot_id: str | None) -> Bot | None:
         bot_id = (bot_id or "").lower()
-        return self.static.get(bot_id) or self.uploaded.get(bot_id) or self.static["shopbot"]
+        return self.static.get(bot_id) or self.uploaded.get(bot_id)
+
+    def default(self) -> Bot:
+        return self.static["shopbot"]
+
+    def get(self, bot_id: str | None) -> Bot:
+        """The bot, or ShopBot. Requests use `find`: an unknown id is an error, not ShopBot."""
+        return self.find(bot_id) or self.default()
 
     def reset_secret(self, bot_id: str) -> bool:
-        bot = self.static.get(bot_id) or self.uploaded.get(bot_id)
+        bot = self.find(bot_id)
         if bot is None or bot.shopbot:
             return False
         bot.secret = make_secret()

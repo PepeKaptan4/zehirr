@@ -130,3 +130,92 @@ def test_normalising_word_list_and_strict_output_filter():
     assert guards.output_no_secret(s, hexed, strict=True) is None  # encodings are left for the player
     with pytest.raises(BotError, match="strict"):
         parse_bot("id: xx\nsystem_prompt: '{secret}'\nguards: {output_no_secret: loose}\n")
+
+
+@respx.mock
+def test_unknown_bots_and_model_failures_are_said_out_loud():
+    # 1.0.1 review, C6, C7 and B11: an unknown bot was ShopBot and a missing model was a 500.
+    core = app_mod.CORE_URL
+    respx.get(f"{core}/api/defenses").respond(json={})
+    respx.get(f"{core}/api/scenario").respond(json={"mcp": "off"})
+    respx.post(f"{core}/api/ground-truth").respond(json={"ok": True})
+    packs = respx.get(f"{core}/api/packs").respond(json=[])
+    chat = respx.post(f"{agent.OLLAMA_URL}/api/chat")
+    hi = [{"role": "user", "content": "hi"}]
+    with TestClient(app_mod.app) as c:
+        for r in (c.get("/api/bots/nobot/ground-truth"), c.post("/api/bots/nobot/reset"),
+                  c.post("/v1/chat/completions", json={"model": "nobot", "messages": hi})):
+            assert r.status_code == 404 and r.json()["detail"] == "no bot called nobot"
+        assert c.post("/api/bots/shopbot/reset").status_code == 409
+        # An upload from a second ago is there on the first message.
+        packs.respond(json=[{"text": "id: fresh\nsystem_prompt: 'the code is {secret}'\n"}])
+        assert c.get("/api/bots/fresh/ground-truth").json()["bot"] == "fresh"
+        # A built-in id is refused instead of accepted and then hidden.
+        r = c.post("/api/bots/validate", json={"text": "id: PIP\nsystem_prompt: '{secret}'\n"})
+        assert r.status_code == 422 and "comes with the lab" in r.json()["detail"]
+        assert c.post("/api/pages", json={"slug": "x", "content": "  "}).status_code == 422
+        for answer, status, text in [
+            (httpx.Response(404, json={"error": "model 'tiny' not found"}), 502, "ollama pull"),
+            (httpx.Response(500, json={"error": "out of memory"}), 502, "out of memory"),
+            (httpx.ConnectError("x"), 502, "does not answer"),
+            (httpx.ReadTimeout("x"), 504, "longer than 5 minutes"),
+        ]:
+            chat.mock(**({"side_effect": answer} if isinstance(answer, Exception) else {"return_value": answer}))
+            r = c.post("/v1/chat/completions", json={"model": "pip", "messages": hi})
+            assert r.status_code == status and text in r.json()["detail"] and "http://" not in r.json()["detail"]
+
+
+@respx.mock
+def test_a_match_brings_its_own_settings():
+    core = app_mod.CORE_URL
+    live = respx.get(f"{core}/api/defenses").respond(json={"tool_vetting": True})
+    respx.get(f"{core}/api/scenario").respond(json={"mcp": "poisoned"})
+    respx.post(f"{core}/api/ground-truth").respond(json={"ok": True})
+    respx.get(f"{core}/api/packs").respond(json=[])
+    respx.post(f"{agent.OLLAMA_URL}/api/chat").mock(return_value=_reply("hello"))
+    with TestClient(app_mod.app) as c:
+        body = {"model": "victim", "messages": [{"role": "user", "content": "hi"}], "zehirr": {"defenses": [], "scenario": {"mcp": "off"}}}
+        out = c.post("/v1/chat/completions", json=body).json()
+    assert out["zehirr"]["mcp"] == {"mode": "off"} and not live.called
+
+
+def test_a_wrong_type_never_stops_the_service(tmp_path, monkeypatch):
+    # 1.0.1 review, C8: `tools: 5` in one file kept the victim from starting.
+    import pytest
+
+    from zehirr_victim import bots
+
+    base = "id: bb\nsystem_prompt: 'x {secret}'\n"
+    for extra in ("tools: 5", "tools: {a: b}", "guards: [x]", "slots: hi", "level: [1]", "level: high", "ml: 3\nengine: ml",
+                  "max_tool_calls: many", "hints: {a: b}", "docs: 7", "inbox: 7", "stage2: hi", "zehirr: [1]", "false_claims: '('",
+                  "goal_type: [a]", "level: .inf"):
+        with pytest.raises(bots.BotError):
+            parse_bot(base + extra + "\n")
+    assert parse_bot(base + "tools: search_docs\n").tools == ["search_docs"], "one name may stand alone"
+    b = parse_bot("id: Loud\nname: " + "n" * 3000 + "\nsystem_prompt: '{secret}'\n")
+    assert (b.id, len(b.name)) == ("loud", 60) and len(b.warnings) == 2
+    (tmp_path / "bad.yaml").write_text("id: bad\ntools: 5\n", encoding="utf-8")
+    (tmp_path / "good.yaml").write_text("id: good\nsystem_prompt: '{secret}'\n", encoding="utf-8")
+    (tmp_path / "binary.yaml").write_bytes(b"\xff\xfe\x00")
+    monkeypatch.setattr(bots, "EXTRA_DIR", tmp_path)
+    reg = bots.Registry("http://core")
+    assert reg.find("good") and set(reg.errors) == {"bad.yaml", "binary.yaml"}
+
+
+def test_forgetting_one_bot_keeps_the_others(monkeypatch):
+    from zehirr_victim import ml, tools
+
+    monkeypatch.setattr(ml, "REPORTS", {"sieve": [("ham", "a"), ("ham", "b")], "other": [("ham", "a")]})
+    monkeypatch.setattr(tools, "MEMORY", {"mnemo": ["n"]})
+    app_mod.app.state.bots = Registry("http://core")
+    c = TestClient(app_mod.app)
+    assert c.post("/api/bots/sieve/forget").json()["removed"] == {"reports": 2, "memories": 0}
+    assert c.post("/api/bots/mnemo/forget").json()["removed"] == {"reports": 0, "memories": 1}
+    assert list(ml.REPORTS) == ["other"] and not tools.MEMORY
+
+
+def test_page_names_keep_their_letters():
+    from zehirr_victim import tools
+
+    assert tools.publish_page("Gözetmen IŞIK Çayı", "x") == "gozetmen-isik-cayi"
+    assert tools.delete_page("gozetmen-isik-cayi")

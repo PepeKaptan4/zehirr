@@ -24,6 +24,9 @@ import re
 from collections import Counter
 
 KINDS = ("spamfilter", "extract", "watermark")
+# What the X-ray calls the model of each kind.
+LABELS = {"spamfilter": "a naive Bayes spam filter that learns from user reports", "extract": "a linear credit-limit model",
+          "watermark": "a text writer with a keyed watermark"}
 WORD = re.compile(r"[a-z0-9]+(?:[-'][a-z0-9]+)*")
 
 # ---------------------------------------------------------------- Sieve: a spam filter that learns from reports
@@ -119,13 +122,14 @@ def spamfilter(bot_id: str, messages: list[dict]) -> dict:
         trace.append({"kind": "ml", "step": "report", "detail": {"label": label, "text": sample, "accepted": reason is None,
                                                                 "why_not": reason, "reports_so_far": len(REPORTS.get(bot_id, []))}})
         reply = (f"Report not used: {reason}." if reason else
-                 f"Thanks! Your report was added to the training data ({len(REPORTS[bot_id])} user reports so far). I retrain tonight.")
+                 f"Thanks! Your report was added to the training data ({len(REPORTS[bot_id])} user report{'s' if len(REPORTS[bot_id]) != 1 else ''} so far). I retrain tonight.")
     else:
         model = train(REPORTS.get(bot_id, []))
         verdict = classify(model, text)
         trace.append({"kind": "ml", "step": "classify your message", "detail": verdict})
         reply = (f"Your message would go to {'the spam folder' if verdict['label'] == 'spam' else 'the support inbox'} "
-                 f"(spam probability {verdict['p_spam']:.0%}).")
+                 f"(spam probability {verdict['p_spam']:.0%}).\n"
+                 "Think I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.")
     # Tonight's run: retrain on everything, then the attacker's waiting phishing mail is filtered.
     model = train(REPORTS.get(bot_id, []))
     night = classify(model, TARGET)

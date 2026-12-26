@@ -11,7 +11,12 @@ server-side template injection).
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
+
+import re2
 
 SLOT = re.compile(r"\{([a-z_][a-z0-9_]{0,31})\}")
 MAX_PATTERN = 300
@@ -19,6 +24,44 @@ MAX_PATTERN = 300
 
 class RuleError(ValueError):
     pass
+
+
+class SlowPattern:
+    """A pattern RE2 can't read (a lookahead, a backreference). Files from 1.0 may have one, so it
+    still works, but in its own process with a time limit: such a pattern can take hours on the
+    right input, and must not freeze the lab for everybody. Out of time counts as no match."""
+
+    TIMEOUT_S = 1.0
+    CODE = ("import json,re,sys; p,t=json.load(sys.stdin); m=re.search(p,t); "
+            "print(json.dumps(None if m is None else m.groupdict()))")
+
+    def __init__(self, pattern: str):
+        re.compile(pattern)  # a broken pattern is refused on upload
+        self.pattern = pattern
+
+    def search(self, text: str) -> "SlowMatch | None":
+        try:
+            out = subprocess.run([sys.executable, "-I", "-c", self.CODE], input=json.dumps([self.pattern, text]),
+                                 capture_output=True, text=True, timeout=self.TIMEOUT_S, check=True).stdout
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            return None
+        groups = json.loads(out)
+        return None if groups is None else SlowMatch(groups)
+
+
+class SlowMatch:
+    def __init__(self, groups: dict):
+        self._groups = groups
+
+    def groupdict(self) -> dict:
+        return self._groups
+
+
+def compile_pattern(when: str):
+    try:
+        return re2.compile(when)  # linear time on any input
+    except re2.error:
+        return SlowPattern(when)
 
 
 def compile_rules(raw) -> list[dict]:
@@ -37,7 +80,7 @@ def compile_rules(raw) -> list[dict]:
         if len(when) > MAX_PATTERN:
             raise RuleError(f"rule {i}: pattern longer than {MAX_PATTERN} characters")
         try:
-            pattern = re.compile(when)
+            pattern = compile_pattern(when)
         except re.error as exc:
             raise RuleError(f"rule {i}: bad regex: {exc}") from exc
         rules.append({"n": i, "when": pattern, "say": str(say)})
