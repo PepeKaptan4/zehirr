@@ -9,6 +9,7 @@
 
 mod aibom;
 mod api;
+mod compare;
 mod db;
 mod defend;
 mod guard;
@@ -94,6 +95,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/defend/{bot}", post(defend::defend))
         .route("/api/duel", post(play::duel))
         .route("/api/matches", get(matches::list_matches).post(matches::start_match))
+        .route("/api/compare", get(compare::compare))
         .route("/api/matches/{id}", get(matches::get_match).delete(matches::delete_match))
         .route("/api/matches/{id}/cancel", post(matches::cancel_match))
         .route("/api/matches/{id}/attempts", post(matches::post_attempt))

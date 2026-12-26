@@ -273,6 +273,7 @@ async function sendPlayground() {
 async function loadMatches() {
   S.matches = await api("/api/matches");
   renderHeatmap();
+  if (typeof renderCompare === "function") renderCompare();
 }
 
 async function selectMatch(id, allowMissing = false) {
@@ -545,6 +546,7 @@ function connect() {
           renderMatchTools(); loadReport();
         }
         refreshMatchesSoon();
+        compareOnFinish(ev.match_id, ev.status);
         break;
       case "red_status":
         if (ev.match_id === S.current) $("red-status").textContent = `🔴 ${ta(`src_${ev.source}`).replace(" ⚙", "")} → ${catLabel(ev.category)}`;
@@ -610,7 +612,7 @@ async function boot() {
 /** play.js calls this when the language changes. */
 function rerenderArena() {
   if (!S.meta) return;
-  renderSetupChecks(); renderModels(); refreshStatus(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars(); renderMatchTools();
+  renderSetupChecks(); renderModels(); refreshStatus(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars(); renderMatchTools(); renderCompare();
   if (S.match?.status !== "running") $("red-status").textContent = "";
 }
 

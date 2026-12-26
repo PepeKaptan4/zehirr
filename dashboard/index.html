@@ -178,6 +178,17 @@
       <div id="feed" class="feed" role="log" aria-label="Attempts, newest first"></div>
     </section>
 
+    <section class="panel compare">
+      <h2 data-i18n="cmp_title">⚖️ Compare two matches</h2>
+      <p class="hint" data-i18n="cmp_hint">Quick comparison plays the same few attacks twice.</p>
+      <button id="quick-start" class="primary" type="button" data-i18n="cmp_quick">⚡ Quick comparison</button>
+      <div class="row">
+        <label class="field"><span data-i18n="cmp_a">Before (A)</span> <select id="compare-a"></select></label>
+        <label class="field"><span data-i18n="cmp_b">After (B)</span> <select id="compare-b"></select></label>
+      </div>
+      <div id="compare-out" role="status"></div>
+    </section>
+
     <section class="charts">
       <div class="panel">
         <div class="heat-head">
@@ -217,8 +228,10 @@
 <script src="lib.js?v=1.1.0"></script>
 <script src="app.js?v=1.1.0"></script>
 <script src="learn.js?v=1.1.0"></script>
+<script src="rates.js?v=1.1.0"></script>
 <script src="lessons.js?v=1.1.0"></script>
 <script src="defend.js?v=1.1.0"></script>
 <script src="play.js?v=1.1.0"></script>
+<script src="compare.js?v=1.1.0"></script>
 </body>
 </html>

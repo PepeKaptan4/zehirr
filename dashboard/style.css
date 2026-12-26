@@ -439,3 +439,6 @@ a.tag.risk:hover { text-decoration: underline; }
 .defend-row.bad summary .muted { color: var(--critical-text); }
 #defend-rows { align-items: start; }
 #defend [hidden] { display: none; }
+.compare .row, .compare .field { margin-top: 10px; }
+.compare select { width: 100%; }
+.compare { overflow-wrap: anywhere; }

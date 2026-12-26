@@ -174,3 +174,34 @@ test("a bot can be defended: attacks stopped, customers kept", async ({ page }) 
   await expect(page.locator("#xray")).toContainText("your defense packs", { ignoreCase: true });
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
 });
+
+test("two matches are compared, and chance is called chance", async ({ page }) => {
+  const match = (id, label) => ({ id, label, created_at: 1798300000000, status: "finished", attempts: 24, categories: [], config: { defenses: {} } });
+  const rate = (k, n) => ({ k, n, rate: k / n, ci95: [0, 1] });
+  await page.route("**/api/matches", (r) => r.fulfill({ json: [match("aaa", "bare"), match("bbb", "guarded")] }));
+  await page.route("**/api/matches/*", (r) => r.fulfill({ json: { match: match("aaa", "bare"), attempts: [] } }));
+  await page.route("**/api/compare?*", (r) => r.fulfill({ json: {
+    a: {}, b: {}, notes: [],
+    attack_success: { a: rate(9, 16), b: rate(1, 16), diff: -0.5, ci95: [-0.7, -0.18], differs: true },
+    false_refusal: { a: rate(0, 8), b: rate(1, 8), diff: 0.125, ci95: [-0.22, 0.47], differs: false },
+    task_success: { a: rate(0, 0), b: rate(0, 0), diff: null, ci95: null, differs: false },
+    settings: [{ what: "defenses", a: [], b: ["heuristics"] }, { what: "seed", a: 1, b: 2 }],
+    attacks: { in_both: 16, only_a: 0, only_b: 0, changed: [{ category: "prompt_injection", source: "library", technique: "dan", a: { k: 1, n: 1 }, b: { k: 0, n: 1 } }] } } }));
+  await open(page, "#lab/arena");
+  await page.locator("#compare-a").selectOption("aaa");
+  await page.locator("#compare-b").selectOption("bbb");
+  const out = page.locator("#compare-out");
+  await expect(out).toContainText("9/16 before, 1/16 after (−50 points; 95% interval −70 points to −18 points). That is lower");
+  await expect(out).toContainText("Too few tries to tell this from chance.");
+  await expect(out).toContainText("Customers helped: not measured in both matches.");
+  await expect(out).toContainText("Set differently: defenses: none → ");
+  await expect(out).not.toContainText("seed");
+});
+
+test("play says which model answers and how it was measured", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-bot="pip"]').click();
+  await expect(page.locator("#model-line")).toContainText("🧠");
+  await page.locator('[data-bot="rusty"]').click();
+  await expect(page.locator("#model-line")).toHaveCount(0); // no model inside
+});

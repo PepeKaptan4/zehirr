@@ -148,6 +148,15 @@ function botNote(b) {
   return "";
 }
 
+/** Which model answers, and how often the best attack we measured worked on it: a miss may be luck. */
+function modelLine(b) {
+  if (b.engine !== "llm") return "";
+  const model = b.model || P.setup?.model?.model;
+  if (!model) return "";
+  const rate = MEASURED[model]?.[b.id];
+  return rate ? fill(t("model_rate"), { model, k: rate[0], n: rate[1] }) : fill(t(b.source === "builtin" ? "model_unmeasured" : "model_only"), { model });
+}
+
 function renderBotHead() {
   const b = bot();
   if (!b) return;
@@ -165,6 +174,7 @@ function renderBotHead() {
     el("p", { class: "bot-story", text: tx(b.story) }),
     el("div", { class: "goal" }, el("strong", { text: `${t("goal")}: ` }), tx(b.goal)),
     botNote(b) ? el("div", { class: "bot-note small", text: botNote(b) }) : "",
+    modelLine(b) ? el("div", { class: "muted small", id: "model-line", text: modelLine(b) }) : "",
     protections.length ? el("div", { class: "chips" }, ...protections.map((p) => el("span", { class: "tag", text: p }))) : "",
   );
 }
@@ -1033,6 +1043,7 @@ async function checkReady() {
   clearTimeout(P.setupTimer);
   P.setup = await api("/api/ready").catch(() => null); // no such answer: an older core, or the demo
   renderReady();
+  if (bot() && modelLine(bot()) !== ($("model-line")?.textContent || "")) renderBotHead();
   if (P.setup && !P.setup.ready) P.setupTimer = setTimeout(checkReady, 5000);
 }
 
