@@ -69,6 +69,7 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/ws", get(api::ws_handler))
         .route("/api/status", get(api::status))
+        .route("/api/ready", get(models::ready))
         .route("/api/meta", get(api::meta))
         .route("/api/defenses", get(api::get_defenses).put(api::put_defenses))
         .route("/api/layers", get(api::blue_layers))

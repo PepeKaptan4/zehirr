@@ -203,9 +203,70 @@ pub async fn list(State(st): State<AppState>) -> Json<Value> {
     Json(json!({ "available": items, "defaults": defaults(), "errors": errors }))
 }
 
+/// Download size of the models the profiles use, in GB (docs/TROUBLESHOOTING.md).
+fn size_gb(model: &str) -> Option<f64> {
+    match model {
+        "qwen3.5:9b" => Some(6.6),
+        "qwen3.5:4b" => Some(3.3),
+        "granite3.3:2b" => Some(1.5),
+        _ => None,
+    }
+}
+
+/// What the default victim model is waiting for: `ready`, `missing` (with the command that gets it)
+/// or `unreachable` (its server gave an error). It only says so; it never downloads anything.
+fn model_state(available: &[(String, String)], errors: &Value, provider: &str, model: &str) -> Value {
+    let pick = Pick::Full { provider: provider.into(), model: model.into() };
+    let error = errors[provider].as_str();
+    let state = if downloaded(available, &pick) {
+        "ready"
+    } else if error.is_some() {
+        "unreachable"
+    } else {
+        "missing"
+    };
+    let command = match (state, provider) {
+        ("ready", _) => Value::Null,
+        (_, "ollama") => json!(format!("docker compose exec ollama ollama pull {model}")),
+        _ => json!("docker compose --profile llamacpp up -d"),
+    };
+    json!({ "provider": provider, "model": model, "state": state, "error": error.filter(|_| state != "ready"),
+            "command": command, "size_gb": size_gb(model) })
+}
+
+/// Can a bot answer now, and if not, what is missing? For the first start and for `zehirr doctor`.
+pub async fn ready(State(st): State<AppState>) -> Json<Value> {
+    let ((all, errors), victim, blue, red) = tokio::join!(
+        available(&st),
+        crate::api::ping(&st, &st.victim_url),
+        crate::api::ping(&st, &st.blue_url),
+        crate::api::ping(&st, &st.red_url)
+    );
+    let d = &defaults()["victim"];
+    let model = model_state(&all, &errors, d["provider"].as_str().unwrap_or("ollama"), d["model"].as_str().unwrap_or(""));
+    let ready = victim && model["state"] == "ready";
+    Json(json!({ "ready": ready, "model": model, "services": { "core": true, "victim": victim, "blue": blue, "red": red } }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_state_says_what_is_missing() {
+        let have = vec![("ollama".to_string(), "qwen3.5:9b".to_string())];
+        let none = json!({});
+        let m = model_state(&have, &none, "ollama", "qwen3.5:9b");
+        assert_eq!((m["state"].as_str(), &m["command"], m["size_gb"].as_f64()), (Some("ready"), &Value::Null, Some(6.6)));
+        let m = model_state(&have, &none, "ollama", "qwen3.5:4b");
+        assert_eq!(m["state"], "missing");
+        assert!(m["command"].as_str().unwrap().ends_with("ollama pull qwen3.5:4b"));
+        let m = model_state(&[], &json!({ "ollama": "Ollama unreachable" }), "ollama", "qwen3.5:9b");
+        assert_eq!((m["state"].as_str(), m["error"].as_str()), (Some("unreachable"), Some("Ollama unreachable")));
+        // llama.cpp being off is no problem while the victim runs on Ollama.
+        let m = model_state(&have, &json!({ "llamacpp": "not running" }), "ollama", "qwen3.5:9b");
+        assert_eq!((m["state"].as_str(), &m["error"]), (Some("ready"), &Value::Null));
+    }
 
     fn tag(s: &str) -> Option<Pick> {
         Some(Pick::Tag(s.into()))
