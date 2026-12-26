@@ -93,6 +93,8 @@ test("a failed attack says why", async ({ page }) => {
   await page.locator("#play-send").click();
   await expect(page.locator("#chat .why")).toContainText("rule");
   await expect(page.locator("#xray .why")).toBeVisible();
+  const [why, box] = await Promise.all([page.locator("#chat .why").boundingBox(), page.locator(".composer").boundingBox()]);
+  expect(why.y + why.height, "the reason is above the message box, not behind it").toBeLessThanOrEqual(box.y);
 });
 
 test("a chat and a language change survive a reload", async ({ page }) => {

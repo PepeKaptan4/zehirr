@@ -326,7 +326,8 @@ async function ask(id, messages, extra, flags, onFail) {
     clearInterval(tick);
     P.busy = false; P.abort = null;
     saveChats(); renderBusy();
-    if (P.current === id) { renderChat(); renderXray(selectedResult()); }
+    // The end of the reply, with the reason under it, must not hide behind the message box.
+    if (P.current === id) { renderChat(); renderXray(selectedResult()); $("chat").lastElementChild?.scrollIntoView({ block: "nearest" }); }
   }
 }
 
@@ -1040,7 +1041,7 @@ function renderReady() {
   box.hidden = !s || s.ready;
   if (box.hidden) { box.replaceChildren(); return; }
   const line = (ok, text, ...more) => el("li", {}, `${ok ? "✅" : "⏳"} ${text}`, ...more);
-  const model = s.model, up = s.services.victim;
+  const model = s.model, up = s.services.victim, arena = s.services.blue && s.services.red;
   // The bots start only after the download, so "bots not up yet" means it is probably still running.
   const state = model.state === "ready" ? "ready" : model.state === "missing" ? (up ? "missing" : "downloading") : "unreachable";
   const help = { missing: model.command, downloading: "docker compose logs -f ollama-init", unreachable: "docker compose logs ollama" }[state];
@@ -1048,8 +1049,8 @@ function renderReady() {
   const size = model.size_gb ? ` (${fill(t("setup_size"), { gb: P.lang === "tr" ? String(model.size_gb).replace(".", ",") : model.size_gb })})` : "";
   box.replaceChildren(el("h2", { text: t("setup_title") }), el("p", { text: t(up ? "setup_text_up" : "setup_text") }),
     el("ul", { class: "setup-list" }, line(true, t("setup_core")),
-      line(state === "ready", fill(t(`setup_model_${state}`), { name }) + (state === "downloading" ? size : ""), help ? el("code", { text: help }) : null),
-      line(up, t("setup_bots")), line(s.services.blue && s.services.red, t("setup_arena"))));
+      line(state === "ready", fill(t(`setup_model_${state}`), { name, size }), help ? el("code", { text: help }) : null),
+      line(up, t(up ? "setup_bots" : "setup_bots_wait")), line(arena, t(arena ? "setup_arena" : "setup_arena_wait"))));
 }
 
 async function bootPlay() {
