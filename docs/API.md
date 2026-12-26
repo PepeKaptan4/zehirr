@@ -37,6 +37,7 @@ service is down or the model failed, **504** when it took too long. The text say
 | Method and path | What it does |
 |---|---|
 | `GET /api/status` | Which services answer, and whether the judge has its ground truth. |
+| `GET /api/ready` | Can the bots answer? `ready`, the services, and the default victim model: `state` (`ready`, `missing`, `unreachable`) with the `command` that fixes it. It never downloads anything. |
 | `GET /api/meta` | `version`, `formats`, defense layers, categories with OWASP ids, MCP modes. |
 | `GET /api/layers` | Each defense layer and whether it is ready. |
 | `GET` / `PUT /api/defenses` | Layer toggles, `{"nemo": true, ...}`. |

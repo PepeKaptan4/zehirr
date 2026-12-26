@@ -58,6 +58,7 @@ nav:
       - HTTP API: api.md
   - Project:
       - What stays stable: stability.md
+      - What is maintained: maintenance.md
       - Roadmap: roadmap.md
       - Changelog: changelog.md
       - Releasing: releasing.md

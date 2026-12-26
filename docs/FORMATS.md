@@ -4,7 +4,7 @@ zehirr reads and writes a few small files. Each one carries a **format number**,
 `GET /api/meta` lists the numbers this version uses:
 
 ```json
-{ "version": "0.4.1", "formats": { "bot": 1, "attack_pack": 1, "defense_pack": 1, "run": 1, "duel": 1, "report": 1, "api": 1 } }
+{ "version": "0.4.1", "formats": { "bot": 1, "attack_pack": 1, "defense_pack": 1, "run": 1, "duel": 1, "report": 1, "api": 1, "progress": 1 } }
 ```
 
 | File | Marker | Guide |
@@ -14,6 +14,7 @@ zehirr reads and writes a few small files. Each one carries a **format number**,
 | Defense pack (YAML) | `zehirr: 1` (optional) | [PACKS.md](PACKS.md) |
 | Shared run (JSON, "⬇ Share run") | `"zehirr_run": 1` | below |
 | Duel result (JSON, "⬇ Save result") | `"zehirr_duel": 1` | [PACKS.md](PACKS.md#duels) |
+| Player progress (JSON, "💾 Save my progress") | `"zehirr_progress": 1` | below |
 | Match report (`/api/matches/{id}/report`) | `report` in `/api/meta` | [API.md](API.md) |
 
 ## Rules for YAML files
@@ -47,6 +48,18 @@ the dashboard and `scripts/replay_run.py` both check files against it.
 Every secret the chat revealed is replaced by `████████`, also when the bot spelled, reversed or
 encoded it, and the reply of a captured turn is left out together with the model steps that show it. `pages` is only filled for bots that read pages. Replay with the **📂 Open a run**
 button or `python scripts/replay_run.py run.json`.
+
+## Player progress (`zehirr_progress: 1`)
+
+```json
+{ "zehirr_progress": 1, "app": "zehirr 1.2.0", "created": "2026-12-26T10:00:00.000Z",
+  "captured": { "pip": true }, "fixed": { "pip": true },
+  "lessons": { "tour": { "step": 3, "count": 0, "skipped": [], "done": true, "finished": true } } }
+```
+
+Flags, fixes and lessons live in the browser; this file carries them to another one. It has no chats
+and no secrets. Loading adds to what the browser has and takes nothing away. Like the progress card,
+it proves nothing: anyone can edit it.
 
 ## Compatibility policy
 

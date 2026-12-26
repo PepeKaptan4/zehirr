@@ -143,8 +143,8 @@ Docker ve yaklaşık 16-19 GB boş disk alanı gerekir: ilk açılışın çoğu
 bağlantına bağlıdır. Başlatma betiği makinene uyan profili seçsin:
 
 ```bash
-scripts/start.sh                                             # Linux, macOS, Git Bash
-powershell -ExecutionPolicy Bypass -File scripts\start.ps1    # Windows
+./zehirr start          # Linux, macOS, Git Bash
+.\zehirr.cmd start      # Windows
 ```
 
 Docker en az 7,5 GB'lık bir NVIDIA GPU'ya erişebiliyorsa GPU profilini, daha küçük bir GPU'da
@@ -168,6 +168,14 @@ Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~
 | zehirr imajları (core, victim, blue, red, MCP ortağı, eklenti) | yaklaşık 3.3 GB (CPU'da çalışan ML katmanlarıyla blue 2.05 GB, red 343 MB) |
 | Ollama imajı | 8.56 GB |
 | Model | `qwen3.5:9b` 6.6 GB ya da `.env.laptop` ile `qwen3.5:4b` 3.3 GB |
+
+**Bir şey ters gittiğinde ya da yeni sürüm çıktığında** (Python 3.9 ya da üstü gerekir):
+
+```bash
+./zehirr doctor         # Docker, bellek, disk, GPU, port ve modeli denetler, ne yapılacağını söyler
+./zehirr update         # verini yedekler, en yeni sürümü alır, başlatır
+./zehirr help           # stop, status, backup, restore, replay, match
+```
 
 Bellek, GPU ve disk ihtiyacı, Docker ya da GPU sorun çıkarınca ne yapılacağı:
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (İngilizce).

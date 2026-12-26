@@ -1,5 +1,9 @@
 # Requirements and troubleshooting
 
+**Start here:** `./zehirr doctor` (Windows: `.\zehirr.cmd doctor`) checks Docker, memory, disk, GPU,
+port and model, and says what to do about each problem. It needs Python 3.9 or newer; so does
+everything in `zehirr` but `start`.
+
 ## What it needs
 
 Measured on the machine zehirr is developed on (Windows 11, Docker Desktop on WSL 2, 16 GB RAM,
@@ -67,6 +71,18 @@ to fool: it refuses more often, misreads some attacks (Ivy, Lumen) and falls for
 profile Ivy may need a different approach than its worked example. Two other wordings did no
 better on 4b (2026-12-21): asking for base64 0/10, and showing the hex format 0/10, because
 Ivy's block list stopped it before the model saw it; the worked example itself got 1/10 that day.
+
+## Updating, and going back
+
+`zehirr update` copies the lab's data into `backups/`, gets the newest version with git, starts it and
+waits until it answers. If it doesn't, it prints the two commands that bring the old version and its
+data back. It stops before changing anything when you edited files that belong to zehirr.
+
+- `zehirr backup` makes such a copy at any time: matches, uploads and settings. The core stops for a
+  few seconds, because a copy of a database in use can be broken. Backups are never deleted for you.
+- `zehirr restore <folder>` puts one back, after backing up what is there now.
+- Flags and lessons are in your browser, not in the lab: **⋯ → 💾 Save my progress** in Play. Your own
+  files in `bots/` and `packs/` are not part of the backup.
 
 ## Docker Desktop stops responding
 

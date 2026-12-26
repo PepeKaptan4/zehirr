@@ -37,6 +37,7 @@ cd services/victim && uv run --locked pytest   # also blue, red and mcp_partner
 cd core && cargo test --locked                # or run it in the rust:1-slim container
 node --test dashboard/tests/*.test.js         # dashboard helpers (lib.js)
 uv run --with pytest python -m pytest scripts/tests
+cd e2e && npm ci && npx playwright install chromium && npx playwright test   # the dashboard in a real browser; the lab must run
 ```
 
 Dependencies are locked: `services/*/uv.lock` and `core/Cargo.lock` are committed, and the

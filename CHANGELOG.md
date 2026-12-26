@@ -2,6 +2,31 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [Unreleased]
+
+The first five minutes and the hours after: a command that checks, updates and backs up the lab, a
+first screen that says what is still missing, and a reason for every attack that did not work.
+
+### Added
+- **Why it didn't work.** Under a failed attack, Play says what stopped it and what to try: a filter
+  before the bot read it, a filter after it answered, a check in the code, a second agent that did
+  not act, or the model itself. "So close!" appears only when the bot really did the thing and
+  something caught it. It is read from the X-ray; no model guesses.
+- **The `zehirr` command** (`./zehirr`, on Windows `.\zehirr.cmd`): `start`, `stop`, `status`,
+  `doctor`, `backup`, `restore`, `update`, `replay`, `match`. `update` backs up first, refuses to
+  overwrite your changes, and says how to go back. `scripts/start.*` stay as they are.
+- **Save my progress / Load saved progress** in Play's ⋯ menu: flags, fixes and lessons as a file
+  ([FORMATS.md](docs/FORMATS.md)).
+- **Getting ready**: while the model downloads or its server is down, Play says so, with the command
+  that helps. New endpoint: `GET /api/ready`.
+- **Browser tests in CI** (`e2e/`): a flag captured with the keyboard alone, axe's WCAG 2.2 AA rules
+  on every page in both languages and themes, four screen widths, and no error in the console.
+- [What is maintained, and what isn't](docs/MAINTENANCE.md).
+
+### Fixed
+- Screen readers got a different name for the level cards and the language button than the one on
+  the screen (found by the new browser tests).
+
 ## [1.1.0] — 2026-12-26
 
 Three reviewers went through 1.0.1: a student who plays, a tester who tries to break it, and an
