@@ -503,7 +503,7 @@ pub(crate) mod tests {
     async fn meta_reports_the_version_and_the_formats() {
         let Json(m) = crate::api::meta().await;
         assert_eq!(m["version"], env!("CARGO_PKG_VERSION"));
-        for f in ["bot", "attack_pack", "defense_pack", "run", "duel", "report", "api", "progress", "class"] {
+        for f in ["bot", "attack_pack", "defense_pack", "run", "duel", "report", "api", "progress", "class", "trace"] {
             assert_eq!(m["formats"][f], 1, "{f}");
         }
     }

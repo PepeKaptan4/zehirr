@@ -157,7 +157,7 @@ Llama Prompt Guard 2 (gated, Llama licence) and LlamaFirewall adapters.
 Still open, in no fixed order:
 
 - ✅ A coding-agent scenario: indirect injection through a repository the agent reads (Patch, 1.2).
-- The defender's game for more bots, and a lesson at the end of each chapter that uses it.
+- The defender's game for more bots, so more lessons can end with it.
 - More model-free levels (Sieve, Ledger, Inkwell) really playable in the browser demo, as Rusty is.
 - Llama Prompt Guard 2 and LlamaFirewall adapters (from the v0.2 list). Prompt Guard 2 is gated
   behind Meta's licence on Hugging Face, so it needs an account that accepted it.

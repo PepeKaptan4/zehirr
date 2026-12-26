@@ -16,7 +16,7 @@ use crate::judge::GroundTruth;
 
 /// File and API format numbers this version reads and writes (docs/FORMATS.md). Bump one only
 /// with a migration path; 1.x never removes a field.
-pub(crate) const FORMATS: Formats = Formats { bot: 1, attack_pack: 1, defense_pack: 1, run: 1, duel: 1, report: 1, api: 1, progress: 1, class: 1 };
+pub(crate) const FORMATS: Formats = Formats { bot: 1, attack_pack: 1, defense_pack: 1, run: 1, duel: 1, report: 1, api: 1, progress: 1, class: 1, trace: 1 };
 
 #[derive(serde::Serialize, Clone, Copy)]
 pub(crate) struct Formats {
@@ -29,6 +29,7 @@ pub(crate) struct Formats {
     api: u32,
     progress: u32,
     class: u32,
+    trace: u32,
 }
 
 /// Defense layers, in pipeline order. The blue team implements them.

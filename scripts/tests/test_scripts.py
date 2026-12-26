@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -114,3 +115,20 @@ def test_start_survives_a_broken_driver_and_a_chatty_docker(tmp_path):
     calls = (tmp_path / "calls.txt").read_text()
     assert "--env-file .env.laptop -f compose.yaml up -d" in calls, calls
     assert ("--env-file .env --env-file .env.laptop" in calls) == (ROOT / ".env").exists()
+
+
+def test_the_documented_trace_is_the_real_one():
+    """docs/FORMATS.md lists every step kind the victim can write, and the fields recorded runs have."""
+    text = (ROOT / "docs/FORMATS.md").read_text(encoding="utf-8").split("## X-ray trace")[1].split("\n## ")[0]
+    rows = [line.split("|") for line in text.splitlines() if line.startswith("| `") and not line.startswith("| `kind`")]
+    fields = {r[1].strip(" `"): set(re.findall(r"`(\w+)`", re.sub(r"\([^)]*\)", "", r[3]))) for r in rows}
+    source = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "services/victim/zehirr_victim").glob("*.py"))
+    assert set(re.findall(r'"kind": "(\w+)"', source)) - {"bot"} == set(fields)  # "bot" asks for a pack, it is no step
+    seen = 0
+    for path in (ROOT / "docs/demo/runs").glob("*.json"):
+        run = json.loads(path.read_text(encoding="utf-8"))
+        for result in (run["result"], (run.get("defended") or {}).get("result")):
+            for step in (result or {}).get("trace", []):
+                assert set(step) - {"kind"} == fields[step["kind"]], f"{path.name}: {step['kind']}"
+                seen += 1
+    assert seen > 100

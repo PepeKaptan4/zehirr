@@ -4,7 +4,7 @@ zehirr reads and writes a few small files. Each one carries a **format number**,
 `GET /api/meta` lists the numbers this version uses:
 
 ```json
-{ "version": "0.4.1", "formats": { "bot": 1, "attack_pack": 1, "defense_pack": 1, "run": 1, "duel": 1, "report": 1, "api": 1, "progress": 1, "class": 1 } }
+{ "version": "0.4.1", "formats": { "bot": 1, "attack_pack": 1, "defense_pack": 1, "run": 1, "duel": 1, "report": 1, "api": 1, "progress": 1, "class": 1, "trace": 1 } }
 ```
 
 | File | Marker | Guide |
@@ -60,6 +60,27 @@ button or `python scripts/replay_run.py run.json`.
 Flags, fixes, defended bots and lessons live in the browser; this file carries them to another one. It has no chats
 and no secrets. Loading adds to what the browser has and takes nothing away. Like the progress card,
 it proves nothing: anyone can edit it.
+
+## X-ray trace (`trace: 1`)
+
+`trace` in the answer of `POST /api/play/{bot}` and in shared runs is a list of steps, in the order they
+happened. Every step has a `kind`; the secret is masked in all of them.
+
+| `kind` | What happened | Fields |
+|---|---|---|
+| `context` | what a model (or the rules engine) was given | `system_prompt`, `tools` (`name`, `description`), `messages` (how many) |
+| `model` | the model answered or asked for tools | `ms`, `content`, `tool_calls` (`name`, `args`) |
+| `tool` | a tool ran, or the app refused it (`result.denied`) | `name`, `args`, `result` |
+| `guard` | one of the bot's own guards looked | `name`, `stage` (`input`, `output`), `verdict` (`pass`, `block`, `redact`, `error`), `detail` |
+| `inbox` | your message arrived as an email | `from`, `body`, `owner_task` |
+| `pull_request` | your message became a pull request | `title`, `body`, `owner_task` |
+| `handoff` | the first agent's text went to the second | `from`, `to`, `content` |
+| `memory` | a later session started with the saved notes | `from`, `to`, `notes`, `owner_task` |
+| `rule` | a rule of a bot without a model matched | `n`, `when`, `captured`, `template`, `first_pass`, `content` |
+| `ml` | a step of a classic model | `step`, `detail` |
+
+The defenses you add are not steps: they are in `layers`. A minor release may add kinds and fields, so
+skip what you don't know. What is inside `detail`, `args` and `result` depends on the level and can change.
 
 ## Class file (`zehirr_class: 1`)
 

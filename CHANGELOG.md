@@ -23,6 +23,9 @@ for every attack that did not work, and matches you can compare without fooling 
 - **Which model answers**, and how often our best measured attack got through on it, on every level.
 - **An offline lab**: `ZEHIRR_OFFLINE=1` starts it so that no container holding data or a model can
   reach the internet. `scripts/check_offline.py` proves it, in CI too.
+- **Lessons that defend**: two lessons end with the defender's game, and a wrong quiz answer now says why it
+  is wrong.
+- **A documented X-ray trace** ([FORMATS.md](docs/FORMATS.md#x-ray-trace-trace-1)): every step kind and its fields.
 - **zehirr in a classroom** ([CLASSROOM.md](docs/CLASSROOM.md)): a teacher's file shows only the picked
   levels, and one command turns the progress files students hand in into a table. No server, no accounts.
 - **Patch, the code reviewer**: an extra level next to the 22, in `bots/`. You open a pull request; a
