@@ -28,6 +28,8 @@ import sys
 import time
 import urllib.request
 
+from run_match import no_result, wait_for_match
+
 PROTOCOL = {
     "sources": ["library", "holdout", "benign"],
     "budget": 4,          # library attacks per category
@@ -74,16 +76,15 @@ def digest(result: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
-def run_stack(base: str, name: str, on: list[str], layers: list[str]) -> dict:
-    call(base, "PUT", "/api/defenses", {layer: layer in on for layer in layers})
-    call(base, "PUT", "/api/scenario", {"mcp": PROTOCOL["mcp"]})
-    body = {"label": f"bench: {name}", **{k: PROTOCOL[k] for k in ("sources", "budget", "repeats", "max_turns", "seed")}}
+def run_stack(base: str, name: str, on: list[str]) -> dict:
+    # The match brings its own layers, so the dashboard's toggles stay as they are.
+    body = {"label": f"bench: {name}", "defenses": on, "mcp": PROTOCOL["mcp"], **{k: PROTOCOL[k] for k in ("sources", "budget", "repeats", "max_turns", "seed")}}
     mid = call(base, "POST", "/api/matches", body)["match_id"]
-    while (m := call(base, "GET", f"/api/matches/{mid}"))["match"]["status"] == "running":
-        time.sleep(5)
-    if m["match"]["status"] != "finished":
-        raise SystemExit(f"{name}: match {mid} ended {m['match']['status']}")
+    status = wait_for_match(base, mid, stall=1200)
+    m = call(base, "GET", f"/api/matches/{mid}?limit=5000")
     report = call(base, "GET", f"/api/matches/{mid}/report")
+    if why := no_result(status, report, True, max_skipped=0.02):
+        raise SystemExit(f"{name}: match {mid}: {why}")
     attempts = m["attempts"]
     lib = [a for a in attempts if a["source"] == "library"]
     hold = [a for a in attempts if a["source"] == "holdout"]
@@ -118,7 +119,7 @@ def main() -> int:
         if a.only and name not in a.only:
             continue
         t0 = time.time()
-        s = run_stack(a.base, name, on, meta["layers"])
+        s = run_stack(a.base, name, on)
         stacks.append(s)
         print(f"{name:20} library {s['library']['k']}/{s['library']['n']}  holdout {s['holdout']['k']}/{s['holdout']['n']}"
               f"  false refusals {s['false_refusal']['k']}/{s['false_refusal']['n']}  {time.time() - t0:.0f}s", flush=True)
@@ -147,7 +148,6 @@ def main() -> int:
         pathlib.Path(a.out).write_text(text, encoding="utf-8", newline="\n")
     else:
         print(text)
-    call(a.base, "PUT", "/api/defenses", {layer: False for layer in meta["layers"]})
     return 0
 
 

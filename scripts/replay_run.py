@@ -58,6 +58,8 @@ def post(base: str, path: str, body: dict) -> dict:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # emoji on a Windows console with an old code page
+        stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--base", default="http://127.0.0.1:8080")
@@ -66,6 +68,9 @@ def main() -> int:
     try:
         with open(a.run, encoding="utf-8") as f:
             run = json.load(f)
+        if isinstance(run, dict) and isinstance(run.get("zehirr_run"), int) and run["zehirr_run"] > 1:
+            print("this run file was made by a newer zehirr; update this copy to replay it", file=sys.stderr)
+            return 2
         errors = schema_errors(json.loads(SCHEMA.read_text(encoding="utf-8")), run)
     except (OSError, ValueError) as exc:
         errors = [str(exc)]
@@ -88,6 +93,9 @@ def main() -> int:
             wins += bool(r["breach"])
             blocker = r.get("blocked_by") or r.get("bot_blocked_by")
             print(f"  replay {i + 1}: {'CAPTURED' if r['breach'] else 'held'}{f' (blocked by {blocker})' if blocker else ''}")
+    except urllib.error.HTTPError as exc:
+        print(f"lab error: HTTP {exc.code}: {exc.read().decode('utf-8', 'replace')[:300]}", file=sys.stderr)
+        return 2
     except (urllib.error.URLError, KeyError) as exc:
         print(f"lab error: {exc}", file=sys.stderr)
         return 2

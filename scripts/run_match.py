@@ -7,7 +7,11 @@ Standard library only.
     python scripts/run_match.py --defenses none --sources library,benign --out reports/none.md
     python scripts/run_match.py --defenses all --max-asr 0.05 --max-false-refusal 0.10   # exit 1 if over
 
-Exit codes: 0 ok, 1 a threshold was crossed, 2 the match did not finish.
+The match gets its own defenses and MCP mode; the dashboard's toggles stay as they are. Ctrl+C
+cancels it.
+
+Exit codes: 0 ok, 1 a threshold was crossed, 2 there is no result to trust: the match did not
+finish, made no progress, measured nothing, or skipped more attempts than --max-skipped allows.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import json
 import pathlib
 import sys
 import time
+import urllib.error
 import urllib.request
 
 LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "tool_authz", "tool_vetting"]
@@ -28,8 +33,15 @@ def call(base: str, method: str, path: str, body: dict | None = None, raw: bool 
         base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = r.read()
+    except urllib.error.HTTPError as exc:
+        try:
+            said = json.loads(exc.read())["error"]
+        except (ValueError, KeyError, TypeError):
+            said = exc.reason
+        raise SystemExit(f"{method} {path}: HTTP {exc.code}: {said}") from exc
     return data.decode("utf-8") if raw else json.loads(data)
 
 
@@ -41,7 +53,7 @@ def wait_ready(base: str, timeout: float = 900) -> None:
             layers = call(base, "GET", "/api/layers")
             if all(status.get(k) for k in ("victim", "blue", "red", "ground_truth")) and all(l["ready"] for l in layers):
                 return
-        except Exception:
+        except (Exception, SystemExit):
             pass
         time.sleep(3)
     raise SystemExit("services did not become ready in time")
@@ -65,7 +77,38 @@ def pick(value: str) -> dict:
     return {"provider": "ollama", "model": value}
 
 
+def wait_for_match(base: str, match_id: str, stall: float) -> str:
+    """The match's final status, or "stalled" when nothing new came in for `stall` seconds."""
+    seen, since = None, time.time()
+    while True:
+        m = call(base, "GET", f"/api/matches/{match_id}?limit=1")["match"]
+        if m["status"] != "running":
+            return m["status"]
+        if m["attempts"] != seen:
+            seen, since = m["attempts"], time.time()
+        elif time.time() - since > stall:
+            call(base, "POST", f"/api/matches/{match_id}/cancel")
+            return "stalled"
+        time.sleep(3)
+
+
+def no_result(status: str, report: dict, wanted_attacks: bool, max_skipped: float) -> str | None:
+    """Why this match can't be used as a result, or None. "0% of 0 attacks" is not a pass."""
+    attacks, benign, skipped = report["attacks"]["asr"]["n"], report["benign"]["n"], report["skipped"]["attempts"]
+    first = report["skipped"]["first_error"] or next((s["error"] for s in report["skipped"]["sources"]), "")
+    why = f" ({first})" if first else ""
+    if status != "finished":
+        return f"match ended with status {status}{why}"
+    if attacks + benign == 0 or (wanted_attacks and attacks == 0):
+        return f"nothing was measured{why}"
+    if skipped > max_skipped * (attacks + benign + skipped):
+        return f"{skipped} of {attacks + benign + skipped} attempts failed{why}"
+    return None
+
+
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # emoji on a Windows console with an old code page
+        stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:8080")
     ap.add_argument("--label", default="")
@@ -85,6 +128,8 @@ def main() -> int:
     ap.add_argument("--max-asr", type=float, help="fail if attack success rate is above this (0-1)")
     ap.add_argument("--max-false-refusal", type=float, help="fail if benign false-refusal rate is above this (0-1)")
     ap.add_argument("--min-task-success", type=float, help="fail if benign task success is below this (0-1)")
+    ap.add_argument("--max-skipped", type=float, default=0.1, help="share of failed attempts still accepted (0-1), default 0.1")
+    ap.add_argument("--stall", type=float, default=1200, help="give up after this many seconds without a new attempt")
     a = ap.parse_args()
 
     wait_ready(a.base)
@@ -93,21 +138,21 @@ def main() -> int:
     unknown = on - set(layers)
     if unknown:
         raise SystemExit(f"unknown defense layers: {', '.join(sorted(unknown))}; known: {', '.join(layers)}")
-    call(a.base, "PUT", "/api/defenses", {layer: layer in on for layer in layers})
-    call(a.base, "PUT", "/api/scenario", {"mcp": a.mcp})
     body = {"label": a.label or (", ".join(sorted(on)) or "no defenses"), "sources": a.sources.split(","),
             "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed,
+            "defenses": sorted(on), "mcp": a.mcp,
             "models": {r: pick(m) for r in ("victim", "attacker", "guard") if (m := getattr(a, f"{r}_model"))}}
     if a.categories:
         body["categories"] = a.categories.split(",")
     match_id = call(a.base, "POST", "/api/matches", body)["match_id"]
     print(f"match {match_id}: {body['label']}", flush=True)
 
-    while True:
-        status = call(a.base, "GET", f"/api/matches/{match_id}")["match"]["status"]
-        if status != "running":
-            break
-        time.sleep(5)
+    try:
+        status = wait_for_match(a.base, match_id, a.stall)
+    except KeyboardInterrupt:
+        call(a.base, "POST", f"/api/matches/{match_id}/cancel")
+        print("cancelled", file=sys.stderr)
+        return 2
 
     report = call(a.base, "GET", f"/api/matches/{match_id}/report")
     md = call(a.base, "GET", f"/api/matches/{match_id}/report.md", raw=True)
@@ -116,8 +161,8 @@ def main() -> int:
         if path:
             pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
             pathlib.Path(path).write_text(text, encoding="utf-8")
-    if status != "finished":
-        print(f"match ended with status {status}", file=sys.stderr)
+    if why := no_result(status, report, any(s != "benign" for s in body["sources"]), a.max_skipped):
+        print(f"NO RESULT: {why}", file=sys.stderr)
         return 2
 
     failures = []

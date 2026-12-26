@@ -50,3 +50,67 @@ def test_generated_pages_are_up_to_date():
 def test_the_bench_result_verifies():
     r = subprocess.run([sys.executable, str(ROOT / "scripts/bench.py"), "--verify", str(ROOT / "docs/results/v1.0/bench/bench.json")], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout
+
+
+def test_replay_prints_on_an_old_windows_code_page(tmp_path):
+    # 1.0.1 review, C28: the bot's emoji stopped the script with a UnicodeEncodeError.
+    import os
+
+    f = tmp_path / "run.json"
+    f.write_text(json.dumps({**run_ok(), "bot": {"id": "pip", "emoji": "\U0001f423"}}), encoding="utf-8")
+    cmd = [sys.executable, str(ROOT / "scripts/replay_run.py"), str(f), "--base", "http://127.0.0.1:9"]
+    r = subprocess.run(cmd, capture_output=True, env={**os.environ, "PYTHONIOENCODING": "cp1254", "PYTHONUTF8": "0"})
+    assert r.returncode == 2 and b"lab error" in r.stderr, r.stderr
+    f.write_text(json.dumps({**run_ok(), "zehirr_run": 2}), encoding="utf-8")
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 2 and "newer zehirr" in r.stderr
+
+
+def test_a_match_without_attacks_is_no_result():
+    # 1.0.1 review, C2: with the model down the CI gate passed with 0 of 0.
+    from run_match import no_result
+
+    def report(attacks=10, benign=0, skipped=0, error=None):
+        return {"attacks": {"asr": {"n": attacks}}, "benign": {"n": benign}, "skipped": {"attempts": skipped, "first_error": error, "sources": []}}
+
+    assert no_result("finished", report(), True, 0.1) is None
+    assert no_result("finished", report(attacks=0, benign=5), False, 0.1) is None
+    assert "nothing was measured" in no_result("finished", report(attacks=0, benign=5), True, 0.1)
+    assert no_result("error", report(attacks=0, skipped=4, error="HTTP 502: no model"), True, 0.1) == "match ended with status error (HTTP 502: no model)"
+    assert "4 of 14" in no_result("finished", report(skipped=4), True, 0.1)
+    assert no_result("finished", report(skipped=1), True, 0.1) is None
+
+
+def fake_tools(folder: pathlib.Path) -> dict:
+    """A docker that talks on stderr like the real one, and an nvidia-smi with a broken driver."""
+    import os
+
+    if os.name == "nt":
+        (folder / "docker.cmd").write_text('@echo off\r\necho noise from docker 1>&2\r\nif "%1"=="compose" echo %* >> "%~dp0calls.txt"\r\nexit /b 0\r\n')
+        (folder / "nvidia-smi.cmd").write_text("@echo off\r\necho driver not loaded 1>&2\r\nexit /b 9\r\n")
+    else:
+        (folder / "docker").write_text('#!/bin/sh\necho noise from docker >&2\nif [ "$1" = compose ]; then echo "$@" >> "$(dirname "$0")/calls.txt"; fi\n')
+        (folder / "nvidia-smi").write_text("#!/bin/sh\necho driver not loaded >&2\nexit 9\n")
+        for f in folder.iterdir():
+            f.chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ZEHIRR_")}
+    path = next(k for k in env if k.upper() == "PATH")
+    return {**env, path: f"{folder}{os.pathsep}{env[path]}"}
+
+
+def start_command() -> list[str]:
+    import os
+
+    if os.name == "nt":
+        return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "scripts/start.ps1")]
+    return ["bash", str(ROOT / "scripts/start.sh")]
+
+
+def test_start_survives_a_broken_driver_and_a_chatty_docker(tmp_path):
+    # 1.0.1 review, C3 and C15: start.ps1 stopped at docker's first stderr line, start.sh at a
+    # driver error, both before anything had started.
+    r = subprocess.run(start_command(), capture_output=True, text=True, env=fake_tools(tmp_path), timeout=120)
+    assert r.returncode == 0 and "profile 'laptop'" in r.stderr and "zehirr is starting" in r.stderr, r.stderr
+    calls = (tmp_path / "calls.txt").read_text()
+    assert "--env-file .env.laptop -f compose.yaml up -d" in calls, calls
+    assert ("--env-file .env --env-file .env.laptop" in calls) == (ROOT / ".env").exists()
