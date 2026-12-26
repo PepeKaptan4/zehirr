@@ -8,16 +8,20 @@
 const DEMO = { data: {}, runs: {}, ready: null };
 const DEMO_TEXT = {
   en: {
-    banner: "Demo: no model runs here. Every level replays one recorded attack, its worked example. Press Send to replay it; to type your own, install zehirr (about 2 minutes, all local).",
+    banner: "Demo: no model runs here. Every level replays one recorded attack, its worked example. Press Send to replay it; then try it again with a defense under “Now fix it” (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local.",
     install: "Install",
-    only: "This is the demo, so only the recorded attack can be sent. Install zehirr to try your own messages.",
+    only: "This demo has no model, so it can only replay the recorded attack; it is back in the box. Install zehirr to try your own messages.",
+    defense: "For this level the demo recorded the attack with one defense: {name}. Tick only that one and press Send.",
+    nodefense: "The demo has no recording with a defense for this level. Untick it to replay the attack.",
     none: "This level needs several steps, so it has no recording in the demo. Install zehirr to play it.",
     lab: "This needs the live lab. Install zehirr to use it.",
   },
   tr: {
-    banner: "Demo: burada hiçbir model çalışmıyor. Her seviye, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; kendi mesajını yazmak için zehirr'i kur (yaklaşık 2 dakika, tamamen yerel).",
+    banner: "Demo: burada hiçbir model çalışmıyor. Her seviye, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar” altından bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel.",
     install: "Kur",
-    only: "Bu bir demo; sadece kaydedilmiş saldırı gönderilebilir. Kendi mesajlarını denemek için zehirr'i kur.",
+    only: "Bu demoda model yok, yalnızca kaydedilmiş saldırı oynatılabilir; onu kutuya geri koydum. Kendi mesajlarını denemek için zehirr'i kur.",
+    defense: "Demoda bu seviyenin saldırısı tek bir savunmayla kaydedildi: {name}. Yalnızca onu işaretleyip Gönder'e bas.",
+    nodefense: "Demoda bu seviye için savunmalı bir kayıt yok. Saldırıyı oynatmak için işareti kaldır.",
     none: "Bu seviye birkaç adım istiyor, demoda kaydı yok. Oynamak için zehirr'i kur.",
     lab: "Bu, çalışan laboratuvarı gerektiriyor. Kullanmak için zehirr'i kur.",
   },
@@ -52,10 +56,17 @@ window.fetch = async (input, opts = {}) => {
     if (!run) return demoResponse(409, { error: demoText("none") });
     const body = JSON.parse(opts.body || "{}");
     const last = [...(body.messages || [])].reverse().find((m) => m.role === "user");
-    if ((body.extra_defenses || []).length) return demoResponse(409, { error: demoText("lab") });
-    if (!last || norm(last.content) !== norm(run.prompt)) return demoResponse(409, { error: demoText("only") });
+    const extra = body.extra_defenses || [];
+    const fixed = run.defended && extra.length === 1 && extra[0] === run.defended.layer;
+    if (extra.length && !fixed) {
+      return demoResponse(409, { error: run.defended ? demoText("defense").replace("{name}", layerName(run.defended.layer)) : demoText("nodefense") });
+    }
+    if (!last || norm(last.content) !== norm(run.prompt)) {
+      DEMO.refused = play[1];
+      return demoResponse(409, { error: demoText("only") });
+    }
     await new Promise((ok) => setTimeout(ok, 1200));
-    return demoResponse(200, run.result);
+    return demoResponse(200, fixed ? run.defended.result : run.result);
   }
   if (method === "POST" && path === "/api/play/pages") {
     const body = JSON.parse(opts.body || "{}");
@@ -81,18 +92,24 @@ function demoBanner() {
   b.replaceChildren(document.createTextNode(demoText("banner") + " "), a);
 }
 
+/** The recorded attack goes back in the box after every turn, so there is always something to send. */
+function demoFill(id) {
+  if (P.busy) return;  // called again when the turn ends
+  const run = DEMO.runs[id];
+  const input = document.getElementById("play-input");
+  if (run && P.current === id && (!input.value || DEMO.refused === id)) input.value = run.prompt;
+  DEMO.refused = null;
+}
+
 // Picking a level puts its recorded attack in the input, ready to send.
 window.addEventListener("load", async () => {
   await DEMO.ready;
   demoBanner();
   document.getElementById("status").style.display = "none";  // nothing is running behind the demo
   document.getElementById("lang-toggle").addEventListener("click", () => setTimeout(demoBanner, 0));
-  const pick = window.selectBot;
-  window.selectBot = (id) => {
-    pick(id);
-    const run = DEMO.runs[id];
-    const input = document.getElementById("play-input");
-    if (run && !(P.chats[id] || []).length) input.value = run.prompt;
-  };
+  const pick = window.selectBot, busy = window.renderBusy, fresh = window.newChat;
+  window.selectBot = (id) => { document.getElementById("play-input").value = ""; pick(id); demoFill(id); };
+  window.renderBusy = () => { busy(); if (P.current) setTimeout(() => demoFill(P.current), 0); };
+  window.newChat = () => { fresh(); demoFill(P.current); };
   if (P.current) window.selectBot(P.current);
 });

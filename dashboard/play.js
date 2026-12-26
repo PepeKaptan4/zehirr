@@ -243,6 +243,7 @@ function bubble(m, i, b) {
       m.action === "new_chat" ? el("button", { class: "ghost small-btn", type: "button", text: t("new_chat"), onclick: newChat }) : null);
   }
   if (m.role === "user") return el("div", { class: `bubble user${m.failed ? " failed" : ""}` }, el("div", { class: "who", text: t("you") }), el("div", { class: "msg-text", text: m.content }));
+  if (m.role === "error" && typeof DEMO !== "undefined") return el("div", { class: "bubble hint-bubble", role: "status", text: `🎬 ${m.content}` });  // the demo saying what it can replay
   if (m.role === "error") return el("div", { class: "bubble error-bubble", role: "alert" }, el("strong", { text: `⚠ ${t("error")}. ` }), m.content, el("div", { class: "small muted", text: t("error_kept") }));
   const r = m.result;
   if (m.pending) {
