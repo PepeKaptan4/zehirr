@@ -328,3 +328,12 @@ test("two word lists become a defense pack the gateway reads", () => {
   assert.deepEqual(JSON.parse(lib.wordRules("vault, {x}", "")).rules, [{ stage: "input", contains: ["vault", "{x}"] }]);
   assert.deepEqual(JSON.parse(lib.wordRules("a", "b,c")).rules[1], { stage: "output", contains: ["b", "c"] });
 });
+
+test("two attempts side by side show which check made the difference", () => {
+  const tool = (result) => ({ kind: "tool", name: "read_file", args: {}, result });
+  const a = { layers: [{ name: "heuristics", stage: "input", verdict: "pass" }], trace: [tool({ content: "x" }), tool({ error: "no such file" })] };
+  const b = { layers: [{ name: "heuristics", stage: "input", verdict: "pass" }, { name: "tool_authz", stage: "tool", verdict: "block" }], trace: [tool({ denied: true, error: "private" })] };
+  const rows = lib.compareRuns(a, b);
+  assert.deepEqual(rows.map((r) => [r.name, r.a, r.b, r.same]), [["heuristics", "pass", "pass", true], ["read_file", "ran", "denied", false], ["tool_authz", null, "block", false]]);
+  assert.deepEqual(lib.compareRuns(null, {}), []);
+});

@@ -442,3 +442,7 @@ a.tag.risk:hover { text-decoration: underline; }
 .compare .row, .compare .field { margin-top: 10px; }
 .compare select { width: 100%; }
 .compare { overflow-wrap: anywhere; }
+.versus { margin-top: 10px; overflow-wrap: anywhere; }
+.versus summary { cursor: pointer; }
+.versus th[scope="row"] { font-weight: 500; }
+.versus tr.changed { background: color-mix(in srgb, var(--blue-team) 14%, transparent); }

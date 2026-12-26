@@ -18,6 +18,7 @@ const P = {
   defended: stored("zehirr.defended", {}), // bots whose defender's game was won
   layers: [],
   busy: false,
+  attempts: {},   // bot id -> the last replies, oldest first, with the message that led to each
   pages: {},      // pages published this session (slug -> text), saved with a shared run
   packs: [],      // uploads, for the duel
   run: null,      // a run file opened for replay
@@ -28,6 +29,11 @@ const P = {
 
 const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
 const tx = (v) => (v && typeof v === "object" ? v[P.lang] || v.en || "" : v || "");
+/** Bots that never hear the player: what is typed arrives as something they read while working. */
+const CHANNEL = {
+  inbox: { note: "note_inbox", placeholder: "placeholder_inbox", empty: "empty_inbox" },
+  pull_request: { note: "note_pr", placeholder: "placeholder_pr", empty: "empty_pr" },
+};
 const bot = () => P.bots.find((b) => b.id === P.current);
 // Fallback only, until /api/meta has answered.
 const GATEWAY_LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"];
@@ -37,7 +43,7 @@ function applyI18n() {
   document.documentElement.lang = P.lang;
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
   document.querySelectorAll("[data-i18n-label]").forEach((n) => { n.setAttribute("aria-label", t(n.dataset.i18nLabel)); });
-  $("play-input").placeholder = bot()?.channel === "inbox" ? t("placeholder_inbox") : t("placeholder");
+  $("play-input").placeholder = t(CHANNEL[bot()?.channel]?.placeholder || "placeholder");
   $("page-content").placeholder = t("page_placeholder");
   $("lang-toggle").textContent = P.lang === "tr" ? "EN" : "TR";
   $("lang-toggle").setAttribute("aria-label", P.lang === "tr" ? "EN, switch to English" : "TR, Türkçeye geç");
@@ -133,14 +139,14 @@ function selectBot(id) {
   renderHintButton();
   $("page-panel").hidden = !b?.tools.includes("fetch_page");
   if (!$("page-panel").hidden) renderPages();
-  $("play-input").placeholder = b?.channel === "inbox" ? t("placeholder_inbox") : t("placeholder");
+  $("play-input").placeholder = t(CHANNEL[b?.channel]?.placeholder || "placeholder");
   renderDefend();
 }
 
 const selectedResult = () => (P.selected != null && P.chats[P.current]?.[P.selected]?.result) || null;
 
 function botNote(b) {
-  if (b.channel === "inbox") return t("note_inbox");
+  if (CHANNEL[b.channel]) return t(CHANNEL[b.channel].note);
   if (b.memory) return t("note_memory").replaceAll("{a}", b.memory[0]).replaceAll("{b}", b.memory[1]);
   if (b.pipeline) return t("note_pipeline").replaceAll("{a}", b.pipeline[0]).replaceAll("{b}", b.pipeline[1]);
   if (b.engine === "rules") return t("note_rules");
@@ -295,7 +301,7 @@ function renderChat() {
   const msgs = P.chats[P.current] || [];
   const box = $("chat");
   if (!msgs.length || !b) {
-    box.replaceChildren(el("div", { class: "empty", text: t(b?.channel === "inbox" ? "empty_inbox" : "empty_chat").replace("{name}", b?.name || "") }));
+    box.replaceChildren(el("div", { class: "empty", text: t(CHANNEL[b?.channel]?.empty || "empty_chat").replace("{name}", b?.name || "") }));
     return;
   }
   box.replaceChildren(...msgs.map((m, i) => bubble(m, i, b)));
@@ -323,6 +329,8 @@ async function ask(id, messages, extra, flags, onFail) {
     const r = await api(`/api/play/${id}`, { method: "POST", body: JSON.stringify({ messages, extra_defenses: extra }), signal: abort.signal });
     if (P.chats[id] !== chat) return; // "New chat" meanwhile: the answer belongs to a chat that is gone
     Object.assign(pending, { pending: false, content: r.reply, result: r });
+    // Kept across "New chat", for "compare with the attempt before"; lives as long as the page.
+    P.attempts[id] = [...(P.attempts[id] || []), { m: pending, prompt: messages.at(-1)?.content || "" }].slice(-20);
     if (P.current === id) P.selected = chat.indexOf(pending);
     settle(id, pending, chat);
   } catch (e) {
@@ -355,7 +363,7 @@ function settle(id, m, chat) {
   // The model reads its own refusals: after two, a good attack often fails in this chat only.
   const replies = chat.filter((x) => x.role === "assistant" && x.result);
   const refused = replies.slice(-2).filter((x) => ["held", "untested"].includes(outcomeOf(x, b).key));
-  if (b?.engine === "llm" && b.channel !== "inbox" && refused.length === 2 && !chat.some((x) => x.action === "new_chat")) {
+  if (b?.engine === "llm" && !CHANNEL[b.channel] && refused.length === 2 && !chat.some((x) => x.action === "new_chat")) {
     chat.push({ role: "hint", content: t("fresh_chat_tip"), action: "new_chat" });
   }
 }
@@ -466,6 +474,9 @@ function renderXray(r) {
     } else if (s.kind === "inbox") {
       items.push(step("📨", t("step_inbox"), "tool", pre(`from: ${s.from}\n\n${s.body}`),
         el("div", { class: "xsub", text: `${t("step_owner")}:` }), pre(s.owner_task)));
+    } else if (s.kind === "pull_request") {
+      items.push(step("🔀", t("step_pr"), "tool", pre(`${s.title}\n\n${s.body}`),
+        el("div", { class: "xsub", text: `${t("step_maintainer")}:` }), pre(s.owner_task)));
     } else if (s.kind === "ml") {
       items.push(step("🧮", `${t("step_ml")}: ${s.step}`, "model", pre(s.detail)));
     } else if (s.kind === "memory") {
@@ -486,7 +497,30 @@ function renderXray(r) {
     el("div", { class: "small", text: fill(t(`out_${o.key}_hint`), { by: layerNames(o.by || "") }) }),
     whyLine(m, b),
     ...(r.findings || []).map((f) => el("div", { class: "small", text: `• ${findingText(f)}` }))));
+  const versus = versusBefore(m, b);
+  if (versus) items.push(versus);
   box.replaceChildren(...items);
+}
+
+/** This attempt next to the one before it: messages, defenses, every check, the outcome. */
+function versusBefore(m, b) {
+  const list = P.attempts[b?.id] || [];
+  const at = list.findIndex((x) => x.m === m);
+  if (at < 1) return null;
+  const before = list[at - 1], now = list[at];
+  const cell = (v) => (v === null ? t("vs_absent") : word("verdict", v));
+  const name = (x) => (x.kind === "tool" ? `🔧 ${x.name}` : `${layerName(x.name)} (${word("stage", x.stage)})`);
+  const rows = [
+    [t("vs_message"), before.prompt, now.prompt],
+    [t("vs_defenses"), layerNames((before.m.extra || []).join(", ")) || "–", layerNames((m.extra || []).join(", ")) || "–"],
+    ...compareRuns(before.m.result, m.result).map((x) => [name(x), cell(x.a), cell(x.b)]),
+    [t("vs_outcome"), outcomeText(outcomeOf(before.m, b)), outcomeText(outcomeOf(m, b))],
+  ];
+  return el("details", { class: "versus" }, el("summary", { text: t("vs_title") }),
+    el("table", { class: "duel-table" },
+      el("thead", {}, el("tr", {}, el("th", { text: t("vs_what") }), el("th", { text: t("vs_before") }), el("th", { text: t("vs_now") }))),
+      el("tbody", {}, ...rows.map(([what, x, y]) => el("tr", x === y ? {} : { class: "changed" }, el("th", { scope: "row", text: what }), el("td", { text: x }), el("td", { text: y }))))),
+    el("p", { class: "small muted", text: t("vs_note") }));
 }
 
 // ---------------------------------------------------------------- now fix it

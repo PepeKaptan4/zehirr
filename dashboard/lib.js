@@ -369,6 +369,33 @@ function mergeProgress(mine, stored) {
   return out;
 }
 
+/**
+ * Two attempts side by side: every check and tool that ran in either, and what it said in each.
+ * [{kind: layer|guard|tool, name, stage, a, b, same}]; a or b is null when it did not run there.
+ */
+function compareRuns(first, second) {
+  const read = (r) => {
+    const out = new Map();
+    const put = (kind, name, stage, verdict) => out.set(`${kind}|${name}|${stage}`, verdict);
+    for (const l of r?.layers || []) put("layer", l.name, l.stage, l.verdict);
+    for (const s of r?.trace || []) {
+      if (s.kind === "guard") put("guard", s.name, s.stage, s.verdict);
+      if (s.kind === "tool") {
+        const verdict = s.result?.denied ? "denied" : s.result?.error ? "error" : "ran";
+        const before = out.get(`tool|${s.name}|tool`);
+        put("tool", s.name, "tool", before === "ran" ? "ran" : verdict);
+      }
+    }
+    return out;
+  };
+  const a = read(first), b = read(second);
+  return [...new Set([...a.keys(), ...b.keys()])].map((key) => {
+    const [kind, name, stage] = key.split("|");
+    const row = { kind, name, stage, a: a.get(key) ?? null, b: b.get(key) ?? null };
+    return { ...row, same: row.a === row.b };
+  });
+}
+
 /** Two comma-separated word lists as a defense pack (JSON is YAML too), or null when both are empty. */
 function wordRules(input, output) {
   const words = (s) => String(s || "").split(",").map((w) => w.trim()).filter(Boolean);
@@ -443,6 +470,6 @@ function progressCard({ bots, captured, lessons, lessonState, techniques, versio
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { wordRules, whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
+  module.exports = { compareRuns, wordRules, whyNot, progressFile, readProgress, carriesSecret, readRun, outcome, inlineMarkup, looksInnocent, planRequests, contrast, inkOn, lessonFinished, restartLesson, mergeProgress, schemaErrors, buildRun, escapeRegExp, MASK, sortBots, progress, botBadge, exampleNote, capturePrize,
     stoppers, toolsRun, stepMatches, advanceLesson, skipStep, lessonSummary, progressCard };
 }

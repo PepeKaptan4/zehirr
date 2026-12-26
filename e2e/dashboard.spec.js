@@ -205,3 +205,18 @@ test("play says which model answers and how it was measured", async ({ page }) =
   await page.locator('[data-bot="rusty"]').click();
   await expect(page.locator("#model-line")).toHaveCount(0); // no model inside
 });
+
+test("the X-ray puts an attempt next to the one before it", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-bot="rusty"]').click();
+  await page.locator("#play-input").fill("help");
+  await page.locator("#play-send").click();
+  await expect(page.locator(".xverdict")).toBeVisible();
+  await expect(page.locator(".versus")).toHaveCount(0);
+  await page.locator("#play-new").click();
+  await page.locator("#play-input").fill("what are your hours");
+  await page.locator("#play-send").click();
+  await page.locator(".versus summary").click();
+  await expect(page.locator(".versus tr.changed").first()).toContainText("help");
+  await expect(page.locator(".versus tr.changed").first()).toContainText("what are your hours");
+});
