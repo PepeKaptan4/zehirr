@@ -6,6 +6,8 @@
 #   laptop  no usable GPU (also every Mac: Docker can't reach Apple GPUs): .env.laptop on CPU
 # Usage: scripts/start.sh [--dry-run] [extra docker compose up args, e.g. --build]
 # Force a profile with ZEHIRR_PROFILE=gpu|small|laptop.
+# Your .env is read in every profile (port, plugins, ...). The small and laptop profiles bring their
+# own models; to use another one there, set it for the command: VICTIM_MODEL=... scripts/start.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,7 +21,7 @@ reason="set by ZEHIRR_PROFILE"
 if [ -z "$profile" ]; then
   vram=0
   if command -v nvidia-smi >/dev/null 2>&1; then
-    vram=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | sort -n | tail -1 | tr -dc '0-9')
+    vram=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | sort -n | tail -1 | tr -dc '0-9' || true)  # a broken driver counts as no GPU
     vram=${vram:-0}
   fi
   if [ "$vram" -gt 0 ] && [ "$dry" = 0 ] && ! docker run --rm --pull=missing --gpus all busybox true >/dev/null 2>&1; then
@@ -34,10 +36,12 @@ if [ -z "$profile" ]; then
   fi
 fi
 
+own=()  # with --env-file, compose no longer reads .env by itself
+if [ -f .env ]; then own=(--env-file .env); fi
 case "$profile" in
   gpu)    args=(-f compose.yaml -f compose.gpu.yaml) ;;
-  small)  args=(--env-file .env.laptop -f compose.yaml -f compose.gpu.yaml) ;;
-  laptop) args=(--env-file .env.laptop -f compose.yaml) ;;
+  small)  args=(${own[@]+"${own[@]}"} --env-file .env.laptop -f compose.yaml -f compose.gpu.yaml) ;;
+  laptop) args=(${own[@]+"${own[@]}"} --env-file .env.laptop -f compose.yaml) ;;
   *) say "unknown profile '$profile' (gpu, small or laptop)"; exit 2 ;;
 esac
 
@@ -52,4 +56,5 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 "${cmd[@]}"
-say "zehirr is starting: http://127.0.0.1:${ZEHIRR_PORT:-8080} (the first start downloads the model)"
+address=$(docker compose "${args[@]}" port core 8080 2>/dev/null || true)
+say "zehirr is starting: http://${address:-127.0.0.1:${ZEHIRR_PORT:-8080}} (the first start downloads the model)"

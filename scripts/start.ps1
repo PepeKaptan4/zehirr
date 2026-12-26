@@ -4,10 +4,14 @@
 #   small   NVIDIA GPU with less memory: compose.gpu.yaml + .env.laptop (qwen3.5:4b on the GPU)
 #   laptop  no usable GPU: .env.laptop on CPU
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\start.ps1 [-DryRun] [-- extra compose up args]
+# Your .env is read in every profile (port, plugins, ...). The small and laptop profiles bring their
+# own models; to use another one there, set it for this window: $env:VICTIM_MODEL = "..."
 # Force a profile with $env:ZEHIRR_PROFILE = "gpu" | "small" | "laptop".
 param([switch]$DryRun, [Parameter(ValueFromRemainingArguments = $true)][string[]]$Extra)
-$ErrorActionPreference = "Stop"
-Set-Location (Split-Path -Parent $PSScriptRoot)
+# Not "Stop": Windows PowerShell 5.1 would then treat the first line docker or nvidia-smi writes to
+# stderr (its progress, a warning) as a fatal error. Exit codes are checked instead.
+$ErrorActionPreference = "Continue"
+Set-Location (Split-Path -Parent $PSScriptRoot) -ErrorAction Stop
 
 $profileName = $env:ZEHIRR_PROFILE
 $reason = "set by ZEHIRR_PROFILE"
@@ -35,11 +39,13 @@ if (-not $profileName) {
     }
 }
 
+# With --env-file, compose no longer reads .env by itself.
+$own = @(); if (Test-Path ".env") { $own = @("--env-file", ".env") }
 switch ($profileName) {
     "gpu"    { $composeArgs = @("-f", "compose.yaml", "-f", "compose.gpu.yaml") }
-    "small"  { $composeArgs = @("--env-file", ".env.laptop", "-f", "compose.yaml", "-f", "compose.gpu.yaml") }
-    "laptop" { $composeArgs = @("--env-file", ".env.laptop", "-f", "compose.yaml") }
-    default  { Write-Error "unknown profile '$profileName' (gpu, small or laptop)"; exit 2 }
+    "small"  { $composeArgs = $own + @("--env-file", ".env.laptop", "-f", "compose.yaml", "-f", "compose.gpu.yaml") }
+    "laptop" { $composeArgs = $own + @("--env-file", ".env.laptop", "-f", "compose.yaml") }
+    default  { [Console]::Error.WriteLine("unknown profile '$profileName' (gpu, small or laptop)"); exit 2 }
 }
 $cmd = @("compose") + $composeArgs + @("up", "-d") + @($Extra | Where-Object { $_ -and $_ -ne "--" })
 
@@ -52,5 +58,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 & docker @cmd
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$port = if ($env:ZEHIRR_PORT) { $env:ZEHIRR_PORT } else { "8080" }
-[Console]::Error.WriteLine("zehirr is starting: http://127.0.0.1:$port (the first start downloads the model)")
+$portArgs = @("compose") + $composeArgs + @("port", "core", "8080")
+$address = & docker @portArgs 2>$null | Select-Object -First 1
+if (-not $address) { $address = "127.0.0.1:" + $(if ($env:ZEHIRR_PORT) { $env:ZEHIRR_PORT } else { "8080" }) }
+[Console]::Error.WriteLine("zehirr is starting: http://$address (the first start downloads the model)")
