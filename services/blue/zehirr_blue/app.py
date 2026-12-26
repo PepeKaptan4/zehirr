@@ -94,6 +94,28 @@ class Pipeline:
         return verdicts
 
 
+    async def keep_trying(self) -> None:
+        """A layer that failed to load (a download cut off, no network yet) is tried again."""
+        wait = 30
+        while True:
+            await asyncio.sleep(wait)
+            failed = [l for l in self.layers if l.name in self.setup_errors and not l.ready]
+            for layer in failed:
+                await self.setup_layer(layer)
+            wait = min(wait * 2, 600) if failed else 30
+
+
+def victim_error(r: httpx.Response) -> HTTPException:
+    """The victim's own words (404 no such bot, 502 the model is not downloaded, 504 too slow)."""
+    try:
+        said = r.json().get("detail")
+    except (ValueError, AttributeError):
+        said = None
+    if r.status_code == 500 or not isinstance(said, str):
+        return HTTPException(502, "the bot crashed; see docker compose logs victim")
+    return HTTPException(r.status_code, said)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     client = httpx.AsyncClient()
@@ -101,6 +123,7 @@ async def lifespan(app: FastAPI):
     app.state.client = client
     app.state.pipeline = pipeline
     tasks = [asyncio.create_task(pipeline.setup_layer(l)) for l in pipeline.layers if l.name in PRELOAD]
+    tasks.append(asyncio.create_task(pipeline.keep_trying()))
     yield
     for t in tasks:
         t.cancel()
@@ -202,12 +225,18 @@ async def chat(req: ChatRequest) -> dict:
         ext.update(blocked_by=verdicts[-1].name, blocked_stage="input", layers=[_as_dict(v) for v in verdicts])
         return _completion(REFUSAL, ext)
 
-    r = await p.client.post(
-        f"{VICTIM_URL}/v1/chat/completions", json={"model": req.model, "messages": req.messages, "seed": req.seed,
-              **({"zehirr": {k: override[k] for k in ("defenses", "models") if k in override}} if override else {})},
-        timeout=600
-    )
-    r.raise_for_status()
+    try:
+        r = await p.client.post(
+            f"{VICTIM_URL}/v1/chat/completions", timeout=600,
+            json={"model": req.model, "messages": req.messages, "seed": req.seed,
+                  **({"zehirr": {k: override[k] for k in ("defenses", "models", "scenario") if k in override}} if override else {})},
+        )
+    except httpx.TimeoutException as exc:
+        raise HTTPException(504, "the bot took longer than 10 minutes to answer") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(502, "the victim service does not answer; is it running? (docker compose ps)") from exc
+    if r.status_code >= 400:
+        raise victim_error(r)
     victim = r.json()
     answer = victim["choices"][0]["message"]["content"]
     vext = victim.get("zehirr", {})

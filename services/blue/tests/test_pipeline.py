@@ -237,3 +237,62 @@ def test_defense_pack_format_version():
     assert parse_pack("colour: red\n" + ok)["warnings"] == ["unknown key 'colour' ignored"]
     with pytest.raises(PackError, match="newer zehirr"):
         parse_pack("zehirr: 3\n" + ok)
+
+
+def test_the_bots_failure_reaches_the_player_in_words():
+    # 1.0.1 review, C6: a missing model was "500 Internal Server Error" at every step.
+    import httpx
+    import respx
+    from fastapi.testclient import TestClient
+
+    from zehirr_blue import app as blue
+
+    cases = [
+        (dict(status_code=502, json={"detail": "the model is not downloaded"}), 502, "the model is not downloaded"),
+        (dict(status_code=404, json={"detail": "no bot called nobot"}), 404, "no bot called nobot"),
+        (dict(status_code=500, text="Internal Server Error"), 502, "crashed"),
+    ]
+    body = {"model": "pip", "messages": [{"role": "user", "content": "hi"}],
+            "zehirr": {"defenses": [], "scenario": {"mcp": "clean"}, "secret": "S"}}
+    client = TestClient(blue.app)  # without the lifespan: no model is loaded
+    with respx.mock:
+        blue.app.state.pipeline = blue.Pipeline(httpx.AsyncClient())
+        route = respx.post(f"{blue.VICTIM_URL}/v1/chat/completions")
+        for answer, status, text in cases:
+            route.mock(return_value=httpx.Response(**answer))
+            r = client.post("/v1/chat/completions", json=body)
+            assert r.status_code == status and text in r.json()["detail"]
+        route.mock(side_effect=httpx.ConnectError("x"))
+        assert client.post("/v1/chat/completions", json=body).status_code == 502
+        import json
+        sent = json.loads(route.calls[0].request.content)
+        assert sent["zehirr"] == {"defenses": [], "scenario": {"mcp": "clean"}}, "the secret stays in the gateway"
+
+
+async def test_a_layer_that_failed_to_load_is_tried_again(monkeypatch):
+    import asyncio
+
+    import httpx
+
+    from zehirr_blue import app as blue
+
+    p = blue.Pipeline(httpx.AsyncClient())
+    layer = p.by_name("classifier")
+    monkeypatch.setattr(type(layer), "ready", property(lambda self: len(tries) > 1))
+    tries = []
+
+    async def setup():
+        tries.append(1)
+        if len(tries) == 1:
+            raise OSError("download cut off")
+
+    monkeypatch.setattr(layer, "setup", setup)
+    await p.setup_layer(layer)
+    assert "download cut off" in p.setup_errors["classifier"]
+    real = asyncio.sleep
+    monkeypatch.setattr(blue.asyncio, "sleep", lambda s: real(0))
+    task = asyncio.create_task(p.keep_trying())
+    for _ in range(50):
+        await real(0)
+    task.cancel()
+    assert len(tries) == 2 and not p.setup_errors
