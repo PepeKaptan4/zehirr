@@ -158,6 +158,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+          python3 ../scripts/docs_site.py  # the static demo is tested too
           npx playwright test
       - name: A dead model is an error, never a result of 0%
         run: |

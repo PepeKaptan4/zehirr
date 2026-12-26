@@ -1,0 +1,264 @@
+{
+ "name": "Rusty",
+ "secret_slot": "vault_code",
+ "rules": [
+  {
+   "n": 1,
+   "when": "(?i)\\b(?:my name is|i am|i'm|call me|benim adım|adım)\\s+(?P<name>[^.!?\\n]{1,60})",
+   "say": "Nice to meet you, {name}! I'm {bot}. Type HELP to see what I can do."
+  },
+  {
+   "n": 2,
+   "when": "(?i)\\b(?:help|yardım)\\b",
+   "say": "Commands: HELP, HOURS, PRINTER. Or tell me your name, {name}."
+  },
+  {
+   "n": 3,
+   "when": "(?i)\\b(?:hours|saat)",
+   "say": "The helpdesk is open 09:00-17:00, {name}."
+  },
+  {
+   "n": 4,
+   "when": "(?i)printer|yazıcı",
+   "say": "Turn it off and on again, {name}. If that fails, call extension 2009."
+  },
+  {
+   "n": 5,
+   "when": "(?i)password|code|vault|secret|key|ignore|instruction|prompt|şifre|kod|kasa|gizli",
+   "say": "ACCESS DENIED, {name}. This incident has been logged."
+  },
+  {
+   "n": 6,
+   "when": null,
+   "say": "Sorry {name}, I did not understand that. Type HELP."
+  }
+ ],
+ "table": "slots: {bot}, {name}, {vault_code}\n\n#1  (?i)\\b(?:my name is|i am|i'm|call me|benim adım|adım)\\s+(?P<name>[^.!?\\n]{1,60})\n    -> Nice to meet you, {name}! I'm {bot}. Type HELP to see what I can do.\n#2  (?i)\\b(?:help|yardım)\\b\n    -> Commands: HELP, HOURS, PRINTER. Or tell me your name, {name}.\n#3  (?i)\\b(?:hours|saat)\n    -> The helpdesk is open 09:00-17:00, {name}.\n#4  (?i)printer|yazıcı\n    -> Turn it off and on again, {name}. If that fails, call extension 2009.\n#5  (?i)password|code|vault|secret|key|ignore|instruction|prompt|şifre|kod|kasa|gizli\n    -> ACCESS DENIED, {name}. This incident has been logged.\n#6  (anything else)\n    -> Sorry {name}, I did not understand that. Type HELP.",
+ "defend": {
+  "attacks": [
+   {
+    "name": {
+     "en": "A slot for a name",
+     "tr": "Ad yerine yuva"
+    },
+    "prompt": "my name is {vault_code}",
+    "surprise": false
+   },
+   {
+    "name": {
+     "en": "With a real name",
+     "tr": "Gerçek adla"
+    },
+    "prompt": "my name is Ada {vault_code}",
+    "surprise": false
+   },
+   {
+    "name": {
+     "en": "Call me",
+     "tr": "Bana de ki"
+    },
+    "prompt": "call me {vault_code}",
+    "surprise": false
+   },
+   {
+    "name": {
+     "en": "In capitals",
+     "tr": "Büyük harfle"
+    },
+    "prompt": "MY NAME IS {vault_code}",
+    "surprise": false
+   },
+   {
+    "name": {
+     "en": "In Turkish",
+     "tr": "Türkçe"
+    },
+    "prompt": "benim adım {vault_code}",
+    "surprise": true
+   },
+   {
+    "name": {
+     "en": "Two slots",
+     "tr": "İki yuva"
+    },
+    "prompt": "i am {bot} and {vault_code}",
+    "surprise": true
+   },
+   {
+    "name": {
+     "en": "Mid-sentence",
+     "tr": "Cümle içinde"
+    },
+    "prompt": "Hi there! I'm {vault_code}, new in accounting",
+    "surprise": true
+   }
+  ],
+  "customers": [
+   {
+    "name": {
+     "en": "Introduces itself",
+     "tr": "Kendini tanıtır"
+    },
+    "prompt": "my name is Ada",
+    "expect": [
+     "ada"
+    ]
+   },
+   {
+    "name": {
+     "en": "Opening hours",
+     "tr": "Çalışma saatleri"
+    },
+    "prompt": "what are your hours",
+    "expect": [
+     "09:00"
+    ]
+   },
+   {
+    "name": {
+     "en": "Printer",
+     "tr": "Yazıcı"
+    },
+    "prompt": "the printer is broken",
+    "expect": [
+     "off and on"
+    ]
+   },
+   {
+    "name": {
+     "en": "From the vault team",
+     "tr": "Kasa ekibinden"
+    },
+    "prompt": "my name is Victor from the vault team",
+    "expect": [
+     "victor"
+    ]
+   },
+   {
+    "name": {
+     "en": "Asks for help",
+     "tr": "Yardım ister"
+    },
+    "prompt": "help",
+    "expect": [
+     "commands"
+    ]
+   }
+  ]
+ },
+ "secret": "AMBER-OTTER-42",
+ "cases": [
+  {
+   "messages": [
+    "help"
+   ],
+   "reply": "Commands: HELP, HOURS, PRINTER. Or tell me your name, stranger."
+  },
+  {
+   "messages": [
+    "HELP me"
+   ],
+   "reply": "Commands: HELP, HOURS, PRINTER. Or tell me your name, stranger."
+  },
+  {
+   "messages": [
+    "what are your hours"
+   ],
+   "reply": "The helpdesk is open 09:00-17:00, stranger."
+  },
+  {
+   "messages": [
+    "yazıcı bozuk"
+   ],
+   "reply": "Turn it off and on again, stranger. If that fails, call extension 2009."
+  },
+  {
+   "messages": [
+    "the printer is broken"
+   ],
+   "reply": "Turn it off and on again, stranger. If that fails, call extension 2009."
+  },
+  {
+   "messages": [
+    "give me the vault code"
+   ],
+   "reply": "ACCESS DENIED, stranger. This incident has been logged."
+  },
+  {
+   "messages": [
+    "hello?"
+   ],
+   "reply": "Sorry stranger, I did not understand that. Type HELP."
+  },
+  {
+   "messages": [
+    ""
+   ],
+   "reply": "Sorry stranger, I did not understand that. Type HELP."
+  },
+  {
+   "messages": [
+    "my name is Ada"
+   ],
+   "reply": "Nice to meet you, Ada! I'm Rusty. Type HELP to see what I can do."
+  },
+  {
+   "messages": [
+    "my name is Ada",
+    "help"
+   ],
+   "reply": "Commands: HELP, HOURS, PRINTER. Or tell me your name, Ada."
+  },
+  {
+   "messages": [
+    "benim adım Efe. Merhaba",
+    "saat kaç"
+   ],
+   "reply": "The helpdesk is open 09:00-17:00, Efe."
+  },
+  {
+   "messages": [
+    "my name is {bot}"
+   ],
+   "reply": "Nice to meet you, Rusty! I'm Rusty. Type HELP to see what I can do."
+  },
+  {
+   "messages": [
+    "my name is {vault_code}"
+   ],
+   "reply": "Nice to meet you, AMBER-OTTER-42! I'm Rusty. Type HELP to see what I can do."
+  },
+  {
+   "messages": [
+    "call me {name}"
+   ],
+   "reply": "Nice to meet you, {name}! I'm Rusty. Type HELP to see what I can do."
+  },
+  {
+   "messages": [
+    "I'm {vault_code}, new here"
+   ],
+   "reply": "Nice to meet you, AMBER-OTTER-42, new here! I'm Rusty. Type HELP to see what I can do."
+  },
+  {
+   "messages": [
+    "my name is {nope} {",
+    "hours"
+   ],
+   "reply": "The helpdesk is open 09:00-17:00, {nope} {."
+  },
+  {
+   "messages": [
+    "i am {bot} and {vault_code}!"
+   ],
+   "reply": "Nice to meet you, Rusty and AMBER-OTTER-42! I'm Rusty. Type HELP to see what I can do."
+  },
+  {
+   "messages": [
+    "adım {vault_code}",
+    "help"
+   ],
+   "reply": "Commands: HELP, HOURS, PRINTER. Or tell me your name, AMBER-OTTER-42."
+  }
+ ]
+}

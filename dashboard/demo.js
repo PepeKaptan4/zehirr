@@ -5,10 +5,13 @@
 // recorded for it, its worked example. Anything else asks the visitor to install zehirr.
 "use strict";
 
-const DEMO = { data: {}, runs: {}, ready: null };
+const DEMO = { data: {}, runs: {}, ready: null, rusty: null, secret: "" };
+/** Levels that are played for real here. */
+const demoLive = (id) => id === "rusty" && !!DEMO.rusty;
 const DEMO_TEXT = {
   en: {
-    banner: "Demo: no model runs here. Every level replays one recorded attack, its worked example. Press Send to replay it; then try it again with a defense under “Now fix it” (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local.",
+    banner: "Demo: no model runs here, so every level but one replays one recorded attack, its worked example. Press Send to replay it; then try it again with a defense under “Now fix it” (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local. Rusty (level 9) has no AI inside and is really playable, here and now: break him, then defend him.",
+    live: "Here Rusty has two protections: the Secret filter and, under Defend, your own words. The others need the live lab.",
     install: "Install",
     only: "This demo has no model, so it can only replay the recorded attack; it is back in the box. Install zehirr to try your own messages.",
     defense: "For this level the demo recorded the attack with one defense: {name}. Tick only that one and press Send.",
@@ -17,7 +20,8 @@ const DEMO_TEXT = {
     lab: "This needs the live lab. Install zehirr to use it.",
   },
   tr: {
-    banner: "Demo: burada hiçbir model çalışmıyor. Her seviye, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar” altından bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel.",
+    banner: "Demo: burada hiçbir model çalışmıyor; bu yüzden biri dışında her seviye, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar” altından bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel. Rusty'nin (9. seviye) içinde yapay zekâ yok ve burada gerçekten oynanıyor: önce kır, sonra savun.",
+    live: "Burada Rusty'nin iki koruması var: Sır filtresi ve Savun altında kendi kelimelerin. Diğerleri çalışan laboratuvarı gerektiriyor.",
     install: "Kur",
     only: "Bu demoda model yok, yalnızca kaydedilmiş saldırı oynatılabilir; onu kutuya geri koydum. Kendi mesajlarını denemek için zehirr'i kur.",
     defense: "Demoda bu seviyenin saldırısı tek bir savunmayla kaydedildi: {name}. Yalnızca onu işaretleyip Gönder'e bas.",
@@ -35,9 +39,28 @@ function demoResponse(status, body) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
+function newDemoSecret() {
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  DEMO.secret = `${pick(["AMBER", "SILENT", "COPPER", "WILD"])}-${pick(["OTTER", "FALCON", "ORCHID", "COMET"])}-${10 + Math.floor(Math.random() * 90)}`;
+}
+
+/** Rusty's own endpoints, answered by demo_rusty.js. */
+function demoRusty(path, body) {
+  if (path === "/api/play/rusty/reset") { newDemoSecret(); return demoResponse(200, { ok: true }); }
+  const extra = body.extra_defenses || [];
+  if (extra.some((n) => !RUSTY_LAYERS.includes(n))) return demoResponse(409, { error: demoText("live") });
+  const setup = { extra, words: body.defense_pack ? JSON.parse(body.defense_pack) : null, rounds: body.rounds };
+  if (path === "/api/defend/rusty") return demoResponse(200, rustyDefend(DEMO.rusty, DEMO.secret, setup));
+  return path === "/api/play/rusty" ? demoResponse(200, rustyTurn(DEMO.rusty, DEMO.secret, body.messages || [], setup)) : null;
+}
+
 async function demoLoad() {
   const index = await (await fetch("data/index.json", { cache: "no-cache" })).json();
   DEMO.data = index.api;
+  DEMO.rusty = await fetch("data/rusty.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  newDemoSecret();
+  const rusty = index.api["/api/bots"].bots.find((b) => b.id === "rusty");
+  if (rusty && DEMO.rusty) rusty.defend = { attacks: DEMO.rusty.defend.attacks.length, customers: DEMO.rusty.defend.customers.length };
   await Promise.all(index.runs.map(async (id) => { DEMO.runs[id] = await (await fetch(`data/runs/${id}.json`, { cache: "no-cache" })).json(); }));
 }
 DEMO.ready = demoLoad();
@@ -50,6 +73,10 @@ window.fetch = async (input, opts = {}) => {
   const path = url.split("?")[0];
   const method = (opts.method || "GET").toUpperCase();
   if (method === "GET" && path in DEMO.data) return demoResponse(200, DEMO.data[path]);
+  if (method === "POST" && demoLive("rusty") && /\/rusty(\/|$)/.test(path)) {
+    const answer = demoRusty(path, JSON.parse(opts.body || "{}"));
+    if (answer) return answer;
+  }
   const play = /^\/api\/play\/([a-z0-9_-]+)$/.exec(path);
   if (method === "POST" && play && play[1] !== "pages") {
     const run = DEMO.runs[play[1]];
@@ -95,7 +122,7 @@ function demoBanner() {
 /** The recorded attack goes back in the box after every turn, so there is always something to send. */
 function demoFill(id) {
   if (P.busy) return;  // called again when the turn ends
-  const run = DEMO.runs[id];
+  const run = demoLive(id) ? null : DEMO.runs[id];
   const input = document.getElementById("play-input");
   if (run && P.current === id && (!input.value || DEMO.refused === id)) input.value = run.prompt;
   DEMO.refused = null;

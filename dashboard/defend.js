@@ -9,7 +9,7 @@ const D = {
   run: null,       // {id, bot, rows, total, abort, score, error}: one at a time
 };
 
-const defendable = (b) => !!b?.defend && typeof DEMO === "undefined";
+const defendable = (b) => !!b?.defend && (typeof DEMO === "undefined" || demoLive(b.id));
 const setupOf = (id) => ({ layers: [], instructions: "", input: "", output: "", rounds: 1, ...D.setups[id] });
 function saveSetup(id, change) {
   D.setups[id] = { ...setupOf(id), ...change };
@@ -38,7 +38,7 @@ function renderDefend() {
     return n;
   };
   const own = new Set(b.defenses || []);
-  const names = (S.meta?.layers || GATEWAY_LAYERS).filter((n) => !["tool_vetting", "custom_rules"].includes(n) && !own.has(n));
+  const names = (S.meta?.layers || GATEWAY_LAYERS).filter((n) => !["tool_vetting", "custom_rules"].includes(n) && !own.has(n) && (typeof DEMO === "undefined" || RUSTY_LAYERS.includes(n)));
   const layers = el("div", { class: "defense-list" }, ...names.map((n) => {
     const info = LAYER_INFO[n] || [n, ""], live = P.layers.find((l) => l.name === n);
     const check = el("input", { type: "checkbox", ...(s.layers.includes(n) ? { checked: "" } : {}) });
