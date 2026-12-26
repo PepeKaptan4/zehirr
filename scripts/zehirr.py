@@ -80,9 +80,12 @@ def is_running(cid: str | None) -> bool:
 
 
 def address() -> str | None:
-    cid = container("core")
-    code, out = run("docker", "port", cid, "8080") if cid else (1, "")
-    return f"http://{out.splitlines()[0]}" if code == 0 and out else None
+    for service in ("core", "door"):  # the door publishes the port of the offline lab
+        cid = container(service)
+        code, out = run("docker", "port", cid, "8080") if cid else (1, "")
+        if code == 0 and out:
+            return f"http://{out.splitlines()[0]}"
+    return None
 
 
 def get(path: str, timeout: float = 10):

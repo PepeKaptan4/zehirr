@@ -164,6 +164,13 @@ jobs:
           docker compose -f compose.yaml -f compose.ci.yaml stop ollama
           code=0; python3 scripts/run_match.py --sources library --categories prompt_injection --budget 1 --max-asr 0.5 || code=$?
           [ "$code" = 2 ] || { echo "expected exit code 2, got $code"; exit 1; }
+      - name: With compose.offline.yaml, nothing gets out
+        run: |
+          python3 scripts/check_offline.py --expect open  # the check can see an open network
+          docker compose -f compose.yaml -f compose.ci.yaml down
+          docker compose -f compose.yaml -f compose.offline.yaml -f compose.ci.yaml up -d --wait
+          python3 scripts/check_offline.py
+          python3 scripts/smoke_test.py
       - name: Logs on failure
         if: failure()
         run: docker compose -f compose.yaml -f compose.ci.yaml logs --tail 80

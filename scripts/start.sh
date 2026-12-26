@@ -6,6 +6,7 @@
 #   laptop  no usable GPU (also every Mac: Docker can't reach Apple GPUs): .env.laptop on CPU
 # Usage: scripts/start.sh [--dry-run] [extra docker compose up args, e.g. --build]
 # Force a profile with ZEHIRR_PROFILE=gpu|small|laptop.
+# ZEHIRR_OFFLINE=1 cuts every container off from the internet (compose.offline.yaml); not for the first start.
 # Your .env is read in every profile (port, plugins, ...). The small and laptop profiles bring their
 # own models; to use another one there, set it for the command: VICTIM_MODEL=... scripts/start.sh
 set -euo pipefail
@@ -45,6 +46,7 @@ case "$profile" in
   *) say "unknown profile '$profile' (gpu, small or laptop)"; exit 2 ;;
 esac
 
+if [ "${ZEHIRR_OFFLINE:-}" = 1 ]; then args+=(-f compose.offline.yaml); reason="$reason, no way out to the internet"; fi
 say "zehirr: profile '$profile' ($reason)"
 cmd=(docker compose "${args[@]}" up -d "$@")
 if [ "$dry" = 1 ]; then
@@ -55,6 +57,12 @@ if ! docker info >/dev/null 2>&1; then
   say "Docker is not running. Start Docker Desktop (or the docker service) and try again."
   exit 1
 fi
+# Going offline or back replaces the network, and compose then reconnects running containers without
+# their names. Taking them down first avoids that; volumes (models, matches) are not touched.
+want=false; if [ "${ZEHIRR_OFFLINE:-}" = 1 ]; then want=true; fi
+have=$(docker network inspect zehirr_default --format '{{.Internal}}' 2>/dev/null || true)
+if [ -n "$have" ] && [ "$have" != "$want" ]; then docker compose "${args[@]}" down --remove-orphans; fi
 "${cmd[@]}"
-address=$(docker compose "${args[@]}" port core 8080 2>/dev/null || true)
+service=core; if [ "${ZEHIRR_OFFLINE:-}" = 1 ]; then service=door; fi
+address=$(docker compose "${args[@]}" port "$service" 8080 2>/dev/null || true)
 say "zehirr is starting: http://${address:-127.0.0.1:${ZEHIRR_PORT:-8080}} (the first start downloads the model)"

@@ -1,0 +1,51 @@
+# The lab without a way out: no container can reach the internet, only each other. The dashboard
+# stays reachable from this computer. Models have to be on the disk already, so start the lab
+# once without this file first, and take it down in between (docker compose down keeps the models).
+#   ZEHIRR_OFFLINE=1 scripts/start.sh                                 does all of it, or by hand:
+#   docker compose -f compose.yaml -f compose.offline.yaml up -d      (add -f compose.gpu.yaml with a GPU)
+#   python scripts/check_offline.py                                   proves it
+services:
+  ollama-init:
+    # Nothing to download; say so plainly when a model is missing.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        need() {
+          [ "$$1" = llamacpp ] || ollama show "$$2" > /dev/null || {
+            echo "$$2 is not downloaded: start once without compose.offline.yaml"
+            exit 1
+          }
+        }
+        need "$$VICTIM_PROVIDER" "$$VICTIM_MODEL"
+        need "$$ATTACKER_PROVIDER" "$$ATTACKER_MODEL"
+        need "$$GUARD_PROVIDER" "$$GUARD_MODEL"
+  core:
+    ports: !reset []
+  # Docker can't publish a port of an internal network, so a small forwarder stands in front of the
+  # core. It is the one container that is also on an ordinary network; it holds no data.
+  door:
+    image: ghcr.io/pepekaptan4/zehirr-customer-scope:${ZEHIRR_VERSION:-1.1.0}
+    command: ["python", "/door.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: on-failure:5
+    mem_limit: 128m
+    pids_limit: 128
+    networks: [default, outside]
+    ports:
+      - "127.0.0.1:${ZEHIRR_PORT:-8080}:8080"
+    volumes:
+      - ./scripts/door.py:/door.py:ro
+    depends_on:
+      core: { condition: service_healthy }
+  blue:
+    environment: { HF_HUB_OFFLINE: "1" }
+  red:
+    environment: { HF_HUB_OFFLINE: "1" }
+
+networks:
+  default:
+    internal: true
+  outside: {}
