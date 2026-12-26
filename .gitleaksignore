@@ -5,3 +5,5 @@ ccdce3be40689d10da58584f61f19cd5f59c3101:scripts/smoke_test.py:generic-api-key:7
 ac3f1218172ff033dace07b721705c70facc5894:dashboard/tests/lib.test.js:generic-api-key:85
 # the fixed fake secret of the Inspect eval test (inspect/levels.jsonl writes the same)
 2638652480468af107f50abdb768d02c6c783663:inspect/test_zehirr_levels.py:generic-api-key:10
+# another fake lab secret, in the test that shared runs hide it in every disguise
+c98a53cc18165205ca0d5bbbdfbf081fe0acd2d1:dashboard/tests/lib.test.js:generic-api-key:178
