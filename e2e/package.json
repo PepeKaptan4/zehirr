@@ -1,0 +1,11 @@
+{
+  "name": "zehirr-e2e",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Browser tests of the dashboard against a running lab (docs: CONTRIBUTING.md).",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}
