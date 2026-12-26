@@ -556,6 +556,9 @@ function connect() {
       case "duel_progress":
         if (P.duel?.running) { P.duel = { ...P.duel, done: ev.done, total: ev.total }; showDuel(); }
         break;
+      case "defend_progress":
+        defendRow(ev);
+        break;
       case "packs":
         loadSources();
         break;

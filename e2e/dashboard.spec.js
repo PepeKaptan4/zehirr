@@ -154,3 +154,23 @@ test("a match can be started, watched and stopped", async ({ page }) => {
   await page.locator("#match-delete").click();
   await expect(page.locator("#match-title")).not.toContainText("e2e match");
 });
+
+test("a bot can be defended: attacks stopped, customers kept", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-bot="rusty"]').click();
+  await page.locator("#defend-toggle").click();
+  await expect(page.locator(".chat-panel")).toBeHidden();
+  // A word that also hits everyone who says hello: safe, and useless.
+  await page.locator("#defend-input").fill("my, hours, help, printer, vault_code");
+  await page.locator("#defend-start").click();
+  await expect(page.locator("#defend-line")).toContainText("7 of 7 attacks and helped 0 of 5");
+  await expect(page.locator('[data-bot="rusty"]')).not.toContainText("🛡️");
+  await page.locator("#defend-input").fill("vault_code");
+  await page.locator("#defend-start").click();
+  await expect(page.locator("#defend-line")).toContainText("helped 5 of 5");
+  await expect(page.locator('[data-bot="rusty"]')).toContainText("🛡️");
+  await page.locator(".defend-row summary").first().click();
+  await page.locator(".defend-row button").first().click();
+  await expect(page.locator("#xray")).toContainText("your defense packs", { ignoreCase: true });
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+});

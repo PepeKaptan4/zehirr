@@ -429,3 +429,13 @@ a.tag.risk:hover { text-decoration: underline; }
 .setup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .setup-list code { display: block; width: fit-content; max-width: 100%; margin: 4px 0 0 26px; padding: 4px 8px; border-radius: 6px; background: var(--surface-3); overflow-wrap: anywhere; }
 .chat > :last-child { scroll-margin-bottom: 120px; }
+
+/* The defender's game (defend.js) */
+.defend .field { margin-top: 10px; }
+.defend .defense-list { max-height: none; }
+.defend-row { padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.defend-row summary { cursor: pointer; }
+.defend-row .tag { margin-left: 6px; }
+.defend-row.bad summary .muted { color: var(--critical-text); }
+#defend-rows { align-items: start; }
+#defend [hidden] { display: none; }

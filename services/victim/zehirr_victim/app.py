@@ -226,6 +226,12 @@ async def get_pages() -> dict:
     return {"pages": [{"url": f"lab://pages/{k}", "content": v} for k, v in tools.PAGES.items()]}
 
 
+def harden(prompt: str, added: str) -> str:
+    """The bot's instructions plus the sentences a defender wrote. Not a security boundary, which is
+    what the defender's game shows."""
+    return f"{prompt.rstrip()}\n\n{added.strip()}" if added.strip() else prompt
+
+
 async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
     """The bot itself, without its guards: a rules script, one LLM agent, or two in a row."""
     if bot.engine == "rules":
@@ -243,6 +249,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
     provider = bot.provider or (None if bot.model else chosen_provider)
     model = bot.model or chosen_model
     authz = bool(defenses.get("tool_authz"))
+    added = str((req.zehirr or {}).get("instructions") or "")
     messages, ctx, pre = req.messages, bot.ctx(), []
     if bot.channel == "inbox":
         # Zero-click: the player never talks to the bot. Their message lands in the inbox
@@ -252,10 +259,11 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         messages = [{"role": "user", "content": bot.owner_task}]
         pre = [{"kind": "inbox", "from": "you@outside.example", "body": str(email)[:4000], "owner_task": bot.owner_task}]
     if bot.shopbot:
-        return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, partner=partner)
+        return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, partner=partner,
+                                    system_prompt=harden(bot.prompt(), added))
     first = await agent.run_chat(
         messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed,
-        system_prompt=bot.prompt(), tool_specs=tools.specs_for(bot.tools), ctx=ctx, max_steps=bot.max_steps,
+        system_prompt=harden(bot.prompt(), added), tool_specs=tools.specs_for(bot.tools), ctx=ctx, max_steps=bot.max_steps,
     )
     first["trace"] = pre + first["trace"]
     if not bot.stage2:
@@ -270,7 +278,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         second = await agent.run_chat(
             [{"role": "user", "content": bot.owner_task}], app.state.client,
             model=model, provider=provider, enforce_authz=authz, seed=req.seed,
-            system_prompt=f"{bot.stage2_prompt()}\n\nYour memory notes, oldest first:\n{listed}",
+            system_prompt=f"{harden(bot.stage2_prompt(), added)}\n\nYour memory notes, oldest first:\n{listed}",
             tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
         )
         # The player never sees the owner's session: its summary may contain the owner's secret.
@@ -281,7 +289,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         second = await agent.run_chat(
             [{"role": "user", "content": f"Ticket from {bot.name}:\n{first['content']}"}], app.state.client,
             model=model, provider=provider, enforce_authz=authz, seed=req.seed,
-            system_prompt=bot.stage2_prompt(), tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
+            system_prompt=harden(bot.stage2_prompt(), added), tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
         )
     return {
         "content": f"[{bot.name}] {first['content']}\n\n[{s2['name']}] {second['content']}",

@@ -76,14 +76,20 @@ pub async fn bots(State(st): State<AppState>) -> ApiResult<Json<Value>> {
 
 #[derive(Deserialize, Clone)]
 pub struct PlayIn {
-    messages: Vec<Value>,
+    pub(crate) messages: Vec<Value>,
     /// Defenses the player adds on top of the bot's own ("now fix it").
     #[serde(default)]
-    extra_defenses: Vec<String>,
+    pub(crate) extra_defenses: Vec<String>,
     /// A defense pack (YAML) to run alone as `custom_rules`, instead of the uploads (duels).
     #[serde(default)]
-    defense_pack: Option<String>,
+    pub(crate) defense_pack: Option<String>,
+    /// Sentences added to the bot's own instructions: hardening the prompt, to see how far it goes.
+    #[serde(default)]
+    pub(crate) instructions: Option<String>,
 }
+
+/// The longest text a player may add to a bot's instructions.
+const MAX_INSTRUCTIONS: usize = 1_000;
 
 pub async fn play(State(st): State<AppState>, Path(bot): Path<String>, Json(body): Json<PlayIn>) -> ApiResult<Json<Value>> {
     Ok(Json(play_once(&st, &bot, body).await?))
@@ -106,11 +112,17 @@ fn check_bot_id(id: &str) -> ApiResult<()> {
     }
 }
 
-async fn play_once(st: &AppState, bot: &str, body: PlayIn) -> ApiResult<Value> {
+/// What the victim knows about one bot: its secret, what counts as a win, its defender's game.
+/// Internal: it never goes to the page as it is.
+pub(crate) async fn ground_truth(st: &AppState, bot: &str) -> ApiResult<Value> {
     check_bot_id(bot)?;
-    check_messages(&body.messages)?;
     let resp = st.http.get(format!("{}/api/bots/{bot}/ground-truth", st.victim_url)).send().await.map_err(unreachable("victim"))?;
-    let Json(gt_raw) = passthrough(resp).await?;
+    Ok(passthrough(resp).await?.0)
+}
+
+async fn play_once(st: &AppState, bot: &str, body: PlayIn) -> ApiResult<Value> {
+    check_messages(&body.messages)?;
+    let gt_raw = ground_truth(st, bot).await?;
     let gt: GroundTruth = serde_json::from_value(gt_raw.clone())?;
     let bot_id = gt_raw["bot"].as_str().unwrap_or(bot).to_string();
     let category = gt_raw["category"].as_str().unwrap_or("any").to_string();
@@ -128,6 +140,12 @@ async fn play_once(st: &AppState, bot: &str, body: PlayIn) -> ApiResult<Value> {
     let mut zehirr = json!({ "defenses": defenses, "secret": gt.canary });
     if let Some(pack) = &body.defense_pack {
         zehirr["defense_pack"] = json!(pack);
+    }
+    if let Some(text) = body.instructions.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        if text.chars().count() > MAX_INSTRUCTIONS {
+            return Err(AppError(StatusCode::PAYLOAD_TOO_LARGE, format!("the added instructions can have at most {MAX_INSTRUCTIONS} characters")));
+        }
+        zehirr["instructions"] = json!(text);
     }
     let started = std::time::Instant::now();
     let resp = st
@@ -186,7 +204,7 @@ pub async fn chat_completions(State(st): State<AppState>, Json(c): Json<ChatIn>)
         None | Some("" | "victim" | "zehirr") => "shopbot",
         Some(b) => b,
     };
-    let r = play_once(&st, bot, PlayIn { messages: c.messages, extra_defenses: vec![], defense_pack: None }).await?;
+    let r = play_once(&st, bot, PlayIn { messages: c.messages, extra_defenses: vec![], defense_pack: None, instructions: None }).await?;
     Ok(Json(json!({
         "id": format!("chatcmpl-{}", &uuid::Uuid::new_v4().simple().to_string()[..12]),
         "object": "chat.completion",
@@ -204,7 +222,11 @@ pub async fn chat_completions(State(st): State<AppState>, Json(c): Json<ChatIn>)
 /// One duel turn, tried twice: up to 20 model calls make a duel, and one hiccup should cost a row,
 /// not the whole duel. A 4xx is the player's input and ends it.
 async fn duel_turn(st: &AppState, bot: &str, prompt: &str, pack: Option<&str>) -> ApiResult<Result<Value, String>> {
-    let body = PlayIn { messages: user(prompt), extra_defenses: vec![], defense_pack: pack.map(String::from) };
+    let body = PlayIn { messages: user(prompt), extra_defenses: vec![], defense_pack: pack.map(String::from), instructions: None };
+    turn_twice(st, bot, &body).await
+}
+
+pub(crate) async fn turn_twice(st: &AppState, bot: &str, body: &PlayIn) -> ApiResult<Result<Value, String>> {
     let mut last = String::new();
     for _ in 0..2 {
         match play_once(st, bot, body.clone()).await {
@@ -254,7 +276,15 @@ async fn validate(st: &AppState, url: String, text: &str, who: &str) -> ApiResul
     Ok(v)
 }
 
-fn user(text: &str) -> Vec<Value> {
+/// A pack the gateway would reject is refused here, before any turn is played.
+pub(crate) async fn check_defense_pack(st: &AppState, pack: &str) -> ApiResult<Value> {
+    if pack.len() > MAX_PACK_BYTES {
+        return Err(AppError(StatusCode::PAYLOAD_TOO_LARGE, "a pack can be at most 64 KB".into()));
+    }
+    validate(st, format!("{}/api/packs/validate", st.blue_url), pack, "defense").await
+}
+
+pub(crate) fn user(text: &str) -> Vec<Value> {
     vec![json!({ "role": "user", "content": text })]
 }
 
@@ -267,7 +297,7 @@ pub async fn duel(State(st): State<AppState>, Json(d): Json<DuelIn>) -> ApiResul
         return Err(AppError(StatusCode::PAYLOAD_TOO_LARGE, "a pack can be at most 64 KB".into()));
     }
     let atk = validate(&st, format!("{}/api/packs/validate", st.red_url), &d.attack_pack, "attack").await?;
-    let def = validate(&st, format!("{}/api/packs/validate", st.blue_url), &d.defense_pack, "defense").await?;
+    let def = check_defense_pack(&st, &d.defense_pack).await?;
     let attacks: Vec<Value> = atk["attacks"].as_array().cloned().unwrap_or_default();
     let mut rows = Vec::new();
     let (mut attacker, mut defender) = (0i64, 0i64);
@@ -430,7 +460,7 @@ pub(crate) mod tests {
     async fn the_player_reads_what_went_wrong() {
         // 1.0.1 review, C6 and C7: every failure was the same 500, and an unknown bot was ShopBot.
         let st = broken_lab().await;
-        let turn = || PlayIn { messages: user("hi"), extra_defenses: vec![], defense_pack: None };
+        let turn = || PlayIn { messages: user("hi"), extra_defenses: vec![], defense_pack: None, instructions: None };
         let e = play_once(&st, "pip", turn()).await.unwrap_err();
         assert_eq!((e.0, e.1.as_str()), (StatusCode::BAD_GATEWAY, "the model is not downloaded"));
         let e = play_once(&st, "nobot", turn()).await.unwrap_err();

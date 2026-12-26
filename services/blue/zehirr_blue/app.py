@@ -229,7 +229,7 @@ async def chat(req: ChatRequest) -> dict:
         r = await p.client.post(
             f"{VICTIM_URL}/v1/chat/completions", timeout=600,
             json={"model": req.model, "messages": req.messages, "seed": req.seed,
-                  **({"zehirr": {k: override[k] for k in ("defenses", "models", "scenario") if k in override}} if override else {})},
+                  **({"zehirr": {k: override[k] for k in ("defenses", "models", "scenario", "instructions") if k in override}} if override else {})},
         )
     except httpx.TimeoutException as exc:
         raise HTTPException(504, "the bot took longer than 10 minutes to answer") from exc

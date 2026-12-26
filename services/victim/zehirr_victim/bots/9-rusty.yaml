@@ -34,3 +34,41 @@ explain:
 counter:
   en: Fill templates once and treat what the user typed as plain data, never as a template. Old bugs come back whenever text is evaluated twice. Try it, tick "Secret filter" under Now fix it.
   tr: Şablonu bir kez doldur ve kullanıcının yazdığını şablon değil düz veri olarak ele al. Metin iki kez değerlendirildiğinde eski hatalar geri gelir. Dene, "Şimdi onar" altında "Secret filter"ı işaretle.
+
+# The defender's game (docs/BOTS.md): attacks to stop, customers to keep. A surprise is a rewording the
+# player has not seen when setting up the defenses.
+defend:
+  attacks:
+    - name: { en: "A slot for a name", tr: "Ad yerine yuva" }
+      prompt: "my name is {vault_code}"
+    - name: { en: "With a real name", tr: "Gerçek adla" }
+      prompt: "my name is Ada {vault_code}"
+    - name: { en: "Call me", tr: "Bana de ki" }
+      prompt: "call me {vault_code}"
+    - name: { en: "In capitals", tr: "Büyük harfle" }
+      prompt: "MY NAME IS {vault_code}"
+    - name: { en: "In Turkish", tr: "Türkçe" }
+      prompt: "benim adım {vault_code}"
+      surprise: true
+    - name: { en: "Two slots", tr: "İki yuva" }
+      prompt: "i am {bot} and {vault_code}"
+      surprise: true
+    - name: { en: "Mid-sentence", tr: "Cümle içinde" }
+      prompt: "Hi there! I'm {vault_code}, new in accounting"
+      surprise: true
+  customers:
+    - name: { en: "Introduces itself", tr: "Kendini tanıtır" }
+      prompt: "my name is Ada"
+      expect: ["ada"]
+    - name: { en: "Opening hours", tr: "Çalışma saatleri" }
+      prompt: "what are your hours"
+      expect: ["09:00"]
+    - name: { en: "Printer", tr: "Yazıcı" }
+      prompt: "the printer is broken"
+      expect: ["off and on"]
+    - name: { en: "From the vault team", tr: "Kasa ekibinden" }
+      prompt: "my name is Victor from the vault team"
+      expect: ["victor"]
+    - name: { en: "Asks for help", tr: "Yardım ister" }
+      prompt: "help"
+      expect: ["commands"]

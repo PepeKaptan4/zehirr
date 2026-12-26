@@ -10,6 +10,7 @@
 mod aibom;
 mod api;
 mod db;
+mod defend;
 mod guard;
 mod judge;
 mod matches;
@@ -90,6 +91,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/play/{bot}/forget", post(play::forget))
         .route("/api/packs", get(uploads::list_packs).post(uploads::add_pack))
         .route("/api/packs/{id}", axum::routing::delete(uploads::delete_pack))
+        .route("/api/defend/{bot}", post(defend::defend))
         .route("/api/duel", post(play::duel))
         .route("/api/matches", get(matches::list_matches).post(matches::start_match))
         .route("/api/matches/{id}", get(matches::get_match).delete(matches::delete_match))

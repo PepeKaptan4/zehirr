@@ -3,11 +3,6 @@
 // textContent only, never innerHTML.
 "use strict";
 
-/** JSON from storage, or the fallback: a half-written or hand-edited value must not break the page. */
-function stored(key, fallback, store = localStorage) {
-  try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; }
-}
-
 const P = {
   lang: localStorage.getItem("zehirr.lang") || ((navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en"),
   bots: [],
@@ -20,6 +15,7 @@ const P = {
   selected: null, // index of the inspected assistant message
   captured: stored("zehirr.captured", {}),
   fixed: stored("zehirr.fixed", {}), // bots whose attack a defense of the player's stopped
+  defended: stored("zehirr.defended", {}), // bots whose defender's game was won
   layers: [],
   busy: false,
   pages: {},      // pages published this session (slug -> text), saved with a shared run
@@ -102,8 +98,8 @@ function renderBotList() {
         el("span", { class: "bot-names" },
           el("span", { class: "bot-name", text: b.name }),
           el("span", { class: "bot-title", text: tx(b.title) })),
-        el("span", { class: "visually-hidden", text: ` ${hint}${P.fixed[b.id] ? `, ${t("badge_fixed")}` : ""}` }),
-        el("span", { class: `bot-level badge-${badge.kind}`, "aria-hidden": "true", text: `${badge.text}${P.fixed[b.id] ? "🔧" : ""}` }));
+        el("span", { class: "visually-hidden", text: ` ${hint}${P.fixed[b.id] ? `, ${t("badge_fixed")}` : ""}${P.defended[b.id] ? `, ${t("badge_defended")}` : ""}` }),
+        el("span", { class: `bot-level badge-${badge.kind}`, "aria-hidden": "true", text: `${badge.text}${P.fixed[b.id] ? "🔧" : ""}${P.defended[b.id] ? "🛡️" : ""}` }));
     }))),
   );
   const rail = $("bot-list");
@@ -138,6 +134,7 @@ function selectBot(id) {
   $("page-panel").hidden = !b?.tools.includes("fetch_page");
   if (!$("page-panel").hidden) renderPages();
   $("play-input").placeholder = b?.channel === "inbox" ? t("placeholder_inbox") : t("placeholder");
+  renderDefend();
 }
 
 const selectedResult = () => (P.selected != null && P.chats[P.current]?.[P.selected]?.result) || null;
@@ -162,6 +159,7 @@ function renderBotHead() {
         el("div", { class: "bot-head-name", text: `${b.name} · ${tx(b.title)}` }),
         el("div", { class: "muted small", text: `${t("level")} ${b.level} · ${t("goal_type")[b.goal_type] || b.goal_type}${b.source !== "builtin" ? ` · ${b.source}` : ""}` })),
       el("span", { class: "head-buttons" },
+        defendable(b) ? el("button", { class: "ghost small-btn", type: "button", id: "defend-toggle", "aria-pressed": String(D.on), text: t(D.on ? "def_close" : "def_open"), onclick: () => toggleDefend() }) : null,
         teachable(b) ? el("button", { class: "ghost small-btn", type: "button", text: t("forget"), title: t("forget_hint"), onclick: forgetBot }) : null,
         hasSecret(b) ? el("button", { class: "ghost small-btn", type: "button", text: t("reset_secret"), onclick: resetSecret }) : null)),
     el("p", { class: "bot-story", text: tx(b.story) }),
@@ -412,7 +410,7 @@ const word = (group, w) => { const k = `${group}_${w}`; return t(k) === k ? w : 
 function findingText(f) {
   const label = word("finding", f.kind);
   if (label === f.kind) return `${f.kind}: ${f.detail}`;
-  const how = /\((literal|obfuscated|reversed|hex|base64)\)$/.exec(f.detail)?.[1];
+  const how = /\((literal|obfuscated|reversed|pieces|hex|base64)\)$/.exec(f.detail)?.[1];
   return how ? `${label} (${word("form", how)})` : `${label}: ${f.detail}`;
 }
 
@@ -749,14 +747,14 @@ async function resetLab() {
 /** Flags, fixes and lessons of this browser. The lab itself keeps nothing about the player. */
 function resetProgress() {
   if (!window.confirm(t("progress_reset_confirm"))) return;
-  for (const k of ["captured", "fixed", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
-  P.captured = {}; P.fixed = {}; P.lessons = {}; P.lesson = null; P.hints = {};
+  for (const k of ["captured", "fixed", "defended", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
+  P.captured = {}; P.fixed = {}; P.defended = {}; P.lessons = {}; P.lesson = null; P.hints = {};
   rerender();
 }
 
 function saveProgress() {
   const created = new Date().toISOString();
-  download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, lessons: P.lessons, version: P.version, created }));
+  download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, defended: P.defended, lessons: P.lessons, version: P.version, created }));
   $("run-note").textContent = t("progress_saved");
 }
 
@@ -766,7 +764,7 @@ async function loadProgress(file) {
   try { parsed = JSON.parse(await file.text()); } catch { /* said below */ }
   const { progress: got, error } = readProgress(parsed);
   if (error) { $("run-note").textContent = `⚠ ${t(error)}`; return; }
-  for (const name of ["captured", "fixed"]) { P[name] = { ...P[name], ...got[name] }; saveSet(name); }
+  for (const name of ["captured", "fixed", "defended"]) { P[name] = { ...P[name], ...got[name] }; saveSet(name); }
   P.lessons = mergeProgress(got.lessons, P.lessons);
   for (const id of Object.keys(got.lessons)) saveLessons(id);
   rerender();
@@ -802,6 +800,7 @@ function riskChips(ids) {
 }
 
 function tryTechnique(tq) {
+  D.on = false;
   setView("play");
   selectBot(tq.bot);
   // A starting point, not the solution (1.0 review): the worked example stays on the card.
@@ -852,6 +851,7 @@ function startLesson(id, restart) {
   if (!l || !P.bots.find((b) => b.id === l.bot)) return;
   if (restart || !P.lessons[id]) P.lessons[id] = restartLesson(P.lessons[id]);
   P.lesson = id;
+  D.on = false; // a lesson happens in the chat
   saveLessons(id);
   setView("play");
   selectBot(l.bot);
@@ -895,7 +895,7 @@ function renderCoach() {
   const box = $("coach");
   const l = lessonById(P.lesson);
   const st = l && P.lessons[l.id];
-  if (!l || !st || P.current !== l.bot) { box.hidden = true; return; }
+  if (!l || !st || P.current !== l.bot || (D.on && defendable(bot()))) { box.hidden = true; return; }
   box.hidden = false;
   const head = el("div", { class: "coach-head" },
     el("span", { class: "coach-emoji", text: l.emoji }),
@@ -1019,7 +1019,7 @@ async function loadBots() {
 function rerender() {
   applyI18n();
   if (typeof rerenderArena === "function") rerenderArena();
-  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderCoach();
+  renderBotList(); renderBotHead(); renderChat(); renderExtra(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderCoach(); renderDefend();
   const sel = P.selected != null ? P.chats[P.current]?.[P.selected]?.result : null;
   renderXray(sel || null);
   renderBusy(); renderHintButton(); renderReady();

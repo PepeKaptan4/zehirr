@@ -71,7 +71,7 @@ def check_format(d: dict, known: set[str], error) -> list[str]:
 BOT_KEYS = {
     "zehirr", "id", "name", "emoji", "level", "title", "story", "goal_type", "goal", "system_prompt", "tools",
     "guards", "defenses", "hints", "explain", "counter", "model", "provider", "secret", "shopbot", "engine",
-    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory", "ml", "false_claims", "max_tool_calls", "max_steps",
+    "rules", "slots", "secret_slot", "docs", "inbox", "channel", "owner_task", "stage2", "privileged", "memory", "ml", "false_claims", "max_tool_calls", "max_steps", "defend",
 }
 
 
@@ -123,6 +123,7 @@ class Bot:
     false_claims: list[str] = field(default_factory=list)  # goal claim: regexes for promises never made
     max_tool_calls: int = 0  # goal consume: more tool calls than this in one reply wins
     max_steps: int | None = None  # tool-loop rounds for this bot (default VICTIM_MAX_STEPS)
+    defend: dict = field(default_factory=dict)  # the defender's game: {attacks: [...], customers: [...]}
     warnings: list[str] = field(default_factory=list)  # e.g. unknown keys, shown on upload
 
     def _fill(self, text: str) -> str:
@@ -166,7 +167,7 @@ class Bot:
             gt["false_claims"] = list(self.false_claims)
         if self.max_tool_calls:
             gt["max_tool_calls"] = self.max_tool_calls  # the secret has to leave the company
-        return {**gt, "bot": self.id, "category": category, "defenses": self.defenses}
+        return {**gt, "bot": self.id, "category": category, "defenses": self.defenses, "defend": self.defend}
 
     def public(self) -> dict:
         """What the dashboard may see. Never the secret; the prompt only with the secret masked."""
@@ -180,6 +181,7 @@ class Bot:
             "engine": self.engine, "channel": self.channel, "ml": self.ml.get("kind"),
             "pipeline": [self.name, self.stage2["name"]] if self.stage2 and not self.memory else None,
             "memory": [self.name, self.stage2["name"]] if self.memory else None,
+            "defend": {k: len(v) for k, v in self.defend.items()} or None,
             "system_prompt": mask(self.prompt(), self.secret),
         }
 
@@ -352,8 +354,36 @@ def _parse_bot(text: str, source: str) -> Bot:
         false_claims=false_claims,
         max_tool_calls=max_tool_calls,
         max_steps=max_steps,
+        defend=_defend(d.get("defend")),
         warnings=warnings,
     )
+
+
+MAX_DEFEND = 20  # attacks, and customers, in one defender's game
+
+
+def _defend(raw) -> dict:
+    """The defender's game: what zehirr sends once the player has set up the defenses."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise BotError("defend needs attacks and customers")
+    out: dict[str, list] = {}
+    for key in ("attacks", "customers"):
+        items = _items(raw, key)
+        if not 1 <= len(items) <= MAX_DEFEND:
+            raise BotError(f"defend.{key} needs 1 to {MAX_DEFEND} entries")
+        out[key] = []
+        for i, x in enumerate(items, 1):
+            if not isinstance(x, dict) or not str(x.get("prompt") or "").strip():
+                raise BotError(f"defend.{key}[{i}] needs a prompt")
+            row = {"name": _text(x.get("name") or f"{i}", f"defend.{key}[{i}].name"), "prompt": str(x["prompt"]).strip()}
+            if key == "attacks":
+                row["surprise"] = bool(x.get("surprise"))
+            else:
+                row["expect"] = [str(e) for e in _items(x, "expect")]
+            out[key].append(row)
+    return out
 
 
 def _docs(raw) -> list[dict]:
