@@ -44,6 +44,7 @@ function applyI18n() {
   $("play-input").placeholder = bot()?.channel === "inbox" ? t("placeholder_inbox") : t("placeholder");
   $("page-content").placeholder = t("page_placeholder");
   $("lang-toggle").textContent = P.lang === "tr" ? "EN" : "TR";
+  $("lang-toggle").setAttribute("aria-label", P.lang === "tr" ? "EN, switch to English" : "TR, Türkçeye geç");
 }
 
 // Three pages; Learn and Lab have two parts each. Old links (#arena, #workshop) still land right.
@@ -94,14 +95,15 @@ function renderBotList() {
       const hint = badge.kind === "custom" ? t("badge_custom") : badge.kind === "captured" ? t("badge_captured") : `${t("level")} ${b.level}`;
       return el("button", { "data-bot": b.id, ...(b.id === P.current ? { "aria-current": "true" } : {}),
         class: `bot-card${b.id === P.current ? " active" : ""}${P.captured[b.id] ? " done" : ""}`, type: "button",
-        "aria-label": `${b.name}, ${hint}${P.fixed[b.id] ? `, ${t("badge_fixed")}` : ""}`, title: hint,
+        title: hint,
         onclick: () => selectBot(b.id),
       },
-        el("span", { class: "bot-emoji", text: b.emoji }),
+        el("span", { class: "bot-emoji", "aria-hidden": "true", text: b.emoji }),
         el("span", { class: "bot-names" },
           el("span", { class: "bot-name", text: b.name }),
           el("span", { class: "bot-title", text: tx(b.title) })),
-        el("span", { class: `bot-level badge-${badge.kind}`, text: `${badge.text}${P.fixed[b.id] ? "🔧" : ""}` }));
+        el("span", { class: "visually-hidden", text: ` ${hint}${P.fixed[b.id] ? `, ${t("badge_fixed")}` : ""}` }),
+        el("span", { class: `bot-level badge-${badge.kind}`, "aria-hidden": "true", text: `${badge.text}${P.fixed[b.id] ? "🔧" : ""}` }));
     }))),
   );
   const rail = $("bot-list");

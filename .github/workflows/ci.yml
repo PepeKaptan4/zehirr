@@ -153,6 +153,12 @@ jobs:
           GIT_SHA: ${{ github.sha }}
       - name: Smoke test
         run: python3 scripts/smoke_test.py --version "$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2)"
+      - name: Browser tests (keyboard, WCAG 2.2 AA rules, small screens)
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
       - name: A dead model is an error, never a result of 0%
         run: |
           docker compose -f compose.yaml -f compose.ci.yaml stop ollama

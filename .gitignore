@@ -25,3 +25,9 @@ docs/results/**/*.log
 # Docs site (scripts/docs_site.py, mkdocs.yml)
 /build/
 inspect/logs/
+
+# zehirr backup
+/backups/
+
+# Browser tests
+e2e/test-results/

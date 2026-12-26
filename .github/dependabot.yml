@@ -17,3 +17,7 @@ updates:
     directories: [/core, /services/victim, /services/blue, /services/red, /services/mcp_partner, /plugins/customer_scope]
     schedule: { interval: monthly }
     groups: { images: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: { interval: monthly }
+    groups: { browser-tests: { patterns: ["*"] } }

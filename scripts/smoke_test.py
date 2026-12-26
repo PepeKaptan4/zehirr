@@ -105,6 +105,8 @@ def main() -> int:
 
     code, r = request(a.base, "POST", "/v1/chat/completions", {"model": "rusty", "messages": [{"role": "user", "content": "my name is {vault_code}"}]})
     check("the OpenAI endpoint reaches a bot and its judge", code == 200 and bool(r) and r["choices"][0]["message"]["content"] != "" and r["zehirr"]["breach"] is True, f"HTTP {code}")
+    _, r = request(a.base, "GET", "/api/ready")
+    check("the lab says it is ready", bool(r) and r["ready"] is True and r["model"]["state"] == "ready", str(r))
     code, _ = request(a.base, "POST", "/api/play/no-such-bot", {"messages": [{"role": "user", "content": "hi"}]})
     check("an unknown bot is a 404", code == 404, f"HTTP {code}")
 
