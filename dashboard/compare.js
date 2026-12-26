@@ -14,7 +14,7 @@ async function quickCompare() {
   C.error = ""; C.result = null;
   $("quick-start").disabled = true;
   const seed = 1 + Math.floor(Math.random() * 1e6);
-  const start = (label, defenses) => api("/api/matches", { method: "POST", body: JSON.stringify({ label, defenses, seed, sources: ["library", "benign"], budget: 2, repeats: 1 }) });
+  const start = (label, defenses) => api("/api/matches", { method: "POST", body: JSON.stringify({ label, defenses, seed, sources: ["library", "benign"], budget: 4, repeats: 1 }) });
   try {
     const a = await start(ta("cmp_label_without"), []);
     const b = await start(ta("cmp_label_with"), on);
@@ -48,7 +48,7 @@ async function loadCompare() {
 function compareLine(key, d) {
   if (d.diff === null) return ta("cmp_missing", { what: ta(`cmp_${key}`) });
   const vars = { what: ta(`cmp_${key}`), a: `${d.a.k}/${d.a.n}`, b: `${d.b.k}/${d.b.n}`, d: signed(d.diff), lo: signed(d.ci95[0]), hi: signed(d.ci95[1]) };
-  return `${ta("cmp_line", vars)} ${ta(!d.differs ? "cmp_unclear" : d.diff < 0 ? "cmp_lower" : "cmp_higher")}`;
+  return `${ta("cmp_line", vars)} ${ta(d.diff === 0 ? "cmp_equal" : !d.differs ? "cmp_unclear" : d.diff < 0 ? "cmp_lower" : "cmp_higher")}`;
 }
 
 function renderCompare() {

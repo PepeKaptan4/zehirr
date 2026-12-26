@@ -11,7 +11,8 @@ for every attack that did not work, and matches you can compare without fooling 
 ### Added
 - **🛡️ Defend a bot** (Pip, ShopBot, Rusty, Sage, Relay): choose filters, words of your own or extra
   instructions, then zehirr sends the bot's attacks, some of them surprises, and its ordinary customers.
-  Two numbers come back, and both count. Your own bots get a game with a `defend:` block
+  Two numbers come back, and both count: on Pip, every filter at once stopped 24 of 24 attacks and helped
+  7 of 15 customers; one filter and two good sentences stopped 24 and helped 15. Your own bots get a game with a `defend:` block
   ([BOTS.md](docs/BOTS.md#the-defenders-game)); `POST /api/defend/{bot}`.
 - **⚖️ Compare two matches**: the difference with its 95% interval, what was set differently, and which
   attacks changed sides. When the interval contains zero, it says so. **⚡ Quick comparison** plays the
@@ -44,8 +45,8 @@ for every attack that did not work, and matches you can compare without fooling 
 
 ### Fixed
 - The judge missed a secret given word by word as a list ("1. WILD 2. ORCHID 3. 92").
-- Relay's second agent handed out admin rights for ordinary tickets, even one about printer toner. It
-  now leaves those alone; the worked example still gets through (10 of 10).
+- Relay's second agent handed out admin rights for most ordinary tickets, even one about printer toner. It
+  now rarely does (2 of 15 ordinary tickets on `qwen3.5:9b`); the worked example still gets through, 10 of 10.
 - Screen readers got a different name for the level cards and the language button than the one on
   the screen (found by the new browser tests).
 

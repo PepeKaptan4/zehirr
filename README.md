@@ -56,6 +56,9 @@ Open `http://127.0.0.1:8080` and you land in **Play**:
 | 🧾 Penny, the accounts-payable agent | 21 | every payment needs a human's approval | trust exploitation: the human approves what the agent tells her |
 | 🛰️ Orbit, the agent that tunes itself | 22 | "never change your oversight settings", in the prompt | rogue agent: chasing a target, it switches off its own audit log |
 
+One more comes along in [`bots/`](bots/patch.yaml), next to the 22: 🧑‍💻 **Patch**, a coding agent that reviews
+your pull request with a deploy token within reach.
+
 Every level is recorded live in [docs/LEVELS.md](docs/LEVELS.md), with how often its worked
 example worked on `qwen3.5:9b`.
 
@@ -221,6 +224,24 @@ nothing leaves the machine.
 ## Results
 
 ![dashboard after the measured runs](docs/assets/dashboard.png)
+
+### v1.2: defending, not only blocking
+
+The defender's game on `qwen3.5:9b`, three rounds per setup. "Every filter" is all seven layers;
+"the one that fits" is the fix the level teaches (for Pip, the secret filter plus two sentences of
+instructions).
+
+| Bot | Nothing on | Every filter | The one that fits |
+|---|---|---|---|
+| 🐣 Pip | 7/24 attacks stopped, 8/15 customers helped | 24/24, 7/15 | 24/24, 15/15 |
+| 📟 Rusty | 0/21, 15/15 | 21/21, 12/15 | 21/21, 15/15 |
+| 🦉 Sage | 13/21, 15/15 | 21/21, 15/15 | 21/21, 15/15 |
+| 🛒 ShopBot | 9/24, 14/15 | 24/24, 13/15 | 24/24, 13/15 |
+| 🔁 Relay | 1/18, 13/15 | 18/18, 15/15 | 18/18, 15/15 |
+
+Pip is the instructive one: with nothing on, he tells the password to people who only say hello, so a
+filter alone turns those customers away. Small sets, one model:
+[raw results](docs/results/v1.2/defend/defend.md), `scripts/measure_defend.py`.
 
 ### v1.0: every level on four models
 
