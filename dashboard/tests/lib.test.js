@@ -118,10 +118,10 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   // A missing key shows up raw in the UI (e.g. "badge_captured"); found while testing 0.4.x live.
   const fs = require("node:fs");
   const path = require("node:path");
-  const src = ["play.js", "stage.js", "film.js", "defend.js", "hard.js"].map((f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n");
+  const src = ["play.js", "stage.js", "film.js", "defend.js", "hard.js", "first.js"].map((f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n");
   const keys = new Set([...src.matchAll(/\bt\("([a-z_]+)"\)/g)].map((m) => m[1]));
   // Also the ones picked with a condition: t(way ? "xd_a" : "xd_b").
-  for (const m of src.matchAll(/"((?:p|x|xs|xd|v|try|act|shop|step|cap)_[a-z_]+)"/g)) keys.add(m[1]);
+  for (const m of src.matchAll(/"((?:p|x|xs|xd|v|try|act|shop|step|cap|fg)_[a-z_0-9]+)"/g)) keys.add(m[1]);
   for (const k of ["badge_custom", "badge_captured", "progress_hint", "show_example", "lab_reset_confirm"]) {
     assert.ok(keys.has(k), `${k} is not looked up any more`);
   }

@@ -93,3 +93,15 @@ test("the models without a language model are played too: poisoned, extracted, w
   await captured();
   expect(errors).toEqual([]);
 });
+
+test("a new visitor of the demo lands on the levels: there is no Pip to talk to", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("zehirr.lang", "en"));
+  await page.goto(base);
+  await expect(page.locator("#welcome")).toBeVisible();
+  await expect(page.locator("#view-first")).toBeHidden();
+  await page.locator(".menu summary").click();
+  await expect(page.locator("#run-share")).toBeVisible();
+  await expect(page.locator("#first-again")).toBeHidden();
+  await page.locator("#welcome-guided").click();
+  await expect(page.locator("#coach")).toBeVisible();
+});

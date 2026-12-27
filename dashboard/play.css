@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* The Play page. Red is the attack, blue a defense, gold the X-ray; nothing else uses them. */
 .app:has(#view-play:not([hidden])) { height: 100vh; height: 100dvh; }
-.play-view, .bots {
+.play-view, .bots, .first-view {
   --line: var(--border); --text: var(--text-primary); --soft: var(--text-secondary); --raised: var(--surface-1);
   --attack: #c23638; --blue: #1f67b8; --focus: #1f67b8;
   --film: #0d0f12; --film-2: #171a1f; --film-line: #343a43; --film-text: #eceef0; --film-soft: #a3a9b2;
   --xray: #fbb315; --hot: #ff7475; --cool: #6db1f7;
 }
-:root[data-theme="dark"] :is(.play-view, .bots) { --attack: #ff7475; --blue: #6db1f7; --focus: #6db1f7; }
+:root[data-theme="dark"] :is(.play-view, .bots, .first-view) { --attack: #ff7475; --blue: #6db1f7; --focus: #6db1f7; }
 .play-view { overflow-y: auto; display: grid; grid-template-rows: auto minmax(300px, 1fr) auto; font-size: 15px; }
 /* The buttons, boxes and headings of the other pages have a look of their own; here they start plain. */
 .play-view :is(button, input, textarea), .bots button { width: auto; margin: 0; }
@@ -16,7 +16,8 @@
 .play-view button:active:not(:disabled) { transform: none; }
 .play-view button:disabled { cursor: not-allowed; opacity: .55; }
 .play-view :is(button, input, textarea, summary, [tabindex], a):focus-visible, .bots :focus-visible, .play-view .file-btn:focus-within, .bots .file-btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.play-view .film { --focus: var(--xray); }
+.play-view .film, .first-view .g-film { --focus: var(--xray); }
+.first-view :is(button, textarea, .g-log):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .quiet { white-space: nowrap; background: none; border: 0; border-radius: 4px; padding: 4px 0; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .quiet:hover:not(:disabled) { color: var(--text); text-decoration-color: currentColor; }
 .play-view button.send { border: 0; border-radius: 8px; padding: 10px 18px; background: #c23638; color: #fff; font-weight: 600; white-space: nowrap; }

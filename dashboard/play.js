@@ -54,12 +54,12 @@ function applyI18n() {
   $("lang-toggle").setAttribute("aria-label", `${nextLang().toUpperCase()}, ${I18N[nextLang()].lang_switch || I18N[nextLang()].lang_name}`);
 }
 
-// Three pages; Learn and Lab have two parts each. Old links (#arena, #workshop) still land right.
+// Three pages and the first game; Learn and Lab have two parts each. Old links (#arena, #workshop) still land right.
 const SUBS = { learn: ["path", "techniques"], lab: ["arena", "workshop"] };
 const OLD_VIEWS = { arena: ["lab", "arena"], workshop: ["lab", "workshop"] };
 function setView(name, sub, replace = false) {
   if (OLD_VIEWS[name]) [name, sub] = OLD_VIEWS[name];
-  if (!["play", "learn", "lab"].includes(name)) name = "play";
+  if (!["play", "learn", "lab", "first"].includes(name) || (name === "first" && typeof DEMO !== "undefined")) name = "play";
   const subs = SUBS[name];
   if (subs) {
     if (!subs.includes(sub)) sub = subs.includes(localStorage.getItem(`zehirr.sub.${name}`)) ? localStorage.getItem(`zehirr.sub.${name}`) : subs[0];
@@ -69,6 +69,9 @@ function setView(name, sub, replace = false) {
   }
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
   document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
+  $("first-skip").hidden = name !== "first";
+  $(name === "first" ? "first-notices" : "play-notices").prepend($("setup")); // what the lab still waits for
+  if (name === "first") renderFirst();
   const hash = subs ? `#${name}/${sub}` : `#${name}`;
   // Every page has its address: Back, a bookmark and a pasted link all work.
   if (location.hash !== hash) history[replace ? "replaceState" : "pushState"](null, "", `${location.pathname}${location.search}${hash}`);
@@ -766,7 +769,7 @@ async function loadBots() {
 function rerender() {
   applyI18n();
   if (typeof rerenderArena === "function") rerenderArena();
-  renderBotList(); renderPlay(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderReady();
+  renderBotList(); renderPlay(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst();
 }
 
 /**
@@ -829,7 +832,11 @@ async function bootPlay() {
   const welcome = (view, sub) => { welcomed(); if (view) setView(view, sub); else $("play-input").focus(); };
   $("welcome").hidden = !!localStorage.getItem("zehirr.welcomed") || Object.keys(P.captured).length > 0;
   $("welcome-play").addEventListener("click", () => welcome());
-  $("welcome-guided").addEventListener("click", () => { welcome("learn", "path"); if (P.bots.length) startLesson(LESSONS[0].id, false); });
+  const demo = typeof DEMO !== "undefined"; // no Pip to talk to there: the lesson instead of the first game
+  $("welcome-guided").addEventListener("click", () => { if (!demo) { $("welcome").hidden = true; openFirst(); return; } welcome("learn", "path"); if (P.bots.length) startLesson(LESSONS[0].id, false); });
+  $("first-skip").addEventListener("click", () => leaveFirst("play"));
+  $("first-again").hidden = demo;
+  $("first-again").addEventListener("click", openFirst);
   // In a chat Enter sends, as in every chat; in a letter it is a new line.
   $("play-input").addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing || !(e.ctrlKey || e.metaKey || (!e.shiftKey && !CHANNEL[bot()?.channel]))) return;
@@ -844,7 +851,7 @@ async function bootPlay() {
   $("lab-reset").addEventListener("click", resetLab);
   $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => alert(e.message)));
   applyI18n();
-  viewFromHash();
+  if (firstWanted()) { setView("first", null, true); $("first-text").focus({ preventScroll: true }); } else viewFromHash();
   checkReady();
   renderWorkshop();
   loadPacks();
