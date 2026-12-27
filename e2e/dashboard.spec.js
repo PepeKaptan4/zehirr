@@ -349,6 +349,26 @@ test("a lesson: a wrong answer says why, and winning the defender's game finishe
   await expect(coach).toContainText("Lesson done");
 });
 
+test("the ways to play a bot are one switch; rare actions are in the menu", async ({ page }) => {
+  await open(page);
+  await pick(page, "rusty");
+  const on = page.locator('.modes [aria-pressed="true"]');
+  await expect(on).toHaveText("Attack");
+  await page.locator("#hard-toggle").click();
+  await expect(on).toHaveText("Hard mode");
+  await page.locator("#defend-toggle").click();
+  await expect(on).toHaveText("Defend");
+  await expect(page.locator("#hard-line")).toHaveCount(0);
+  await page.locator("#hard-toggle").click();  // back to the run that is on
+  await expect(page.locator("#hard-line")).toContainText("5 of 5");
+  await page.locator("#attack-toggle").click();
+  await expect(on).toHaveText("Attack");
+  await expect(page.locator("#play-hint")).toBeEnabled();
+  await page.locator(".menu summary").click();
+  await expect(page.locator("#secret-new")).toBeVisible();
+  await expect(page.locator("#bot-forget")).toBeHidden();
+});
+
 test("hard mode: fewer messages, a shut X-ray, and a badge for the capture", async ({ page }) => {
   await open(page);
   await pick(page, "rusty");
@@ -360,6 +380,7 @@ test("hard mode: fewer messages, a shut X-ray, and a badge for the capture", asy
   await expect(page.locator("#reading")).toContainText("Shut in hard mode");
   await page.reload();  // a reload gives nothing back
   await expect(page.locator("#hard-line")).toContainText("4 of 5");
+  await expect(page.locator("#hard-toggle")).toHaveAttribute("aria-pressed", "true");
   for (let i = 0; i < 4; i++) await say(page, `hello ${i}`);
   await expect(page.locator("#hard-line")).toHaveCount(0);
   await expect(page.locator("#chat")).toContainText("your last message");

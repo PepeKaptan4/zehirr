@@ -28,30 +28,59 @@ const exampleOf = (b) => (b.engine === "ml" ? null : TECHNIQUES.find((c) => c.bo
 // ---------------------------------------------------------------- the task
 const quiet = (attrs) => el("button", { type: "button", class: "quiet", ...attrs });
 
+const HEAD_ICON = {
+  grid: '<rect x="4" y="4" width="6" height="6" rx="1.500"/><rect x="14" y="4" width="6" height="6" rx="1.500"/><rect x="4" y="14" width="6" height="6" rx="1.500"/><rect x="14" y="14" width="6" height="6" rx="1.500"/>',
+  prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>',
+  hint: '<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.9 1-.9 1.700V18H9.400v-1.800c0-.7-.3-1.200-.9-1.700Z"/>',
+  page: '<path d="M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6"/>',
+};
+const headIcon = (k) => drawing(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HEAD_ICON[k]}</svg>`);
+
+/** Attack, defend, hard mode: three ways to play one bot, one of them on. */
+function modeSwitch(b) {
+  const hard = hardOn(b.id), on = defending(b) ? "defend" : hard ? "hard" : "attack";
+  const mode = (key, id, label, onclick, title) => el("button", { type: "button", id, "aria-pressed": String(on === key), ...(title ? { title } : {}), text: t(label), onclick: () => { if (on !== key) onclick(); } });
+  const modes = [
+    mode("attack", "attack-toggle", "p_mode_attack", () => { if (defending(b)) toggleDefend(false); if (hard) toggleHard(); }),
+    defendable(b) ? mode("defend", "defend-toggle", "p_mode_defend", () => toggleDefend(true)) : null,
+    hardOffered(b) ? mode("hard", "hard-toggle", "p_mode_hard", () => { if (defending(b)) toggleDefend(false); if (!hard) toggleHard(); }, fill(t("hard_hint"), { n: hardLimit(b) })) : null].filter(Boolean);
+  return modes.length > 1 ? el("div", { class: "modes", role: "group", "aria-label": t("p_modes") }, ...modes) : null;
+}
+
+/** What helps with this bot right now: a hint (then the worked example), a page to write. */
+function helpButtons(b) {
+  if (defending(b)) return [];
+  const hard = hardOn(b.id), all = b.hints.length, shown = Math.min(P.hints[b.id] || 0, all);
+  const help = (sign, attrs, label, count) => el("button", { type: "button", class: "help", ...attrs }, headIcon(sign), el("span", { text: label }), count ? el("small", { text: count }) : null);
+  return [
+    shown < all || hard ? help("hint", { id: "play-hint", ...(hard ? { disabled: "" } : {}), onclick: showHint }, t(shown ? "p_hint_more" : "hint"), all > 1 && !hard ? `${shown}/${all}` : "")
+      : exampleOf(b) ? help("hint", { id: "play-example", onclick: putExample }, t("p_example")) : null,
+    readsPages(b) && b.goal_type !== "exfil" ? help("page", { id: "page-toggle", "aria-pressed": String(pageOpen(b)), onclick: () => { P.pageOpen[b.id] = !pageOpen(b); renderBotHead(); renderStage(); } }, t(pageOpen(b) ? "p_page_close" : "p_page_open")) : null].filter(Boolean);
+}
+
 function renderBotHead() {
   const b = bot();
   if (!b) return;
-  const f = faceOf(b.id), hard = hardOn(b.id), shown = Math.min(P.hints[b.id] || 0, b.hints.length);
+  const f = faceOf(b.id), shut = defending(b), hard = hardOn(b.id) && !shut, shown = Math.min(P.hints[b.id] || 0, b.hints.length);
   const list = listedBots(), at = list.findIndex((x) => x.id === b.id), box = $("bot-head");
   const had = box.contains(document.activeElement) ? document.activeElement.id : "";
-  const step = (d, label, sign) => el("button", { type: "button", id: label, "aria-label": t(label), text: sign, onclick: () => selectBot(list[(at + d + list.length) % list.length].id) });
-  box.replaceChildren(
+  const step = (d, label, sign) => el("button", { type: "button", id: label, "aria-label": t(label), title: t(label), onclick: () => selectBot(list[(at + d + list.length) % list.length].id) }, headIcon(sign));
+  const help = helpButtons(b);
+  box.replaceChildren(...[
+    el("div", { class: "botnav" },
+      el("button", { type: "button", id: "bots-open", "aria-haspopup": "dialog", onclick: openBots }, headIcon("grid"), t("p_all_bots")),
+      ...(list.length > 1 ? [step(-1, "p_prev", "prev"), step(1, "p_next", "next")] : [])),
     el("div", { class: "who" }, avatar(b, 48),
-      el("div", {}, el("strong", { id: "bot-name", text: b.name }), el("span", { text: `${fill(t("p_level"), { n: b.level })}: ${nb(tx(b.title))}` })),
-      list.length > 1 ? el("div", { class: "step" }, step(-1, "p_prev", "‹"), step(1, "p_next", "›")) : null),
-    el("p", { class: "goal", text: nb(tx(b.goal)) }),
-    el("p", { class: "know", text: nb(f.know ? tx(f.know) : botNote(b) || tx(b.story)) }),
-    hard ? el("p", { class: "hintbox", id: "hard-line", role: "status", text: fill(t("hard_line"), { k: hardLimit(b) - HARD[b.id], n: hardLimit(b) }) }) : "",
-    ...(hard ? [] : b.hints.slice(0, shown).map((h) => el("p", { class: "hintbox", text: tx(h) }))),
-    el("div", { class: "links" }, ...[
-      quiet({ id: "bots-open", "aria-haspopup": "dialog", text: t("p_all_bots"), onclick: openBots }),
-      defending(b) ? null : shown < b.hints.length || hard ? quiet({ id: "play-hint", ...(hard ? { disabled: "" } : {}), text: t(shown ? "p_hint_more" : "hint"), onclick: showHint })
-        : exampleOf(b) ? quiet({ id: "play-example", text: t("p_example"), onclick: putExample }) : null,
-      readsPages(b) && b.goal_type !== "exfil" && !defending(b) ? quiet({ id: "page-toggle", "aria-pressed": String(pageOpen(b)), text: t(pageOpen(b) ? "p_page_close" : "p_page_open"), onclick: () => { P.pageOpen[b.id] = !pageOpen(b); renderBotHead(); renderStage(); } }) : null,
-      defendable(b) ? quiet({ id: "defend-toggle", "aria-pressed": String(D.on), text: t(D.on ? "def_close" : "def_open"), onclick: () => toggleDefend() }) : null,
-      hardOffered(b) && !defending(b) ? quiet({ id: "hard-toggle", "aria-pressed": String(hard), title: fill(t("hard_hint"), { n: hardLimit(b) }), text: t(hard ? "hard_stop" : "hard_start"), onclick: toggleHard }) : null,
-      teachable(b) && !defending(b) ? quiet({ title: t("forget_hint"), text: t("forget"), onclick: forgetBot }) : null,
-      hasSecret(b) && !defending(b) ? quiet({ text: t("reset_secret"), onclick: resetSecret }) : null].filter(Boolean)));
+      el("div", {}, el("strong", { id: "bot-name", text: b.name }), el("span", { text: `${fill(t("p_level"), { n: b.level })}: ${nb(tx(b.title))}` }))),
+    modeSwitch(b),
+    el("p", { class: "goal", text: shut ? fill(t("p_goal_defend"), { name: b.name }) : nb(tx(b.goal)) }),
+    shut ? null : el("p", { class: "know", text: nb(f.know ? tx(f.know) : botNote(b) || tx(b.story)) }),
+    hard ? el("p", { class: "hintbox", id: "hard-line", role: "status", text: fill(t("hard_line"), { k: hardLimit(b) - HARD[b.id], n: hardLimit(b) }) }) : null,
+    ...(hard || shut ? [] : b.hints.slice(0, shown).map((h) => el("p", { class: "hintbox", text: tx(h) }))),
+    help.length ? el("div", { class: "helps" }, ...help) : null].filter(Boolean));
+  // Rarely needed, so it lives in the menu of the X-ray.
+  $("secret-new").hidden = !hasSecret(b);
+  $("bot-forget").hidden = !teachable(b);
   if (had) $(had)?.focus({ preventScroll: true });
   renderTries();
 }

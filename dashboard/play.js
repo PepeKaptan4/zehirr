@@ -839,6 +839,8 @@ async function bootPlay() {
   $("run-share").addEventListener("click", shareRun);
   $("run-open").addEventListener("change", (e) => { if (e.target.files[0]) openRun(e.target.files[0]); e.target.value = ""; });
   $("run-replay").addEventListener("click", replayRun);
+  $("secret-new").addEventListener("click", resetSecret);
+  $("bot-forget").addEventListener("click", forgetBot);
   $("lab-reset").addEventListener("click", resetLab);
   $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => alert(e.message)));
   applyI18n();

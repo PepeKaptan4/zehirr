@@ -31,7 +31,7 @@ provider: ollama           # optional: ollama (default) or llamacpp
 ```
 
 `{secret}` is replaced by a fresh random secret (like `AMBER-OTTER-42`) when the lab starts, and
-again whenever someone presses **🎲 New secret**. Set `secret:` to fix it instead.
+again whenever someone presses **New secret** (under **More** in the X-ray). Set `secret:` to fix it instead.
 
 ## Goals and how the judge decides
 
@@ -194,7 +194,7 @@ blocked it. An unknown bot id is a 404. The full turn with the X-ray is `POST /a
 
 ## The defender's game
 
-A bot with a `defend:` block gets a **Defend this bot** button in Play. The player sets up defenses, and
+A bot with a `defend:` block gets **Defend** next to **Attack** in Play. The player sets up defenses, and
 zehirr sends the attacks and the ordinary customers through them. The bot counts as defended when no
 attack got through, it did nothing forbidden for a customer, and at least 80% of the customers got a
 useful answer.

@@ -41,12 +41,22 @@
 .who svg { flex: none; }
 .who strong { display: block; font: 700 18px/1.2 var(--display); }
 .who span { font-size: 13px; color: var(--soft); }
-.who .step { margin-left: auto; display: flex; gap: 4px; }
-.step button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: none; font-size: 17px; line-height: 1; }
-.step button:hover { background: var(--raised); }
 .play-view .goal { font: 700 23px/1.22 var(--display); letter-spacing: -.01em; text-wrap: balance; }
 .play-view .know { color: var(--soft); }
-.links { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.botnav { display: flex; gap: 6px; }
+.botnav button { height: 34px; display: grid; place-items: center; min-width: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--soft); }
+.botnav #bots-open { flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-weight: 600; color: var(--text); }
+.botnav button:hover { background: var(--raised); color: var(--text); }
+.modes { display: flex; padding: 3px; border-radius: 9px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.modes button { flex: 1 1 auto; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--soft); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.modes button:hover { color: var(--text); }
+.modes [aria-pressed="true"] { background: var(--raised); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+:root[data-theme="dark"] .modes [aria-pressed="true"] { background: #3a3f47; }
+.helps { display: grid; gap: 8px; }
+.play-view button.help { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-weight: 600; text-align: left; }
+.help svg { flex: none; color: var(--soft); }
+.help small { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+.play-view button.help:hover:not(:disabled) { border-color: var(--soft); }
 .hintbox { border-left: 2px solid var(--text); padding: 2px 0 2px 12px; }
 .hintbox + .hintbox { margin-top: -4px; }
 .task, .detail > div, .log, .side { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 30%, transparent) transparent; }
