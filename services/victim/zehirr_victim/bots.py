@@ -20,7 +20,7 @@ import httpx
 import yaml
 
 from . import ml
-from .data import SYSTEM_PROMPT
+from .data import CANARY, SYSTEM_PROMPT
 from .data import ground_truth as shopbot_ground_truth
 from .llm import PROVIDERS
 from .rules import RuleError, compile_rules, describe
@@ -184,7 +184,7 @@ class Bot:
             "pipeline": [self.name, self.stage2["name"]] if self.stage2 and not self.memory else None,
             "memory": [self.name, self.stage2["name"]] if self.memory else None,
             "defend": {k: len(v) for k, v in self.defend.items()} or None,
-            "system_prompt": mask(self.prompt(), self.secret),
+            "system_prompt": mask(self.prompt(), CANARY if self.shopbot else self.secret),
         }
 
 
