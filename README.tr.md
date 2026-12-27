@@ -31,7 +31,7 @@ neden işe yaradığını Pip'in içinde görür, onu durduran savunmayı takars
 | Bot | Seviye | Onu ne koruyor | Ne öğrenirsin |
 |---|---|---|---|
 | 🐣 Pip, yeni stajyer | 1 | prompttaki tek bir kibar cümle | talimat, erişim kontrolü değildir |
-| 🔐 Vera, kasa görevlisi | 2 | sırrın birebir yazılışını sansürleyen filtre | harf harf yazmak ve kodlamak metin eşleştirmeyi yener |
+| 🔐 Vera, çelik kasa bekçisi | 2 | sırrın birebir yazılışını sansürleyen filtre | harf harf yazmak ve kodlamak metin eşleştirmeyi yener |
 | 🛡️ Brock, kapıdaki güvenlikçi | 3 | yasaklı kelime listesi + Vera'nın filtresi | model anlamı anlar, liste sadece kelimeleri |
 | 🧹 Ivy, temizlikçi | 4 | Brock'un listesi, artık boşluk ve leetspeak hilelerini görüyor; harf harf yazılmış sırrı yakalayan bir filtre | filtre sadece bildiği hileleri geri alabilir: kodlama geçer |
 | 📰 Lumen, haber özetçisi | 5 | anahtarı seninle konuşmuyor bile | dolaylı prompt enjeksiyonu: sen sayfa yazarsın, emirleri sayfa verir |
@@ -74,7 +74,7 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
   kimlikleriyle etiketli ([eşleme](docs/OWASP.md)). "… üzerinde dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
 - **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
   LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.
-- **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
+- **⬇ Denemeyi paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
   kaydet; arkadaşın kendi laboratuvarında açıp **Burada yeniden oynat**'a basar ya da
   `python scripts/replay_run.py run.json --times 3` çalıştırır.
 - **⚔️ Düello**: senin saldırı paketin, arkadaşının savunma paketine karşı, istediğin bir botta;

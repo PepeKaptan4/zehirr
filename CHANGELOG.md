@@ -26,6 +26,14 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - **The Lab has rooms.** In the Arena the defenses stand where they work: on the way in, at ShopBot's tools, on
   the way out. Results compares matches; Workshop shows one editor at a time; Duel is a room of its own. Any
   earlier match can be opened from a list.
+- **A match and a comparison have addresses** (`#lab/arena/<id>`, `#lab/results/<a>/<b>`), a running match shows
+  at the top of every page, attempts can be filtered by what became of them, and match settings are kept.
+- **Defend shows the way through the bot**: attacks, input filter, bot, output filter, each defense where it
+  works. When a filter turned customers away, it says what to try next.
+- The heatmap is red, because it counts attacks that got through; "by victim model" now adds up only matches
+  without a defense.
+- On a phone the X-ray is a slim strip that steps aside while you write, and the newest reply stays in view.
+- The worked example opens a clean chat first, where it works more often, and says that it can still fail.
 - **Attack, Defend and Hard mode are one switch**, hints are a button that counts, and rare actions (New
   secret, Forget what it learned) moved into the **More** menu of the X-ray.
 - **A new Play page.** Every bot has its own app and face: a vault that opens, a shop with your orders, a
@@ -39,6 +47,11 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - The worked example of a level can be put in the box once every hint has been read.
 
 ### Fixed
+- **Sage: a working defense got no credit.** With tool authorization on, the search kept the staff page back, but
+  the X-ray said the defense was not tested. The trace now counts the pages that were kept back.
+- "Ordinary users blocked" in the heatmap counted replies stopped on the way out as well, so it did not match
+  the report. `GET /api/matches` has a new `refused` count per category.
+- A saved file carried yesterday's date after midnight, and opened hints were forgotten by a reload.
 - `GET /api/bots` returned ShopBot's instructions with its code uncovered. The code is one fixed string of
   the lab, but the list is what the browser shows.
 
