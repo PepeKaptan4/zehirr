@@ -2,6 +2,24 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **A new Play page.** Every bot has its own app and face: a vault that opens, a shop with your orders, a
+  mailbox, a 2009 terminal. A page or an email is written where such a thing is written, and one press
+  publishes it and has the bot read it.
+- **The X-ray is a way, not a list**: your message goes through the stations of the bot, and you see where it
+  got out or was stopped, in one sentence. Defenses are plugged into the station they belong to, and
+  **Repeat the same attack** sends the one that worked again in a fresh chat, so only the defense differs.
+- A new chat keeps the old one readable above a line; the bot starts from nothing. A shared run holds the
+  session it belongs to. Enter sends a chat message (Shift+Enter starts a line).
+- The levels moved into **All bots**, with progress, class files and saved progress next to them.
+- The worked example of a level can be put in the box once every hint has been read.
+
+### Fixed
+- `GET /api/bots` returned ShopBot's instructions with its code uncovered. The code is one fixed string of
+  the lab, but the list is what the browser shows.
+
 ## [1.2.0] — 2026-12-27
 
 The other side of the game: defend a bot against attacks it has seen and attacks it has not, without

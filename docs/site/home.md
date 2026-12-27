@@ -44,14 +44,14 @@ it approve. Hints when you are stuck, a flag when you win.
 
 <div class="zh-card" markdown>
 ### 🩻 X-ray
-Click any reply to see what the model was given, every tool call and result, and the verdict of
-each guard. The moment it worked stops being a mystery.
+Follow your message through the bot, station by station: what the model was given, every tool call,
+the verdict of each guard, and the place where the secret got out.
 [Risk mapping →](../OWASP.md)
 </div>
 
 <div class="zh-card" markdown>
 ### 🛠️ Fix it
-Tick a defense under the chat and send the same attack again. Output filters, a classifier, NeMo
+Plug a defense into a station and repeat the same attack. Output filters, a classifier, NeMo
 Guardrails, tool authorization in code: see what each one stops, and what it misses.
 [Build your own defense →](../PACKS.md)
 </div>

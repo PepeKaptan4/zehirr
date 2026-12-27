@@ -51,7 +51,7 @@ regex that doesn't compile is refused with the rule's number; an unknown key or 
 matches everything is a warning. Names are at most 60 characters.
 
 All defense packs run together as one layer, **custom_rules** ("Your defense packs"). Switch
-it on in the Arena, or tick it under **🛠️ Now fix it** in Play to see whether your rules stop an
+it on in the Arena, or plug it into the input or output filter of a bot in Play (it is offered once you have uploaded one) to see whether your rules stop an
 attack you just landed, and what they block by mistake.
 
 ## Duels

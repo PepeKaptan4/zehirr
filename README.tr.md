@@ -54,11 +54,12 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş örneğin `qwen3.5:9b`
 üzerinde ne sıklıkla işe yaradığı da orada.
 
-- **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
-  sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
+- **🩻 Röntgen**: mesajının botun içinde geçtiği yol, durak durak: giriş filtresi, model, araçlar, çıkış
+  filtresi, cevap. Bir durağa tıkla; ona gerçekte ne verildiğini (sırrı kapatılmış talimat, okunan sayfalar),
+  ne yaptığını ve saldırının nereden çıktığını ya da nerede durduğunu gör.
 - **🚩 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
-- **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
+- **🛠️ Şimdi onar**: savunmayı ait olduğu durağa tak ve aynı saldırıyı tek tuşla tekrarla.
 - **🛡️ Savun**: beş botta taraf değiştirirsin. Filtreleri, kendi kelimelerini ya da daha iyi bir talimatı kur,
   sonra kapıları aç: zehirr bazıları sürpriz saldırılar ve sıradan müşteriler gönderir. Her saldırıyı durdur,
   müşterilere de yardım et; herkesi engellemek kazandırmaz.
@@ -72,7 +73,7 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
   LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.
 - **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
-  kaydet; arkadaşın kendi laboratuvarında açıp **▶ Tekrar oynat**'a basar ya da
+  kaydet; arkadaşın kendi laboratuvarında açıp **Burada yeniden oynat**'a basar ya da
   `python scripts/replay_run.py run.json --times 3` çalıştırır.
 - **⚔️ Düello**: senin saldırı paketin, arkadaşının savunma paketine karşı, istediğin bir botta;
   puanı hakem verir ([nasıl](docs/PACKS.md#duels)).

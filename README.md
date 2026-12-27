@@ -62,11 +62,12 @@ your pull request with a deploy token within reach.
 Every level is recorded live in [docs/LEVELS.md](docs/LEVELS.md), with how often its worked
 example worked on `qwen3.5:9b`.
 
-- **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
-  secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
+- **🩻 X-ray**: the way your message took through the bot, station by station: input filter, model, tools,
+  output filter, reply. Click one to see what it was really given (the instructions with the secret
+  covered, fetched pages), what it did, and where the attack got out or was stopped.
 - **🚩 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
-- **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
+- **🛠️ Now fix it**: plug a defense into the station it belongs to and repeat the same attack with one press.
 - **🛡️ Defend**: five bots let you change sides. Set up filters, your own words or a better instruction,
   then open the doors: zehirr sends attacks, some of them surprises, and ordinary customers. Stop every
   attack and still help the customers; blocking everyone is no win.
@@ -80,7 +81,7 @@ example worked on `qwen3.5:9b`.
 - **🖼️ Progress card**: a PNG of the levels you captured, the lessons you finished and the risks
   you practised, sized for a LinkedIn post. No secrets, and it says it is not verified.
 - **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
-  file; a friend opens it in their lab and presses **▶ Replay**, or runs
+  file; a friend opens it in their lab and presses **Replay it here**, or runs
   `python scripts/replay_run.py run.json --times 3`.
 - **⚔️ Duel**: your attack pack against a friend's defense pack on any bot, scored by the judge
   ([how](docs/PACKS.md#duels)).
