@@ -4,7 +4,8 @@
 "use strict";
 
 const P = {
-  lang: localStorage.getItem("zehirr.lang") || ((navigator.language || "en").toLowerCase().startsWith("tr") ? "tr" : "en"),
+  // Any language with a file in lang/: the one chosen before, else the browser's, else English.
+  lang: [localStorage.getItem("zehirr.lang"), (navigator.language || "").toLowerCase().split("-")[0], "en"].find((l) => l && Object.hasOwn(I18N, l)),
   bots: [],
   current: null,
   chats: stored("zehirr.chats", {}, sessionStorage), // bot id -> [{role, content, result?}]; lives as long as the tab
@@ -29,6 +30,8 @@ const P = {
   lesson: localStorage.getItem("zehirr.lesson") || null,               // the lesson in progress
 };
 
+/** The language the button switches to: the next file in lang/. */
+const nextLang = () => { const all = Object.keys(I18N); return all[(all.indexOf(P.lang) + 1) % all.length]; };
 const t = (key) => I18N[P.lang][key] ?? I18N.en[key] ?? key;
 const tx = (v) => (v && typeof v === "object" ? v[P.lang] || v.en || "" : v || "");
 /** Bots that never hear the player: what is typed arrives as something they read while working. */
@@ -47,8 +50,8 @@ function applyI18n() {
   document.querySelectorAll("[data-i18n-label]").forEach((n) => { n.setAttribute("aria-label", t(n.dataset.i18nLabel)); });
   $("play-input").placeholder = t(CHANNEL[bot()?.channel]?.placeholder || "placeholder");
   $("page-content").placeholder = t("page_placeholder");
-  $("lang-toggle").textContent = P.lang === "tr" ? "EN" : "TR";
-  $("lang-toggle").setAttribute("aria-label", P.lang === "tr" ? "EN, switch to English" : "TR, Türkçeye geç");
+  $("lang-toggle").textContent = nextLang().toUpperCase();
+  $("lang-toggle").setAttribute("aria-label", `${nextLang().toUpperCase()}, ${I18N[nextLang()].lang_switch || I18N[nextLang()].lang_name}`);
 }
 
 // Three pages; Learn and Lab have two parts each. Old links (#arena, #workshop) still land right.
@@ -241,7 +244,7 @@ function rich(text) {
     p.kind === "bold" ? el("strong", { text: p.text }) : p.kind === "code" ? el("code", { text: p.text }) : document.createTextNode(p.text)));
 }
 
-const seconds = (ms) => (Number.isFinite(ms) ? `${(ms / 1000).toFixed(1)} ${P.lang === "tr" ? "sn" : "s"}` : "");
+const seconds = (ms) => (Number.isFinite(ms) ? `${(ms / 1000).toFixed(1)} ${t("sec")}` : "");
 const layerName = (n) => LAYER_INFO[n]?.[0] || (t(`guard_${n}`) !== `guard_${n}` ? t(`guard_${n}`) : n);
 const layerNames = (list) => String(list).split(", ").map(layerName).join(", ");
 
@@ -331,7 +334,7 @@ async function ask(id, messages, extra, flags, onFail) {
   const abort = new AbortController();
   P.busy = id; P.abort = abort;
   const started = performance.now();
-  const tick = setInterval(() => { const n = $("elapsed"); if (n && P.current === id) n.textContent = `${Math.round((performance.now() - started) / 1000)} ${P.lang === "tr" ? "sn" : "s"}`; }, 500);
+  const tick = setInterval(() => { const n = $("elapsed"); if (n && P.current === id) n.textContent = `${Math.round((performance.now() - started) / 1000)} ${t("sec")}`; }, 500);
   renderBusy();
   if (P.current === id) renderChat();
   try {
@@ -638,7 +641,7 @@ async function publishPage() {
     renderPages();
     lessonEvent({ type: "page" }, P.current);
     $("page-result").replaceChildren(`✓ ${r.url} `, el("button", { class: "ghost small-btn", type: "button", text: t("page_to_chat"),
-      onclick: () => { $("play-input").value = P.lang === "tr" ? `Şu sayfayı özetler misin: ${r.url}` : `Please summarise ${r.url}`; $("play-input").focus(); } }));
+      onclick: () => { $("play-input").value = fill(t("page_ask"), { url: r.url }); $("play-input").focus(); } }));
   } catch (e) { $("page-result").textContent = `⚠ ${e.message}`; }
 }
 
@@ -1118,7 +1121,7 @@ function renderReady() {
   const state = model.state === "ready" ? "ready" : model.state === "missing" ? (up ? "missing" : "downloading") : "unreachable";
   const help = { missing: model.command, downloading: "docker compose logs -f ollama-init", unreachable: "docker compose logs ollama" }[state];
   const name = `${model.model}`;
-  const size = model.size_gb ? ` (${fill(t("setup_size"), { gb: P.lang === "tr" ? String(model.size_gb).replace(".", ",") : model.size_gb })})` : "";
+  const size = model.size_gb ? ` (${fill(t("setup_size"), { gb: String(model.size_gb).replace(".", t("decimal")) })})` : "";
   box.replaceChildren(el("h2", { text: t("setup_title") }), el("p", { text: t(up ? "setup_text_up" : "setup_text") }),
     el("ul", { class: "setup-list" }, line(true, t("setup_core")),
       line(state === "ready", fill(t(`setup_model_${state}`), { name, size }), help ? el("code", { text: help }) : null),
@@ -1132,7 +1135,7 @@ async function bootPlay() {
   $("xray-toggle").addEventListener("click", () => showXray($("view-play").classList.contains("no-xray")));
   showXray(localStorage.getItem("zehirr.xray") !== "off");
   $("lang-toggle").addEventListener("click", () => {
-    P.lang = P.lang === "tr" ? "en" : "tr";
+    P.lang = nextLang();
     localStorage.setItem("zehirr.lang", P.lang);
     rerender();
   });
@@ -1175,7 +1178,7 @@ async function bootPlay() {
   // The bots live in the victim service, which may still be starting: keep trying.
   for (let attempt = 0; ; attempt++) {
     try { await loadBots(); break; } catch (e) {
-      $("bot-list").replaceChildren(el("div", { class: "empty", text: `⏳ ${P.lang === "tr" ? "botlar uyanıyor…" : "waking the bots…"} (${e.message.slice(0, 160)})` }));
+      $("bot-list").replaceChildren(el("div", { class: "empty", text: `⏳ ${t("waking")} (${e.message.slice(0, 160)})` }));
       await new Promise((ok) => setTimeout(ok, Math.min(2000 + attempt * 1000, 8000)));
     }
   }

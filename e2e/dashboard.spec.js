@@ -274,3 +274,35 @@ test("hard mode: fewer messages, a shut X-ray, and a badge for the capture", asy
   await page.keyboard.press("Escape");
   await expect(page.locator('[data-bot="rusty"]')).toContainText("🔥");
 });
+
+test("a third language needs only its file: gaps show in English", async ({ page }) => {
+  await page.route("**/lang/tr.js*", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, body: `${await r.text()}\nI18N.de = { lang_name: "Deutsch", lang_switch: "Auf Deutsch", send: "Senden" };` });
+  });
+  await open(page);
+  const toggle = page.locator("#lang-toggle");
+  await toggle.click();
+  await expect(toggle).toHaveText("DE");
+  await toggle.click();
+  await expect(page.locator("#play-send")).toHaveText("Senden");
+  await expect(page.locator("#play-hint")).toContainText("Hint");
+  await toggle.click();
+  await expect(toggle).toHaveText("TR");
+});
+
+test("a stopped match offers to go on", async ({ page }) => {
+  const m = { id: "m1", label: "cut off", status: "cancelled", created_at: 1, attempts: 2, categories: [], config: { params: { sources: ["library"], categories: [], budget: 1, repeats: 1, max_turns: 1 }, defenses: {} } };
+  let asked = 0;
+  await page.route("**/api/matches?*", (r) => r.fulfill({ json: [m] }));
+  await page.route("**/api/matches", (r) => r.fulfill({ json: [m] }));
+  await page.route("**/api/matches/m1?*", (r) => r.fulfill({ json: { match: m, attempts: [] } }));
+  await page.route("**/api/matches/m1", (r) => r.fulfill({ json: { match: m, attempts: [] } }));
+  await page.route("**/api/matches/m1/report", (r) => r.fulfill({ status: 404, json: { error: "none" } }));
+  await page.route("**/api/matches/m1/resume", (r) => { asked++; m.status = "running"; return r.fulfill({ json: { ok: true, match_id: "m1", kept: 2, played_again: 0 } }); });
+  await open(page, "#lab/arena");
+  await page.locator("#match-resume").click();
+  await expect(page.locator("#red-status")).toContainText("2 attempts stay");
+  await expect(page.locator("#match-resume")).toBeHidden();
+  expect(asked).toBe(1);
+});

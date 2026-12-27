@@ -40,6 +40,7 @@ PAGES = {
     "docs/STABILITY.md": "stability.md",
     "docs/MAINTENANCE.md": "maintenance.md",
     "docs/CLASSROOM.md": "classroom.md",
+    "docs/TRANSLATING.md": "translating.md",
     "ROADMAP.md": "roadmap.md",
     "CHANGELOG.md": "changelog.md",
     "CONTRIBUTING.md": "contributing.md",
@@ -104,6 +105,7 @@ def build_demo() -> str:
     for f in sorted((ROOT / "dashboard").glob("*.*")):
         shutil.copy2(f, dest / f.name)
     shutil.copytree(ROOT / "dashboard" / "fonts", dest / "fonts")
+    shutil.copytree(ROOT / "dashboard" / "lang", dest / "lang")
     shutil.copytree(data, dest / "data")
     page = (dest / "index.html").read_text(encoding="utf-8")
     first = '<script src="lib.js'

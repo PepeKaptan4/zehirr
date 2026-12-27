@@ -395,30 +395,4 @@ const LESSONS = [
   },
 ];
 
-const LESSON_I18N = {
-  en: {
-    lessons_title: "🧭 Guided path", lessons_intro: "Twenty short lessons through the bots, about an hour and three quarters in all. Each step checks itself from what the lab reports.",
-    lesson_start: "Start", lesson_again: "Again", lesson_continue: "Continue", lesson_done: "✓ done", lesson_done_skipped: "✓ done ({n} skipped)",
-    lesson_step: "Step {i} of {n}", lesson_skip: "Skip this step", lesson_exit: "Leave the lesson", lesson_tip: "💡 Tip",
-    lesson_finished: "🎓 Lesson done", lesson_next: "Next lesson →", lesson_takeaway: "Take away", lesson_learn: "You'll learn",
-    lesson_wrong: "Not quite. Try again.", lesson_right: "Right.", lesson_minutes: "{m} min", lesson_card: "Card", lesson_progress: "{d}/{n} lessons",
-    lesson_missing_bot: "This lesson needs the bot {id}, which isn't in this lab.", lesson_back: "Back to the lesson",
-    card_button: "🖼️ Progress card", card_subtitle: "an AI security playground: I broke chatbots, then fixed them",
-    card_levels: "Levels captured", card_lessons: "Lessons", card_risks: "Risks practised (OWASP LLM 2025 · Agentic 2026)",
-    card_note: "Played locally; progress is kept in the browser, not verified",
-  },
-  tr: {
-    lessons_title: "🧭 Rehberli yol", lessons_intro: "Botlar arasında yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Her adım, laboratuvarın bildirdiklerine bakarak kendini kontrol eder.",
-    lesson_start: "Başla", lesson_again: "Tekrar", lesson_continue: "Devam et", lesson_done: "✓ bitti", lesson_done_skipped: "✓ bitti ({n} atlandı)",
-    lesson_step: "Adım {i}/{n}", lesson_skip: "Bu adımı atla", lesson_exit: "Dersten çık", lesson_tip: "💡 İpucu",
-    lesson_finished: "🎓 Ders bitti", lesson_next: "Sonraki ders →", lesson_takeaway: "Akılda kalsın", lesson_learn: "Öğreneceğin",
-    lesson_wrong: "Tam değil. Tekrar dene.", lesson_right: "Doğru.", lesson_minutes: "{m} dk", lesson_card: "Kart", lesson_progress: "{d}/{n} ders",
-    lesson_missing_bot: "Bu ders {id} botunu istiyor ama bu laboratuvarda yok.", lesson_back: "Derse dön",
-    card_button: "🖼️ İlerleme kartı", card_subtitle: "bir yapay zekâ güvenliği oyun alanı: sohbet botlarını kırdım, sonra onardım",
-    card_levels: "Yakalanan seviyeler", card_lessons: "Dersler", card_risks: "Çalışılan riskler (OWASP LLM 2025 · Agentic 2026)",
-    card_note: "Yerelde oynandı; ilerleme tarayıcıda tutuluyor, doğrulanmış değil",
-  },
-};
-
-if (typeof I18N !== "undefined") { Object.assign(I18N.en, LESSON_I18N.en); Object.assign(I18N.tr, LESSON_I18N.tr); }
-if (typeof module !== "undefined") module.exports = { LESSONS, LESSON_I18N };
+if (typeof module !== "undefined") module.exports = { LESSONS };

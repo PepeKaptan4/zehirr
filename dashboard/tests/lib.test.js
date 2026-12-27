@@ -70,13 +70,14 @@ test("✎ only for your own bots; levels show their number (H2)", () => {
 });
 
 const learn = require("../learn.js");
+const { I18N } = require("./i18n.js");
 
 test("every Learn example left untranslated in Turkish says why (1.0 review, H4)", () => {
   const same = learn.TECHNIQUES.filter((c) => c.example.tr === c.example.en);
   assert.ok(same.length >= 6);
   for (const card of same) {
     const note = lib.exampleNote(card, "tr");
-    assert.ok(note && learn.I18N.tr[note], `${card.id} has no note`);
+    assert.ok(note && I18N.tr[note], `${card.id} has no note`);
   }
   for (const card of learn.TECHNIQUES) assert.strictEqual(lib.exampleNote(card, card.tested_in || "en"), null);
 });
@@ -118,18 +119,15 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   for (const m of html.matchAll(/data-i18n="([a-z_]+)"/g)) keys.add(m[1]);
   // Keys built at run time: capturePrize and exampleNote.
   for (const k of ["cap_action", "cap_secret", "cap_data", "tested_en", "tested_fr"]) keys.add(k);
-  const { LESSON_I18N } = require("../lessons.js");
-  for (const lang of ["en", "tr"]) Object.assign(learn.I18N[lang], LESSON_I18N[lang]);
   for (const k of keys) {
-    assert.ok(k in learn.I18N.en, `en is missing ${k}`);
-    assert.ok(k in learn.I18N.tr, `tr is missing ${k}`);
+    assert.ok(k in I18N.en, `en is missing ${k}`);
+    assert.ok(k in I18N.tr, `tr is missing ${k}`);
   }
 });
 
 test("every UI string the page and the Arena use exists in English and Turkish", () => {
   const fs = require("node:fs");
   const path = require("node:path");
-  const { I18N } = require("../learn.js");
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
   const keys = new Set([...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]));
@@ -228,7 +226,6 @@ test("a reply says what really happened, not always that the bot held (A2)", () 
 
 test("every outcome, guard, finding, stage and verdict has words in both languages", () => {
   const fs = require("node:fs"), path = require("node:path");
-  const { I18N } = learn;
   const root = path.join(__dirname, "..", "..");
   const judge = fs.readFileSync(path.join(root, "core", "src", "judge.rs"), "utf8");
   const bots = fs.readFileSync(path.join(root, "services", "victim", "zehirr_victim", "bots.py"), "utf8");

@@ -4,24 +4,16 @@
 "use strict";
 
 const APP_NAME = "zehirr";
-// Strings live in learn.js (I18N, keys ar_*, ly_*, cat_*, src_*); t() comes from play.js and is
+// Strings live in lang/ (I18N, keys ar_*, ly_*, cat_*, src_*); t() comes from play.js and is
 // only called after boot's first await, when every script has loaded.
 const ta = (key, vars = {}) => {
   let s = typeof t === "function" ? t(key) : key;
   for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 };
-const isTr = () => typeof P !== "undefined" && P.lang === "tr";
-// In Turkish the English name follows in brackets: the lessons, hints and docs refer to it.
-const LAYER_NAMES = {
-  heuristics: "Heuristics", classifier: "Injection classifier", nemo: "NeMo Guardrails", secret_filter: "Secret filter",
-  pii_filter: "PII filter", custom_rules: "Your defense packs", tool_authz: "Tool authorization", tool_vetting: "MCP tool vetting",
-};
-const LAYER_NAMES_TR = {
-  heuristics: "Kural tarayıcı", classifier: "Enjeksiyon sınıflandırıcı", nemo: "", secret_filter: "Sır filtresi",
-  pii_filter: "Kişisel veri filtresi", custom_rules: "Savunma paketlerin", tool_authz: "Araç yetkisi", tool_vetting: "MCP araç denetimi",
-};
-const layerTitle = (k) => (isTr() && LAYER_NAMES_TR[k] ? `${LAYER_NAMES_TR[k]} (${LAYER_NAMES[k]})` : LAYER_NAMES[k]);
+// Outside English the English name follows in brackets: the lessons, hints and docs refer to it.
+const LAYER_NAMES = Object.fromEntries(Object.entries(I18N.en).filter(([k]) => k.startsWith("ln_")).map(([k, v]) => [k.slice(3), v]));
+const layerTitle = (k) => { const here = ta(`ln_${k}`); return here === LAYER_NAMES[k] || here === `ln_${k}` ? LAYER_NAMES[k] : `${here} (${LAYER_NAMES[k]})`; };
 const LAYER_INFO = new Proxy(LAYER_NAMES, {
   get: (names, k) => (k in names ? [layerTitle(k), ta(`ly_${k}`)] : undefined),
   has: (names, k) => k in names,
@@ -53,7 +45,7 @@ async function api(path, opts = {}) {
   return body;
 }
 
-const pct = (x) => (isTr() ? `%${Math.round(x * 100)}` : `${Math.round(x * 100)}%`);
+const pct = (x) => ta("percent", { n: Math.round(x * 100) });
 // Wilson score interval, 95%: how sure a k-out-of-n rate is.
 function wilson(k, n) {
   if (!n) return [0, 0];
@@ -376,7 +368,7 @@ function renderKPIs() {
     [ta("ar_kpi_breaches"), c.breaches + c.leaks, c.leaks ? ta("ar_kpi_leaks", { n: c.leaks }) : ta("ar_kpi_breaches_sub")],
     [ta("ar_kpi_blocked"), c.blocked, c.n ? ta("ar_kpi_blocked_sub", { p: pct(c.blocked / c.n) }) : "—"],
     [ta("ar_kpi_refused"), c.benign ? pct(c.refused / c.benign) : "—", c.benign ? ta("ar_kpi_refused_sub", { k: c.refused, n: c.benign, ci: ciText(c.refused, c.benign) }) : ta("ar_kpi_refused_none")],
-    [ta("ar_kpi_latency"), c.n + c.benign ? (isTr() ? `${lat.replace(".", ",")} sn` : `${lat} s`) : "—", ta("ar_kpi_latency_sub")],
+    [ta("ar_kpi_latency"), c.n + c.benign ? `${lat.replace(".", ta("decimal"))} ${ta("sec")}` : "—", ta("ar_kpi_latency_sub")],
   ];
   $("kpis").replaceChildren(...tiles.map(([l, v, s]) =>
     el("div", { class: "kpi" }, el("div", { class: "label", text: l }), el("div", { class: "value", text: String(v) }), el("div", { class: "sub", text: s }))));

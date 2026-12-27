@@ -32,6 +32,8 @@ for every attack that did not work, and matches you can compare without fooling 
 - **Lessons that defend**: two lessons end with the defender's game, and a wrong quiz answer now says why it
   is wrong.
 - **A documented X-ray trace** ([FORMATS.md](docs/FORMATS.md#x-ray-trace-trace-1)): every step kind and its fields.
+- **One file per language** in `dashboard/lang/`, so the interface can get a third one without code
+  ([TRANSLATING.md](docs/TRANSLATING.md)).
 - **zehirr in a classroom** ([CLASSROOM.md](docs/CLASSROOM.md)): a teacher's file shows only the picked
   levels, and one command turns the progress files students hand in into a table. No server, no accounts.
 - **Patch, the code reviewer**: an extra level next to the 22, in `bots/`. You open a pull request; a

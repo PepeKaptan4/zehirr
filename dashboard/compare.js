@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The Arena's quick comparison: the same few attacks without and with the chosen defenses, and one
-// plain sentence about the difference. Also any two matches side by side. Texts: learn.js.
+// plain sentence about the difference. Also any two matches side by side. Texts: lang/.
 "use strict";
 
 const C = { quick: null, a: "", b: "", result: null, error: "" };

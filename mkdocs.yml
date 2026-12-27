@@ -47,6 +47,7 @@ nav:
       - Risk mapping (OWASP, MITRE ATLAS): risks.md
       - Requirements and troubleshooting: troubleshooting.md
       - In a classroom: classroom.md
+      - Adding a language: translating.md
       - Türkçe: tr.md
   - Measure:
       - How the levels were measured, on four models: methodology.md
