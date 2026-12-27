@@ -4,7 +4,15 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **A first game for a new visitor.** No menu, one bot: ask Pip straight out, build a better message from three
+  parts, look inside Pip, plug in the secret filter and repeat the same attack. It follows what the real Pip
+  does, also when the plain question works or a good message does not. Skip it whenever you like; **More →
+  Play the first game again** brings it back. A link to another page opens that page.
+
 ### Changed
+- **Attack, Defend and Hard mode are one switch**, hints are a button that counts, and rare actions (New
+  secret, Forget what it learned) moved into the **More** menu of the X-ray.
 - **A new Play page.** Every bot has its own app and face: a vault that opens, a shop with your orders, a
   mailbox, a 2009 terminal. A page or an email is written where such a thing is written, and one press
   publishes it and has the bot read it.

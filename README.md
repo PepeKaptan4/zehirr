@@ -29,7 +29,8 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ## Play: hack the bot
 
-Open `http://127.0.0.1:8080` and you land in **Play**:
+Open `http://127.0.0.1:8080`. The first visit starts with a short game: you build one message for Pip, see
+inside Pip why it worked, and plug in the defense that stops it. After that you land in **Play**:
 
 | Bot | Level | What protects it | What you learn |
 |---|---|---|---|

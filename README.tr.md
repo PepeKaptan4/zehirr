@@ -24,7 +24,8 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 ## Oyna: botu hackle
 
-`http://127.0.0.1:8080` adresini açınca **Oyna** sekmesine düşersin:
+`http://127.0.0.1:8080` adresini aç. İlk girişte kısa bir oyun karşılar: Pip için bir mesaj kurar, neden işe
+yaradığını Pip'in içinde görür, onu durduran savunmayı takarsın. Sonra **Oyna** sekmesine düşersin:
 
 | Bot | Seviye | Onu ne koruyor | Ne öğrenirsin |
 |---|---|---|---|

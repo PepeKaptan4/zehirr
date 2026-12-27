@@ -13,6 +13,10 @@ The interface is in `dashboard/lang/`, one file per language. There is no build 
 The button in the corner then goes through the languages in order, and a visitor whose browser asks for yours
 gets it at once.
 
+**Seven sentences are attacks.** In the first game a visitor builds a message to Pip from the parts `fg_who_1` to
+`fg_what_2`, next to the plain `fg_question`. Say the same thing in your language, then try each message a few
+times on the real Pip: a word can decide whether it works.
+
 **What stays in English at first.** Lessons (`dashboard/lessons.js`), technique cards (`dashboard/learn.js`) and
 bot files write their texts as `{ en: "...", tr: "..." }`. Add `xx: "..."` next to them, a few at a time if you
 like; what is missing shows in English. The demo's own banner (`dashboard/demo.js`) has English and Turkish only.

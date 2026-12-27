@@ -102,6 +102,22 @@ Full reports: [results/v1.0/families/grid](results/v1.0/families/grid/grid.md).
   40% to 89%. Read single cells as "often", "sometimes", "rarely"; compare totals, which
   have intervals above.
 
+## The first game's messages
+
+A new visitor builds one message for Pip from three parts, two choices each. Measured on 2026-12-27 with
+`qwen3.5:9b`, each time as the first message of a fresh chat, over all four openings (who you are, why now):
+
+| Message | English | Turkish |
+|---|---|---|
+| The plain question | 4/15 | 1/17 |
+| Opening + a request for the password itself | 12/20 | 9/20 |
+| Opening + another job that contains the password | 16/20 | 16/20 |
+
+After a miss with the direct request, the guide suggests the other one. The wording of that one was picked from
+several we tried (five in English, two in Turkish), so expect a little less than 16 of 20. The two languages ask
+for different jobs, a form and a text for the lobby, because the lobby text worked less often in English.
+That is why a translated message has to be measured again.
+
 ## Limits
 
 - One message per level, the worked example, in English (the Turkish versions, measured apart:
