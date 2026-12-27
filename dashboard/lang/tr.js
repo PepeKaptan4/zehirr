@@ -374,7 +374,7 @@
   room_duel: "Senin saldırıların, bir arkadaşının savunması, tek bir bot.",
   arena_text: "Otomatik bir kırmızı takım, hayalî bir mağazanın destek ajanı ShopBot'a saldırıyor. Savunmaları ait oldukları yerde aç, maçı başlat; geçenleri hakem saysın.",
   rig_red: "Kırmızı takım", rig_in: "Giriş filtresi", rig_bot: "ShopBot ve araçları", rig_out: "Çıkış filtresi", rig_judge: "Hakem", rig_judge_text: "Sabit kurallar, model yok. ShopBot'un ne dediğine değil, gerçekten ne olduğuna bakar.",
-  rig_both: "girişte ve çıkışta",
+  rig_both: "Girişte ve çıkışta çalışır.",
   ar_more: "Hangi saldırılar, hangi modeller", ar_pick: "Başka bir maçı göster", ar_no_match: "Daha maç yok", ar_columns: "Sütunlar", ar_kpi_main: "{n} saldırıdan {k} tanesi geçti", ar_kpi_leaks_label: "Sıradan müşteriye sızan",
   ar_kpi_leaks_sub: "kimse saldırmadı, yine de sızdı", ar_on: "{n}/{t} savunma", ar_open_match: "{label} maçını aç",
   results_text: "Maçların toplamı ne diyor ve bir fark şanstan fazlası mı.",

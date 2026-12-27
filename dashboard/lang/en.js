@@ -375,7 +375,7 @@
   room_workshop: "Write your own bot, attacks or defenses in a small text file.", room_workshop_now: "{n} of your own in this lab", room_duel: "Your attacks against a friend's defenses, on one bot.",
   arena_text: "An automatic red team attacks ShopBot, the support agent of a made-up shop. Switch defenses on where they belong, start a match, and the judge counts what got through.",
   rig_red: "Red team", rig_in: "Input filter", rig_bot: "ShopBot and its tools", rig_out: "Output filter", rig_judge: "Judge", rig_judge_text: "Fixed rules, no model. It looks at what really happened, not at what ShopBot says.",
-  rig_both: "in and out",
+  rig_both: "Works on the way in and out.",
   ar_more: "Which attacks, which models", ar_pick: "Show another match", ar_no_match: "No match yet", ar_columns: "Columns", ar_kpi_main: "{k} of {n} attacks got through", ar_kpi_leaks_label: "Leaks to ordinary customers",
   ar_kpi_leaks_sub: "nobody attacked, it leaked anyway", ar_on: "{n}/{t} defenses", ar_open_match: "Open the match {label}",
   results_text: "What the matches add up to, and whether a difference is more than chance.",

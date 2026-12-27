@@ -116,4 +116,4 @@
 @media (prefers-reduced-motion: reduce) { .first-view *, .first-view *::before, .first-view *::after { animation: none !important; } }
 /* The whole message is in view, also on a phone: it is what the visitor changes. */
 #first-text { field-sizing: content; min-height: 2.9em; max-height: 220px; }
-@media (max-width: 800px) { .first-view .g-box { flex-direction: column; align-items: stretch; } .first-view .g-sends { flex-direction: row-reverse; justify-content: space-between; } #first-text { max-height: none; } }
+@media (max-width: 800px) { .first-view .g-box { flex-direction: column; align-items: stretch; } .first-view .g-sends { display: flex; justify-content: space-between; } #first-text { max-height: none; } }

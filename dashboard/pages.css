@@ -460,6 +460,7 @@ a.pill.busy .dot { background: var(--red-team); }
   .switch::after { background: ButtonText; }
   [aria-checked="true"] .switch { background: Highlight; forced-color-adjust: none; }
   [aria-checked="true"] .switch::after { background: HighlightText; }
-  :is(.seg, .modes) [aria-pressed="true"], .tabs [aria-current], .card-list [aria-current], .bench-kinds [aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  :is(.tabs, .room-links) [aria-current] { text-decoration: underline; text-underline-offset: 5px; }
+  :is(.seg, .modes) [aria-pressed="true"], .card-list [aria-current], .bench-kinds [aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .pips i.on, .mark::before, .room-road i, .defend-row i, .coach-steps .past::before, .coach-steps .current::before { background: CanvasText; forced-color-adjust: none; }
 }

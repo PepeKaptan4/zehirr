@@ -109,7 +109,7 @@ function renderDefenses() {
     node.setAttribute("aria-label", info[0]);
     node.title = layerText(name); // what is under the hood
     set(node.querySelector(".name"), info[0]);
-    set(node.querySelector(".up"), (live?.stages || []).length > 1 ? `${info[1]} · ${ta("rig_both")}` : info[1]);
+    set(node.querySelector(".up"), (live?.stages || []).length > 1 ? `${info[1]} ${ta("rig_both")}` : info[1]);
     const warn = node.querySelector(".warn");
     set(warn, live && !live.ready ? (live.error ? live.error.slice(0, 80) : ta("ar_loading_model")) : "");
     warn.hidden = !warn.textContent;
