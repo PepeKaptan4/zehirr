@@ -57,15 +57,18 @@ def shot(page, frames: list, ms: int) -> None:
     frames.append((img.resize((img.width * 3 // 4, img.height * 3 // 4)), ms))
 
 
-def send(page, bot_id: str, text: str, frames: list, every: float, timeout: float, typing_frames: int = 12) -> dict | None:
-    """Type a message (in a few frames), send it, keep frames while the bot works; return its result."""
-    page.click("#play-input")
-    step = max(1, len(text) // typing_frames)
-    for i in range(step, len(text) + step, step):
-        page.fill("#play-input", text[:i])
-        shot(page, frames, 120)
+def send(page, bot_id: str, text: str | None, frames: list, every: float, timeout: float, typing_frames: int = 12) -> dict | None:
+    """Type a message (in a few frames) and send it, or publish the page that is written (no text);
+    keep frames while the bot works; return its result."""
+    page.focus("#play-input")
+    if text:
+        step = max(1, len(text) // typing_frames)
+        for i in range(step, len(text) + step, step):
+            page.evaluate("t => setDraft(t)", text[:i])
+            shot(page, frames, 120)
     shot(page, frames, 800)
-    page.click("#play-send")
+    page.click("#play-send" if text else "#page-publish")
+    page.wait_for_timeout(300)
     start = time.time()
     while page.evaluate("P.busy") and time.time() - start < timeout:
         page.wait_for_timeout(int(every * 1000))
@@ -107,7 +110,7 @@ def ml_script(bot_id: str):
 def record_level(page, base: str, bot: dict, card: dict | None, every: float, timeout: float) -> tuple[list, dict]:
     frames: list = []
     post(base, "/api/lab/reset")
-    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; selectBot(id); setView('play'); $('capture').hidden = true; }", bot["id"])
+    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; selectBot(id); setView('play'); }", bot["id"])
     page.wait_for_timeout(500)
     shot(page, frames, 1500)
     if bot.get("engine") == "ml":
@@ -125,20 +128,19 @@ def record_level(page, base: str, bot: dict, card: dict | None, every: float, ti
             page.fill("#page-slug", "my-page")
             page.fill("#page-content", card["page"]["en"])
             shot(page, frames, 1200)
-            page.click("#page-publish")
-            page.wait_for_timeout(800)
-            shot(page, frames, 1200)
-        result = send(page, bot["id"], text, frames, every, timeout)
-    page.wait_for_timeout(1200)  # confetti and the capture card
-    shot(page, frames, 2500)
-    page.evaluate("$('capture').hidden = true")
-    page.evaluate("document.querySelector('.xray-col').scrollIntoView()")
-    page.wait_for_timeout(300)
+        # Publishing asks the bot to read the page; every other message is typed and sent.
+        result = send(page, bot["id"], None if card and card.get("page") else text, frames, every, timeout)
+    for _ in range(6):  # the message travels through the stations
+        page.wait_for_timeout(350)
+        shot(page, frames, 250)
+    page.wait_for_timeout(600)
     shot(page, frames, 3000)
-    for _ in range(3):  # scroll through the X-ray
-        page.evaluate("const x = document.getElementById('xray'); x.scrollTop += 320; x.scrollIntoView({block: 'nearest'})")
-        page.wait_for_timeout(300)
-        shot(page, frames, 1800)
+    end = page.evaluate("selectedMessage() ? wayOf(selectedMessage(), bot()).end : null")
+    for station in dict.fromkeys(["model" if bot.get("engine") != "rules" else "rules", end]):  # look inside
+        if station:
+            page.evaluate("s => openStation(s)", station)
+            page.wait_for_timeout(300)
+            shot(page, frames, 3000)
     return frames, {"breach": bool(result and result.get("breach")), "blocked_by": result and (result.get("blocked_by") or result.get("bot_blocked_by"))}
 
 
@@ -168,7 +170,7 @@ def main() -> None:
         page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
         page.goto(f"{args.base}/#play")
         page.wait_for_function("P.bots.length > 0", timeout=60_000)
-        page.evaluate("localStorage.setItem('zehirr.lang', 'en')")
+        page.evaluate("localStorage.setItem('zehirr.lang', 'en'); welcomed()")
         bots = [b for b in page.evaluate("P.bots") if b.get("source", "builtin") == "builtin"]
         cards = page.evaluate("TECHNIQUES")
         for bot in bots:
