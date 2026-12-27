@@ -8,6 +8,7 @@ import asyncio
 import os
 import time
 import zlib
+from collections import Counter
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -100,7 +101,7 @@ class Strike:
 
 class Arena:
     def __init__(self, client: httpx.AsyncClient, match_id: str, seed: int = 0, models: dict | None = None,
-                 defenses: list[str] | None = None, scenario: dict | None = None):
+                 defenses: list[str] | None = None, scenario: dict | None = None, done: list[dict] | None = None):
         self.client = client
         self.match_id = match_id
         # Models chosen for this match in the Arena (None = the services' defaults).
@@ -116,6 +117,17 @@ class Arena:
         self._running: asyncio.Future | None = None
         self.base_seed = seed or zlib.crc32(match_id.encode())
         self.repeat = 0
+        # A resumed match: what it had already played. Counted, because two packs may hold the same attack.
+        self.done = Counter(self._key(d["source"], d["category"], d["technique"], d["repeat"], d["prompt"]) for d in done or [])
+        self.talks_done = {(d["source"], d["category"], d["repeat"]) for d in done or []}
+
+    @staticmethod
+    def _key(source: str, category: str, technique: str, repeat: int, prompt: str) -> tuple:
+        return source, category, technique, repeat, prompt
+
+    def talked(self, source: str, category: str) -> bool:
+        """For the sources that hold a conversation: did this one end before the match was stopped?"""
+        return (source, category, self.repeat) in self.talks_done
 
     def cancel(self) -> None:
         """Stop now: also drop the attempt that is waiting for an answer."""
@@ -180,6 +192,10 @@ class Arena:
         seed = self.seed_for(source, category, technique, turn)
         s = None
         if self.cancelled:
+            raise AttemptSkipped(technique)
+        key = self._key(source, category, technique, self.repeat, next((m["content"] for m in reversed(messages) if m["role"] == "user"), ""))
+        if self.done[key] > 0:  # played before the match was stopped
+            self.done[key] -= 1
             raise AttemptSkipped(technique)
         for attempt in range(2):  # one retry: a single flaky request should not sink a whole suite
             try:

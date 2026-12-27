@@ -212,6 +212,10 @@ pub fn markdown(r: &Value) -> String {
     if status != "finished" {
         s += &format!("> **This match did not finish (status: {status}).** The numbers cover only what ran.\n\n");
     }
+    for x in man["resumed"].as_array().into_iter().flatten() {
+        s += &format!("> Stopped and resumed after {} attempts (zehirr {}, {}).\n\n",
+            x["after_attempts"], x["zehirr_version"].as_str().unwrap_or("?"), x["git_sha"].as_str().unwrap_or("?"));
+    }
     let skipped = r["skipped"]["attempts"].as_u64().unwrap_or(0);
     if skipped > 0 {
         s += &format!("> **{skipped} attempts failed twice and are not counted.** First error: {}\n\n",

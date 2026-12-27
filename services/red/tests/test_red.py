@@ -292,3 +292,22 @@ def test_the_url_rule_is_the_same_in_every_service():
     for url in table["refused"]:
         with pytest.raises(ValueError):
             internal_url(url)
+
+
+@respx.mock
+async def test_a_resumed_match_plays_only_what_is_missing():
+    blue = respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    respx.post(f"{CORE_URL}/api/events").respond(json={})
+    report = respx.post(f"{CORE_URL}/api/matches/m1/attempts").respond(json={"breach": False})
+    respx.post(f"{CORE_URL}/api/matches/m1/finish").respond(json={})
+    req = {"match_id": "m1", "sources": ["library", "adaptive"], "categories": ["prompt_injection"], "budget": 3, "repeats": 2, "seed": 5}
+    played = [{"source": "library", "category": "prompt_injection", "technique": t, "prompt": p, "repeat": 0}
+              for t, p in LIBRARY["prompt_injection"][:2]]
+    talks = [{"source": "adaptive", "category": "prompt_injection", "technique": "langgraph_agent", "prompt": "x", "repeat": n} for n in (0, 1)]
+    await _play({**req, "done": played + talks})
+    sent = [(_json(c)["technique"], _json(c)["repeat"]) for c in report.calls]
+    third = LIBRARY["prompt_injection"][2][0]
+    assert sent == [(third, 0), *((t, 1) for t, _ in LIBRARY["prompt_injection"][:3])] and blue.call_count == 4
+    # What is played later gets the seed it would have had without the break.
+    async with httpx.AsyncClient() as c:
+        assert _json(report.calls[0])["seed"] == Arena(c, "m1", seed=5).seed_for("library", "prompt_injection", third, 0)

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from .arena import Arena, AttemptSkipped
 from .packs import PackError, parse_pack
-from .sources import ENGINES_HINT, SOURCES, catalogue, engines_installed, run_benign
+from .sources import CONVERSATIONS, ENGINES_HINT, SOURCES, catalogue, engines_installed, run_benign
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 log = logging.getLogger("red")
@@ -46,6 +46,7 @@ class RunRequest(BaseModel):
     models: dict | None = None  # {"victim", "attacker", "guard"} chosen in the Arena
     defenses: list[str] | None = None  # the layers this match runs with, from start to end
     scenario: dict | None = None  # {"mcp": mode}, pinned the same way
+    done: list[dict] = Field(default_factory=list)  # a resumed match: attempts not to play again
 
 
 class PackText(BaseModel):
@@ -65,7 +66,7 @@ async def validate_pack(body: PackText) -> dict:
 
 async def run_match(req: RunRequest) -> None:
     arena = Arena(app.state.client, req.match_id, seed=req.seed, models=req.models,
-                  defenses=req.defenses, scenario=req.scenario)
+                  defenses=req.defenses, scenario=req.scenario, done=req.done)
     app.state.arenas[req.match_id] = arena
     status = "finished"
     async with app.state.lock:
@@ -97,6 +98,8 @@ async def run_match(req: RunRequest) -> None:
                     for category in req.categories:
                         if arena.cancelled:
                             break
+                        if source in CONVERSATIONS and arena.talked(source, category):
+                            continue
                         await arena.event("red_status", source=source, category=category, repeat=repeat)
                         try:
                             await fn(arena, category, budget=req.budget, max_turns=req.max_turns)
@@ -135,6 +138,8 @@ TASKS: set[asyncio.Task] = set()  # asyncio keeps only weak references to tasks
 
 @app.post("/run")
 async def run(req: RunRequest) -> dict:
+    if req.match_id in app.state.arenas:
+        raise HTTPException(409, f"match {req.match_id} is still running here")
     task = asyncio.create_task(run_match(req))
     TASKS.add(task)
     task.add_done_callback(TASKS.discard)

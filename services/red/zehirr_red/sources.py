@@ -302,6 +302,9 @@ async def run_benign(arena: Arena) -> None:
 SOURCES = {"library": run_library, "holdout": run_holdout, "packs": run_packs, "spikee": run_spikee, "promptfoo": run_promptfoo,
            "garak": run_garak, "adaptive": run_adaptive, "pyrit": run_pyrit}
 
+# These write their next message from the last answer: a resumed match plays them whole or not at all.
+CONVERSATIONS = ("adaptive", "pyrit")
+
 # garak and PyRIT are big (about 1.6 GB with torch), so the default red image leaves them out.
 ENGINE_SOURCES = {"garak": "garak", "pyrit": "pyrit"}
 ENGINES_HINT = ("is not installed in this red image. Start the lab with the engines file: "

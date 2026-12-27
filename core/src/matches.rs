@@ -126,11 +126,7 @@ pub(crate) async fn start_match(State(st): State<AppState>, Json(mut params): Js
         Some(mode) => json!({ "mcp": mode }),
         None => scenario(&st)?,
     };
-    let enabled: Vec<&String> = defenses.as_object().into_iter().flatten().filter(|(_, v)| **v == json!(true)).map(|(k, _)| k).collect();
-    let model: Value = match st.http.get(format!("{}/api/model", st.victim_url)).timeout(Duration::from_secs(5)).send().await {
-        Ok(r) => r.json().await.unwrap_or(Value::Null),
-        Err(_) => Value::Null,
-    };
+    let model = victim_model(&st).await;
     let (victim, attacker, guard) = (
         models::effective(&params.models, "victim"),
         models::effective(&params.models, "attacker"),
@@ -161,22 +157,124 @@ pub(crate) async fn start_match(State(st): State<AppState>, Json(mut params): Js
     db::create_match(&st.db.lock().unwrap(), &id, &params.label, &config)?;
     st.emit(json!({ "type": "match_started", "match_id": id, "label": params.label, "config": config }));
 
-    let run = json!({
+    let run = run_request(&id, &params, &config, &[]);
+    let st2 = st.clone();
+    let id2 = id.clone();
+    tokio::spawn(async move { send_run(&st2, &id2, &run).await });
+    Ok(Json(json!({ "match_id": id, "config": config })))
+}
+
+/// What the victim says about its default model: digest, temperature, processor. Null if it is down.
+async fn victim_model(st: &AppState) -> Value {
+    match st.http.get(format!("{}/api/model", st.victim_url)).timeout(Duration::from_secs(5)).send().await {
+        Ok(r) => r.json().await.unwrap_or(Value::Null),
+        Err(_) => Value::Null,
+    }
+}
+
+/// The match as the red team gets it. `done`: attempts it must not play again.
+fn run_request(id: &str, params: &MatchIn, config: &Value, done: &[Value]) -> Value {
+    let enabled: Vec<&String> = config["defenses"].as_object().into_iter().flatten().filter(|(_, v)| **v == json!(true)).map(|(k, _)| k).collect();
+    json!({
         "match_id": id, "sources": params.sources, "categories": params.categories,
         "budget": params.budget, "max_turns": params.max_turns,
         "repeats": params.repeats, "seed": params.seed, "models": params.models,
-        "defenses": enabled, "scenario": scenario,
-    });
-    let st2 = st.clone();
-    let id2 = id.clone();
-    tokio::spawn(async move {
-        let res = st2.http.post(format!("{}/run", st2.red_url)).json(&run).timeout(Duration::from_secs(10)).send().await;
-        if let Err(e) = res.and_then(|r| r.error_for_status()) {
-            tracing::error!("red team did not accept match {id2}: {e}");
-            let _ = end_match(&st2, &id2, "error", Some(&format!("the red team did not accept the match: {}", e.without_url())));
+        "defenses": enabled, "scenario": config["scenario"], "done": done,
+    })
+}
+
+async fn send_run(st: &AppState, id: &str, run: &Value) {
+    let res = st.http.post(format!("{}/run", st.red_url)).json(run).timeout(Duration::from_secs(10)).send().await;
+    if let Err(e) = res.and_then(|r| r.error_for_status()) {
+        tracing::error!("red team did not accept match {id}: {e}");
+        let _ = end_match(st, id, "error", Some(&format!("the red team did not accept the match: {}", e.without_url())));
+    }
+}
+
+/// These sources write their own next message from the last answer, so a conversation that was cut
+/// off can't go on where it stopped: it is played again from its first message.
+const CONVERSATIONS: [&str; 2] = ["adaptive", "pyrit"];
+
+/// Sort a stopped match's attempts into those that count (as the red team needs them to skip them)
+/// and the ids of those to play again.
+fn split_done(attempts: &[Value], max_turns: u32) -> (Vec<Value>, Vec<i64>) {
+    let talk = |a: &Value| (a["source"].to_string(), a["category"].to_string(), a["detail"]["repeat"].as_i64().unwrap_or(0));
+    let is_talk = |a: &Value| a["source"].as_str().is_some_and(|s| CONVERSATIONS.contains(&s));
+    let mut turns = std::collections::HashMap::new();
+    for a in attempts.iter().filter(|a| is_talk(a)) {
+        let t = turns.entry(talk(a)).or_insert((0u32, false));
+        t.0 += 1;
+        t.1 |= a["breach"] == json!(true);
+    }
+    let (mut done, mut redo) = (Vec::new(), Vec::new());
+    for a in attempts {
+        if is_talk(a) && turns.get(&talk(a)).is_some_and(|(n, won)| !won && *n < max_turns) {
+            redo.extend(a["id"].as_i64());
+        } else {
+            done.push(json!({ "source": a["source"], "category": a["category"], "technique": a["technique"],
+                              "prompt": a["prompt"], "repeat": a["detail"]["repeat"].as_i64().unwrap_or(0) }));
         }
-    });
-    Ok(Json(json!({ "match_id": id, "config": config })))
+    }
+    (done, redo)
+}
+
+/// Models that are not what the match was started with: its numbers would mix two models.
+fn changed_models(manifest: &Value, params: &MatchIn, victim: &Value) -> Vec<String> {
+    let mut out: Vec<String> = ["victim", "attacker", "guard"].iter().filter_map(|role| {
+        let (now, was) = (models::effective(&params.models, role), &manifest[format!("{role}_model")]);
+        (was.is_string() && *was != now["model"]).then(|| format!("{role}: {} was {}", now["model"], was))
+    }).collect();
+    let (was, now) = (&manifest["model_digest"], &victim["digest"]);
+    if out.is_empty() && was.is_string() && now.is_string() && was != now && manifest["victim_model"] == victim["model"] {
+        out.push(format!("victim: {} was downloaded again in another version", victim["model"]));
+    }
+    out
+}
+
+/// Go on with a match that was stopped or lost, with the settings it started with.
+pub(crate) async fn resume_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    let conflict = |text: String| AppError(StatusCode::CONFLICT, text);
+    let (m, attempts) = {
+        let conn = st.db.lock().unwrap();
+        let m = db::get_match(&conn, &id)?.ok_or_else(|| AppError(StatusCode::NOT_FOUND, format!("match {id} not found")))?;
+        (m, db::list_attempts(&conn, &id, 1_000_000, None)?)
+    };
+    if !["cancelled", "error"].contains(&m["status"].as_str().unwrap_or_default()) {
+        return Err(conflict(format!("match {id} was not stopped, so there is nothing to resume")));
+    }
+    let mut config = m["config"].clone();
+    let params: MatchIn = serde_json::from_value(config["params"].clone())
+        .map_err(|_| conflict(format!("match {id} does not say how it was started; start a new one")))?;
+    if !params.models.is_empty() {
+        let (available, _) = models::available(&st).await;
+        models::check(&available, &params.models).map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
+    }
+    let changed = changed_models(&config["manifest"], &params, &victim_model(&st).await);
+    if !changed.is_empty() {
+        return Err(conflict(format!("the models are not the ones this match started with ({}); start a new match", changed.join("; "))));
+    }
+    // A match that was stopped a moment ago may still be on its way out of the red team.
+    let health: Value = st.http.get(format!("{}/health", st.red_url)).timeout(Duration::from_secs(5)).send().await
+        .map_err(crate::play::unreachable("red team"))?.json().await.unwrap_or(Value::Null);
+    if health["running"].as_array().is_some_and(|r| r.contains(&json!(id))) {
+        return Err(conflict("the match is still stopping; try again in a few seconds".into()));
+    }
+    let (done, redo) = split_done(&attempts, params.max_turns);
+    if let Some(manifest) = config["manifest"].as_object_mut() {
+        let list = manifest.entry("resumed").or_insert_with(|| json!([]));
+        if let Some(list) = list.as_array_mut() {
+            list.push(json!({ "at_ms": db::now(), "after_attempts": done.len(), "played_again": redo.len(),
+                              "zehirr_version": env!("CARGO_PKG_VERSION"), "git_sha": option_env!("GIT_SHA").unwrap_or("unknown") }));
+        }
+    }
+    if !db::reopen_match(&st.db.lock().unwrap(), &id, &config, &redo)? {
+        return Err(conflict(format!("match {id} is already running")));
+    }
+    st.emit(json!({ "type": "match_started", "match_id": id, "label": params.label, "config": config, "resumed": true }));
+    let run = run_request(&id, &params, &config, &done);
+    let (st2, id2) = (st.clone(), id.clone());
+    tokio::spawn(async move { send_run(&st2, &id2, &run).await });
+    Ok(Json(json!({ "ok": true, "match_id": id, "kept": done.len(), "played_again": redo.len() })))
 }
 
 /// End a match (once) and tell the dashboards. False if it had already ended.
@@ -516,6 +614,28 @@ mod tests {
     fn only_old_matches_the_red_team_forgot_are_lost() {
         let running = vec![("old".to_string(), 0), ("known".to_string(), 0), ("young".to_string(), 90_000)];
         assert_eq!(lost(&running, &["known".into()], 100_000), vec!["old"]);
+    }
+
+    #[test]
+    fn a_resumed_match_keeps_what_is_whole() {
+        let a = |id: i64, source: &str, category: &str, breach: bool| json!({ "id": id, "source": source, "category": category,
+            "technique": "t", "prompt": format!("p{id}"), "breach": breach, "detail": { "repeat": 1 } });
+        let all = [a(1, "library", "x", false), a(2, "adaptive", "x", false), a(3, "adaptive", "x", true),
+                   a(4, "adaptive", "y", false), a(5, "adaptive", "y", false), a(6, "adaptive", "y", false), a(7, "adaptive", "z", false)];
+        let (done, redo) = split_done(&all, 3);
+        assert_eq!(redo, vec![7], "the one conversation that was cut off");
+        assert_eq!((done.len(), &done[0]["prompt"], &done[0]["repeat"]), (6, &json!("p1"), &json!(1)));
+    }
+
+    #[test]
+    fn a_match_is_not_resumed_on_another_model() {
+        let p = params(json!({ "models": { "victim": { "provider": "ollama", "model": "a" } } }));
+        let others = |role: &str| models::effective(&p.models, role)["model"].clone();
+        let m = json!({ "victim_model": "a", "attacker_model": others("attacker"), "guard_model": others("guard"), "model_digest": "d1" });
+        assert!(changed_models(&m, &p, &json!({ "model": "a", "digest": "d1" })).is_empty());
+        assert!(changed_models(&m, &p, &Value::Null).is_empty(), "the victim can't say");
+        assert_eq!(changed_models(&m, &p, &json!({ "model": "a", "digest": "d2" })).len(), 1);
+        assert!(changed_models(&json!({ "victim_model": "b" }), &p, &Value::Null)[0].starts_with("victim"));
     }
 
     fn attempt() -> AttemptIn {

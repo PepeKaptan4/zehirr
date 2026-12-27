@@ -17,6 +17,8 @@ for every attack that did not work, and matches you can compare without fooling 
 - **⚖️ Compare two matches**: the difference with its 95% interval, what was set differently, and which
   attacks changed sides. When the interval contains zero, it says so. **⚡ Quick comparison** plays the
   same few attacks without and with your defenses. `GET /api/compare`.
+- **A stopped match can go on**: ▶ Go on, `POST /api/matches/{id}/resume` or `run_match.py --resume ID`. What
+  was played stays, the rest gets the seeds it would have had, and the report says that there was a break.
 - **Two attempts side by side** in the X-ray: what your last change changed.
 - **Four levels played for real in the browser demo**, with nothing to install: Rusty, Sieve, Ledger and
   Inkwell have no language model, so your own messages are answered. Rusty can be defended too.

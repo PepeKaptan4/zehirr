@@ -145,13 +145,32 @@ pub fn finish_match(conn: &Connection, id: &str, status: &str) -> Result<bool> {
     Ok(n > 0)
 }
 
+/// Take up a match that was stopped: running again, without the attempts in `redo` and without the
+/// failures noted so far (what failed is tried again). False if it is not stopped.
+pub fn reopen_match(conn: &Connection, id: &str, config: &Value, redo: &[i64]) -> Result<bool> {
+    let tx = conn.unchecked_transaction()?;
+    let n = tx.execute(
+        "UPDATE matches SET status = 'running', finished_at = NULL, config = ?2 WHERE id = ?1 AND status IN ('cancelled', 'error')",
+        params![id, config.to_string()],
+    )?;
+    if n == 0 {
+        return Ok(false);
+    }
+    tx.execute("DELETE FROM match_events WHERE match_id = ?1", [id])?;
+    for a in redo {
+        tx.execute("DELETE FROM attempts WHERE match_id = ?1 AND id = ?2", params![id, a])?;
+    }
+    tx.commit()?;
+    Ok(true)
+}
+
 pub fn match_status(conn: &Connection, id: &str) -> Result<Option<String>> {
     Ok(conn.query_row("SELECT status FROM matches WHERE id = ?1", [id], |r| r.get(0)).optional()?)
 }
 
-/// (id, created_at) of the matches still marked as running. The playground never ends.
+/// (id, when it was started or last resumed) of the matches marked as running. The playground never ends.
 pub fn running_matches(conn: &Connection) -> Result<Vec<(String, i64)>> {
-    let mut stmt = conn.prepare("SELECT id, created_at FROM matches WHERE status = 'running' AND id <> 'playground'")?;
+    let mut stmt = conn.prepare("SELECT id, COALESCE(json_extract(config, '$.manifest.resumed[#-1].at_ms'), created_at) FROM matches WHERE status = 'running' AND id <> 'playground'")?;
     let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
@@ -398,6 +417,24 @@ mod tests {
         assert_eq!(list_events(&c, "m").unwrap()[0]["error"], "HTTP 502");
         assert_eq!(delete_match(&c, "m").unwrap(), 1);
         assert!(list_attempts(&c, "m", 10, None).unwrap().is_empty() && list_events(&c, "m").unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_stopped_match_can_be_taken_up_again() {
+        let c = open(":memory:").unwrap();
+        create_match(&c, "m", "", &json!({})).unwrap();
+        attempt(&c, "m", "benign", false);
+        attempt(&c, "m", "benign", false);
+        let last = list_attempts(&c, "m", 1, None).unwrap()[0]["id"].as_i64().unwrap();
+        insert_event(&c, "m", "attempt_error", &json!({ "source": "library", "error": "HTTP 502" })).unwrap();
+        let config = json!({ "manifest": { "resumed": [{ "at_ms": 7 }, { "at_ms": 9 }] } });
+        assert!(!reopen_match(&c, "m", &config, &[]).unwrap(), "still running");
+        finish_match(&c, "m", "cancelled").unwrap();
+        assert!(reopen_match(&c, "m", &config, &[last]).unwrap());
+        assert_eq!(running_matches(&c).unwrap(), vec![("m".to_string(), 9)]);
+        assert_eq!((list_attempts(&c, "m", 9, None).unwrap().len(), list_events(&c, "m").unwrap().len()), (1, 0));
+        finish_match(&c, "m", "finished").unwrap();
+        assert!(!reopen_match(&c, "m", &config, &[]).unwrap(), "a finished match stays finished");
     }
 
     #[test]

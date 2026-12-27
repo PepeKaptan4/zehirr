@@ -244,6 +244,18 @@ async function stopMatch() {
   finally { $("match-stop").disabled = false; }
 }
 
+/** Go on with a stopped match. What was played stays; the settings are the ones it started with. */
+async function resumeMatch() {
+  const id = S.current;
+  $("match-resume").disabled = true;
+  try {
+    const r = await api(`/api/matches/${id}/resume`, { method: "POST" });
+    await selectMatch(id, true);
+    $("red-status").textContent = ta("ar_resumed", { n: r.kept });
+  } catch (e) { $("red-status").textContent = `⚠ ${e.message}`; }
+  finally { $("match-resume").disabled = false; }
+}
+
 async function deleteMatch() {
   const id = S.current;
   if (!id || !window.confirm(ta("ar_delete_confirm", { label: S.match?.label || id }))) return;
@@ -326,6 +338,7 @@ function renderMatchTools() {
   const m = S.match, real = !!m && m.id !== "playground";
   const running = real && m.status === "running";
   $("match-stop").hidden = !running;
+  $("match-resume").hidden = !real || !["cancelled", "error"].includes(m.status);
   $("match-delete").hidden = !real;
   const p = m?.config?.params;
   const skipped = S.report?.skipped;
@@ -529,7 +542,10 @@ function connect() {
         // The match this page started opens by itself; one from a script or another tab does not
         // take the screen from somebody reading an older one.
         if (!S.current) selectMatch(ev.match_id, true);
-        if (ev.match_id === S.current) $("red-status").textContent = ta("ar_warming");
+        if (ev.match_id === S.current) {
+          $("red-status").textContent = ta("ar_warming");
+          if (ev.resumed && S.match) { S.match.status = "running"; renderMatchTools(); }
+        }
         refreshMatchesSoon();
         break;
       case "match_playing":
@@ -593,6 +609,7 @@ async function boot() {
     renderHeatmap();
   }));
   $("match-stop").addEventListener("click", stopMatch);
+  $("match-resume").addEventListener("click", resumeMatch);
   $("match-delete").addEventListener("click", deleteMatch);
   $("pg-send").addEventListener("click", sendPlayground);
   $("pg-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) sendPlayground(); });

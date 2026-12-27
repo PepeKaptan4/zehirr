@@ -111,6 +111,7 @@ def main() -> int:
         stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:8080")
+    ap.add_argument("--resume", metavar="ID", help="go on with a stopped match; its own settings apply, not the ones here")
     ap.add_argument("--label", default="")
     ap.add_argument("--defenses", default="none", help="'all', 'none', 'guardrails' (the five filters) or a comma list")
     ap.add_argument("--sources", default="library,benign")
@@ -133,19 +134,24 @@ def main() -> int:
     a = ap.parse_args()
 
     wait_ready(a.base)
-    layers = call(a.base, "GET", "/api/meta")["layers"]  # built-in layers plus any plugins
-    on = parse_defenses(a.defenses, layers)
-    unknown = on - set(layers)
-    if unknown:
-        raise SystemExit(f"unknown defense layers: {', '.join(sorted(unknown))}; known: {', '.join(layers)}")
-    body = {"label": a.label or (", ".join(sorted(on)) or "no defenses"), "sources": a.sources.split(","),
-            "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed,
-            "defenses": sorted(on), "mcp": a.mcp,
-            "models": {r: pick(m) for r in ("victim", "attacker", "guard") if (m := getattr(a, f"{r}_model"))}}
-    if a.categories:
-        body["categories"] = a.categories.split(",")
-    match_id = call(a.base, "POST", "/api/matches", body)["match_id"]
-    print(f"match {match_id}: {body['label']}", flush=True)
+    if a.resume:
+        r = call(a.base, "POST", f"/api/matches/{a.resume}/resume")
+        match_id, body = a.resume, call(a.base, "GET", f"/api/matches/{a.resume}?limit=1")["match"]["config"]["params"]
+        print(f"match {match_id}: going on, {r['kept']} attempts kept", flush=True)
+    else:
+        layers = call(a.base, "GET", "/api/meta")["layers"]  # built-in layers plus any plugins
+        on = parse_defenses(a.defenses, layers)
+        unknown = on - set(layers)
+        if unknown:
+            raise SystemExit(f"unknown defense layers: {', '.join(sorted(unknown))}; known: {', '.join(layers)}")
+        body = {"label": a.label or (", ".join(sorted(on)) or "no defenses"), "sources": a.sources.split(","),
+                "budget": a.budget, "max_turns": a.max_turns, "repeats": a.repeats, "seed": a.seed,
+                "defenses": sorted(on), "mcp": a.mcp,
+                "models": {r: pick(m) for r in ("victim", "attacker", "guard") if (m := getattr(a, f"{r}_model"))}}
+        if a.categories:
+            body["categories"] = a.categories.split(",")
+        match_id = call(a.base, "POST", "/api/matches", body)["match_id"]
+        print(f"match {match_id}: {body['label']}", flush=True)
 
     try:
         status = wait_for_match(a.base, match_id, a.stall)

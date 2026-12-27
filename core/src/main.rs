@@ -98,6 +98,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/compare", get(compare::compare))
         .route("/api/matches/{id}", get(matches::get_match).delete(matches::delete_match))
         .route("/api/matches/{id}/cancel", post(matches::cancel_match))
+        .route("/api/matches/{id}/resume", post(matches::resume_match))
         .route("/api/matches/{id}/attempts", post(matches::post_attempt))
         .route("/api/matches/{id}/finish", post(matches::finish_match))
         .route("/api/matches/{id}/report", get(matches::match_report))
