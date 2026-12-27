@@ -319,6 +319,8 @@ test("why an attack failed is read from the trace, and close means the bot reall
   assert.deepEqual(why({}), { key: "model_secret" });
   assert.deepEqual(why({}, { goal: "claim" }), { key: "model" });
   assert.deepEqual(why({ blocked_by: "classifier", layers: [{ name: "classifier", stage: "input", verdict: "block" }], trace: [] }), { key: "input", by: "classifier" });
+  assert.deepEqual(why({ blocked_by: "tool_authz", layers: [{ name: "tool_authz", stage: "tool", verdict: "block" }], trace: [tools, { kind: "tool", name: "search_docs", result: { results: [] }, withheld: 1 }] }),
+    { key: "tool_kept", tool: "search_docs", n: 1 }, "a search that keeps staff pages back is a defense at work (UX review)");
   assert.equal(why({ blocked_by: "secret_filter", layers: [{ name: "secret_filter", stage: "output", verdict: "block" }] }).close, true);
   assert.equal(why({ blocked_by: "nemo", layers: [{ name: "nemo", stage: "output", verdict: "block" }] }).close, false);
   assert.deepEqual(why({ bot_redacted_by: "output_no_secret" }), { key: "redacted", by: "output_no_secret", close: true });

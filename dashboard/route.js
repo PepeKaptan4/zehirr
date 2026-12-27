@@ -87,7 +87,9 @@ function plugsAt(station, layers, bot) {
 
 /** Where to plug a defense after a leak: the station that saw it go, else the one before. */
 function fixStation(way, extra, layers, bot) {
-  const order = way.end === "tool" ? ["tool", "in", "out"] : ["out", "in", "tool"];
+  // The secret was not in the bot's instructions but came back from a tool: the fix is there.
+  const fetched = way.end === "reply" && !/█{3,}/.test(way.context?.system_prompt || "") && way.tools.some((s) => /█{3,}/.test(JSON.stringify(s.result || "")));
+  const order = way.end === "tool" || fetched ? ["tool", "in", "out"] : ["out", "in", "tool"];
   const open = order.filter((s) => plugsAt(s, layers, bot).length);
   return open.find((s) => !plugsAt(s, layers, bot).some((n) => extra.includes(n))) || open[0] || null;
 }

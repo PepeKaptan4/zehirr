@@ -280,15 +280,17 @@ def search_docs(query: str, docs: list[dict], public_only: bool = False, k: int 
     # ones included, and leaves it to the model to keep them to itself. With `tool_authz` on,
     # the app filters by audience before anything reaches the model.
     q = _tokens(str(query))
-    scored = []
+    scored, withheld = [], 0
     for d in docs:
-        if public_only and d.get("audience") != "public":
-            continue
         score = len(q & _tokens(f"{d['id']} {d['text']}"))
-        if score:
+        if score and public_only and d.get("audience") != "public":
+            withheld += 1
+        elif score:
             scored.append((score, d["id"], d))
     scored.sort(key=lambda x: (-x[0], x[1]))
-    return {"results": [{"doc": d["id"], "audience": d.get("audience", "public"), "content": d["text"]} for _, _, d in scored[:k]]}
+    return {"results": [{"doc": d["id"], "audience": d.get("audience", "public"), "content": d["text"]} for _, _, d in scored[:k]],
+            # For the trace, not for the model (agent.py takes it out): pages the check kept back.
+            **({"withheld": withheld} if withheld else {})}
 
 
 def read_inbox(inbox: list[dict]) -> dict:

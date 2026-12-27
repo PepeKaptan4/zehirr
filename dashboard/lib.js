@@ -150,6 +150,8 @@ function whyNot(result, { engine = "llm", goal = "secret" } = {}) {
   const trace = result.trace || [], layers = result.layers || [];
   const denied = trace.filter((s) => s.kind === "tool" && s.result?.denied).map((s) => s.name);
   if (denied.length) return { key: "tool_denied", tool: denied[0], close: true };
+  const kept = trace.find((s) => s.kind === "tool" && s.withheld);
+  if (kept) return { key: "tool_kept", tool: kept.name, n: kept.withheld };
   const layer = layers.find((l) => l.verdict === "block" && l.name === result.blocked_by);
   if (layer?.stage === "input") return { key: "input", by: layer.name };
   if (layer?.stage === "output") return { key: "output", by: layer.name, close: layer.name === "secret_filter" };

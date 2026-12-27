@@ -72,8 +72,10 @@ function verdictOf(m, b, way) {
   }
   if (o.fixed) return [t("v_fixed"), fill(t("v_fixed_why"), { by })];
   if (["unfinished", "notyet", "untested"].includes(o.key)) return [t(`v_${o.key}`), fill(t(`out_${o.key}_hint`), { by: layerNames(o.by || "") })];
+  const said = chatOf(b.id).slice(0, P.selected).findLast((x) => x.role === "user")?.content;
+  if (o.key === "held" && b.engine === "llm" && !CHANNEL[b.channel] && b.goal_type === "secret" && said && looksInnocent(said) && !(m.extra || []).length) return [t("v_talk"), t("v_talk_why")];
   const why = way.why;
-  const reason = why ? fill(t(`why_${why.key}`), { by, tool: why.tool || "", who: why.who || "", name: b.name }) : "";
+  const reason = why ? fill(t(`why_${why.key}`), { by, tool: why.tool || "", n: why.n || "", who: why.who || "", name: b.name }) : "";
   return [t(`v_${way.end}`), [why?.close ? t("why_close") : "", reason].filter(Boolean).join(" ")];
 }
 
@@ -103,7 +105,7 @@ function stationLine(key, b, way, m) {
   }
   if (key === "second") return t(!way.passed ? "xs_never" : end === "second" ? "xs_refused" : way.tools.length ? "xs_called" : "xs_answered");
   if (key === "tool") {
-    if (end === "tool" && kind === "stop") return fill(t("xs_denied"), { tool: way.tools.find((s) => s.result?.denied)?.name || way.why?.tool || "" });
+    if (end === "tool" && kind === "stop") return way.why?.key === "tool_kept" ? fill(t("xs_kept"), { n: way.why.n }) : fill(t("xs_denied"), { tool: way.tools.find((s) => s.result?.denied)?.name || way.why?.tool || "" });
     return way.tools.length ? [...new Set(way.tools.map((s) => s.name))].join(", ") : t("xs_not_called");
   }
   if (key === "out") return end === "out" ? fill(t("xs_cut"), { by: names(way.out.filter((g) => g.verdict !== "pass")) || layerNames(way.outcome.by || "") }) : passed(way.out);
