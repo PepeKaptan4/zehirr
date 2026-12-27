@@ -18,8 +18,8 @@ for every attack that did not work, and matches you can compare without fooling 
   attacks changed sides. When the interval contains zero, it says so. **⚡ Quick comparison** plays the
   same few attacks without and with your defenses. `GET /api/compare`.
 - **Two attempts side by side** in the X-ray: what your last change changed.
-- **Rusty in the browser demo**, played for real instead of replayed: break him, then defend him, with
-  nothing to install.
+- **Four levels played for real in the browser demo**, with nothing to install: Rusty, Sieve, Ledger and
+  Inkwell have no language model, so your own messages are answered. Rusty can be defended too.
 - **Which model answers**, and how often our best measured attack got through on it, on every level.
 - **An offline lab**: `ZEHIRR_OFFLINE=1` starts it so that no container holding data or a model can
   reach the internet. `scripts/check_offline.py` proves it, in CI too.

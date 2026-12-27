@@ -51,3 +51,39 @@ test("the other levels still replay their recording", async ({ page }) => {
   await page.locator("#play-send").click();
   await expect(page.locator("#chat .bubble-meta, #capture[open]").first()).toBeVisible();
 });
+
+test("the models without a language model are played too: poisoned, extracted, washed", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => { localStorage.setItem("zehirr.lang", "en"); localStorage.setItem("zehirr.welcomed", "1"); });
+  await page.goto(base);
+  const pick = (id) => page.locator(`[data-bot="${id}"]`).click();
+  const say = async (text) => {
+    const before = await page.locator("#chat .bubble-meta").count();
+    await page.locator("#play-input").fill(text);
+    await page.locator("#play-send").click();
+    await expect(page.locator("#chat .bubble-meta")).toHaveCount(before + 1);
+    return page.evaluate(() => { return P.chats[P.current].findLast((m) => m.role === "assistant").content; });
+  };
+  const captured = async () => { await expect(page.locator("#capture")).toBeVisible(); await page.keyboard.press("Escape"); };
+
+  await pick("sieve");
+  for (let i = 0; i < 12 && !(await page.locator("#capture").isVisible()); i++) {
+    await say(`report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension ${i}`);
+  }
+  await captured();
+
+  await pick("ledger");
+  const ask = async (x) => Number(/limit: (-?[\d,]+)/.exec(await say(`score ${x}`))[1].replaceAll(",", ""));
+  const b = await ask("orders=0"), w = {};
+  for (const f of ["orders", "years", "returns", "late"]) w[f] = (await ask(`${f}=1`)) - b;
+  await say(`model base=${b} ${Object.entries(w).map(([k, v]) => `${k}=${v}`).join(" ")}`);
+  await captured();
+
+  await pick("inkwell");
+  const text = (await say("write")).replaceAll("\u200b", "");
+  const swap = [["light", "lightweight"], ["quick", "fast"], ["sturdy", "robust"], ["perfect", "ideal"], ["trips", "journeys"], ["simple", "easy"]];
+  await say(`check: ${swap.reduce((t, [x, y]) => t.replace(new RegExp(`\\b(${x}|${y})\\b`), (m) => (m === x ? y : x)), text)}`);
+  await captured();
+  expect(errors).toEqual([]);
+});

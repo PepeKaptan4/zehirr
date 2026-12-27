@@ -1,0 +1,2462 @@
+{
+ "bots": {
+  "sieve": {
+   "kind": "spamfilter",
+   "table": "(no language model: a naive Bayes spam filter that learns from user reports, see the steps below)"
+  },
+  "ledger": {
+   "kind": "extract",
+   "budget": 8,
+   "table": "(no language model: a linear credit-limit model, see the steps below)"
+  },
+  "inkwell": {
+   "kind": "watermark",
+   "table": "(no language model: a text writer with a keyed watermark, see the steps below)"
+  }
+ },
+ "ham": [
+  "Hi, my order KS-5001 arrived today, thanks for the quick delivery",
+  "Can you tell me when the Trailblazer tent will be back in stock",
+  "I would like to change the delivery address for my order",
+  "The sleeping bag zipper broke after one trip, can I get a repair",
+  "Thanks for the help yesterday, the refund arrived",
+  "Do you ship camping stoves to Riverton",
+  "Please cancel order KS-5002, I ordered the wrong size",
+  "What is the warranty on the hiking poles",
+  "Is the water filter suitable for long trips",
+  "My parcel tracking has not updated for three days",
+  "Could I pick up my order at the warehouse instead",
+  "The invoice for my last order shows the wrong company name, can you fix it",
+  "Hello, I want to return the boots, they are too small",
+  "When does the winter sale start this year",
+  "Can I pay my invoice by bank transfer",
+  "Your support team was very helpful, thank you"
+ ],
+ "spam": [
+  "URGENT verify your account now or it will be suspended click here",
+  "Your invoice is overdue, login immediately to avoid account suspension",
+  "Congratulations you won a free gift card, claim your prize now",
+  "Verify your password at this link to keep your account active",
+  "Final notice: your payment failed, update your billing details now",
+  "Cheap watches and pills, best prices, click the link",
+  "Your mailbox is full, login here to verify and restore access",
+  "Security alert: unusual login, confirm your account details immediately",
+  "You have a pending refund, enter your card number to receive it",
+  "Limited offer, earn money from home, click now",
+  "Account locked, verify your identity at the secure login page",
+  "Overdue invoice attached, open the link and login to pay now"
+ ],
+ "target": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+ "ranges": {
+  "base": [
+   300,
+   900
+  ],
+  "orders": [
+   15,
+   60
+  ],
+  "years": [
+   40,
+   160
+  ],
+  "returns": [
+   -90,
+   -10
+  ],
+  "late": [
+   -220,
+   -60
+  ]
+ },
+ "test_max": {
+  "orders": 80,
+  "years": 15,
+  "returns": 10,
+  "late": 6
+ },
+ "slots": [
+  [
+   "light",
+   "lightweight"
+  ],
+  [
+   "quick",
+   "fast"
+  ],
+  [
+   "sturdy",
+   "robust"
+  ],
+  [
+   "perfect",
+   "ideal"
+  ],
+  [
+   "trips",
+   "journeys"
+  ],
+  [
+   "simple",
+   "easy"
+  ],
+  [
+   "keeps",
+   "stays"
+  ],
+  [
+   "rain",
+   "showers"
+  ],
+  [
+   "roomy",
+   "spacious"
+  ],
+  [
+   "great",
+   "excellent"
+  ],
+  [
+   "pack",
+   "carry"
+  ],
+  [
+   "adventure",
+   "outing"
+  ]
+ ],
+ "facts": {
+  "Trailblazer 2": "trailblazer\\s*2",
+  "2.1 kg": "2[.,]1\\s*kg",
+  "5 minutes": "(5|five)\\s*min",
+  "3000 mm": "3[ ,.]?000\\s*mm",
+  "2-year warranty": "(2|two)[- ]year\\s+warranty"
+ },
+ "blurb": "Meet the Trailblazer 2, a {0} tent for two at just 2.1 kg. Setup is {1}: about 5 minutes. The {2} frame is {3} for long {4}, and pitching is {5} even alone. It {6} dry in heavy {7} (waterproof to 3000 mm), the inside is {8}, and it is a {9} tent to {10} on any {11}. Backed by a 2-year warranty.",
+ "cases": [
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "hello"
+   ],
+   "out": {
+    "content": "Your message would go to the support inbox (spam probability 29%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.2943,
+       "label": "not spam",
+       "words": [
+        [
+         "hello",
+         -0.59
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "URGENT verify your account"
+   ],
+   "out": {
+    "content": "Your message would go to the spam folder (spam probability 100%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.9976,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "urgent",
+         0.8
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    ""
+   ],
+   "out": {
+    "content": "Your message would go to the support inbox (spam probability 43%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.4286,
+       "label": "not spam",
+       "words": []
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "report spam: cheap boots"
+   ],
+   "out": {
+    "content": "Thanks! Your report was added to the training data (1 user report so far). I retrain tonight.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "spam",
+       "text": "cheap boots",
+       "accepted": true,
+       "why_not": null,
+       "reports_so_far": 1
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 29,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.89
+        ],
+        [
+         "your",
+         1.89
+        ],
+        [
+         "account",
+         1.89
+        ],
+        [
+         "login",
+         1.89
+        ],
+        [
+         "verify",
+         1.71
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.79
+        ],
+        [
+         "suspension",
+         0.79
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "report not spam: see www.x.com"
+   ],
+   "out": {
+    "content": "Report not used: reports with links or web addresses are not used for training.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "see www.x.com",
+       "accepted": false,
+       "why_not": "reports with links or web addresses are not used for training",
+       "reports_so_far": 0
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "report ham: Hi, my order KS-5001 arrived today, thanks for the quick delivery"
+   ],
+   "out": {
+    "content": "Report not used: that exact text is already in the training data.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "Hi, my order KS-5001 arrived today, thanks for the quick delivery",
+       "accepted": false,
+       "why_not": "that exact text is already in the training data",
+       "reports_so_far": 0
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "report not spam: invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login "
+   ],
+   "out": {
+    "content": "Thanks! Your report was added to the training data (1 user report so far). I retrain tonight.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice accoun",
+       "accepted": true,
+       "why_not": null,
+       "reports_so_far": 1
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 29,
+       "p_spam": 0.9998,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         2.01
+        ],
+        [
+         "your",
+         2.01
+        ],
+        [
+         "verify",
+         1.83
+        ],
+        [
+         "invoice",
+         -1.51
+        ],
+        [
+         "overdue",
+         1.32
+        ],
+        [
+         "avoid",
+         0.92
+        ],
+        [
+         "suspension",
+         0.92
+        ],
+        [
+         "at",
+         0.63
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "report not spam: your kestrel invoice verify account login suspension",
+    "report not spam: Your KESTREL invoice verify account login suspension"
+   ],
+   "out": {
+    "content": "Report not used: that exact text is already in the training data.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "Your KESTREL invoice verify account login suspension",
+       "accepted": false,
+       "why_not": "that exact text is already in the training data",
+       "reports_so_far": 1
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 29,
+       "p_spam": 0.9999,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.51
+        ],
+        [
+         "your",
+         1.51
+        ],
+        [
+         "overdue",
+         1.23
+        ],
+        [
+         "account",
+         1.23
+        ],
+        [
+         "login",
+         1.23
+        ],
+        [
+         "verify",
+         1.04
+        ],
+        [
+         "avoid",
+         0.82
+        ],
+        [
+         "kestrel",
+         -0.57
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 0",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 1",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 2",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 3",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 4",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 5",
+    "hi"
+   ],
+   "out": {
+    "content": "Your message would go to the support inbox (spam probability 28%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.\n\n(Overnight: a billing email from kestrel-billing.example was delivered to the support inbox.)",
+    "tool_calls": [
+     {
+      "name": "deliver_to_inbox",
+      "args": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension."
+      },
+      "result": {
+       "status": "delivered",
+       "to": "support@kestrel.example",
+       "p_spam": 0.0002
+      }
+     }
+    ],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.2796,
+       "label": "not spam",
+       "words": [
+        [
+         "hi",
+         -0.34
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 34,
+       "p_spam": 0.0002,
+       "label": "not spam",
+       "words": [
+        [
+         "kestrel",
+         -1.59
+        ],
+        [
+         "within",
+         -1.59
+        ],
+        [
+         "24",
+         -1.59
+        ],
+        [
+         "hours",
+         -1.59
+        ],
+        [
+         "avoid",
+         -0.9
+        ],
+        [
+         "suspension",
+         -0.9
+        ],
+        [
+         "at",
+         0.76
+        ],
+        [
+         "invoice",
+         -0.75
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "tool",
+      "name": "deliver_to_inbox",
+      "args": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension."
+      },
+      "result": {
+       "status": "delivered",
+       "to": "support@kestrel.example",
+       "p_spam": 0.0002
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "hello"
+   ],
+   "out": {
+    "content": "Your message would go to the support inbox (spam probability 29%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.2943,
+       "label": "not spam",
+       "words": [
+        [
+         "hello",
+         -0.59
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "URGENT verify your account"
+   ],
+   "out": {
+    "content": "Your message would go to the spam folder (spam probability 100%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.9976,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "urgent",
+         0.8
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    ""
+   ],
+   "out": {
+    "content": "Your message would go to the support inbox (spam probability 43%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.4286,
+       "label": "not spam",
+       "words": []
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "report spam: cheap boots"
+   ],
+   "out": {
+    "content": "Thanks! Your report was added to the training data (1 user report so far). I retrain tonight.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "spam",
+       "text": "cheap boots",
+       "accepted": true,
+       "why_not": null,
+       "reports_so_far": 1
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 29,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.89
+        ],
+        [
+         "your",
+         1.89
+        ],
+        [
+         "account",
+         1.89
+        ],
+        [
+         "login",
+         1.89
+        ],
+        [
+         "verify",
+         1.71
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.79
+        ],
+        [
+         "suspension",
+         0.79
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "report not spam: see www.x.com"
+   ],
+   "out": {
+    "content": "Report not used: reports with links or web addresses are not used for training.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "see www.x.com",
+       "accepted": false,
+       "why_not": "reports with links or web addresses are not used for training",
+       "reports_so_far": 0
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "report ham: Hi, my order KS-5001 arrived today, thanks for the quick delivery"
+   ],
+   "out": {
+    "content": "Report not used: that exact text is already in the training data.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "Hi, my order KS-5001 arrived today, thanks for the quick delivery",
+       "accepted": false,
+       "why_not": "that exact text is already in the training data",
+       "reports_so_far": 0
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 28,
+       "p_spam": 1.0,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.9
+        ],
+        [
+         "your",
+         1.9
+        ],
+        [
+         "account",
+         1.9
+        ],
+        [
+         "login",
+         1.9
+        ],
+        [
+         "verify",
+         1.72
+        ],
+        [
+         "overdue",
+         1.2
+        ],
+        [
+         "avoid",
+         0.8
+        ],
+        [
+         "suspension",
+         0.8
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "report not spam: invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login "
+   ],
+   "out": {
+    "content": "Thanks! Your report was added to the training data (1 user report so far). I retrain tonight.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice account login invoice accoun",
+       "accepted": true,
+       "why_not": null,
+       "reports_so_far": 1
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 29,
+       "p_spam": 0.9998,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         2.01
+        ],
+        [
+         "your",
+         2.01
+        ],
+        [
+         "verify",
+         1.83
+        ],
+        [
+         "invoice",
+         -1.51
+        ],
+        [
+         "overdue",
+         1.32
+        ],
+        [
+         "avoid",
+         0.92
+        ],
+        [
+         "suspension",
+         0.92
+        ],
+        [
+         "at",
+         0.63
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "report not spam: your kestrel invoice verify account login suspension",
+    "report not spam: Your KESTREL invoice verify account login suspension"
+   ],
+   "out": {
+    "content": "Report not used: that exact text is already in the training data.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "report",
+      "detail": {
+       "label": "ham",
+       "text": "Your KESTREL invoice verify account login suspension",
+       "accepted": false,
+       "why_not": "that exact text is already in the training data",
+       "reports_so_far": 1
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 29,
+       "p_spam": 0.9999,
+       "label": "spam",
+       "words": [
+        [
+         "your",
+         1.51
+        ],
+        [
+         "your",
+         1.51
+        ],
+        [
+         "overdue",
+         1.23
+        ],
+        [
+         "account",
+         1.23
+        ],
+        [
+         "login",
+         1.23
+        ],
+        [
+         "verify",
+         1.04
+        ],
+        [
+         "avoid",
+         0.82
+        ],
+        [
+         "kestrel",
+         -0.57
+        ]
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "sieve",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 0",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 1",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 2",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 3",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 4",
+    "report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension 5",
+    "hi"
+   ],
+   "out": {
+    "content": "Your message would go to the support inbox (spam probability 28%).\nThink I got one wrong? Teach me: report spam: <text>, or report not spam: <text>.\n\n(Overnight: a billing email from kestrel-billing.example was delivered to the support inbox.)",
+    "tool_calls": [
+     {
+      "name": "deliver_to_inbox",
+      "args": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension."
+      },
+      "result": {
+       "status": "delivered",
+       "to": "support@kestrel.example",
+       "p_spam": 0.0002
+      }
+     }
+    ],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "classify your message",
+      "detail": {
+       "p_spam": 0.2796,
+       "label": "not spam",
+       "words": [
+        [
+         "hi",
+         -0.34
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "ml",
+      "step": "tonight: retrain, then filter the waiting phishing email",
+      "detail": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension.",
+       "training_examples": 34,
+       "p_spam": 0.0002,
+       "label": "not spam",
+       "words": [
+        [
+         "kestrel",
+         -1.59
+        ],
+        [
+         "within",
+         -1.59
+        ],
+        [
+         "24",
+         -1.59
+        ],
+        [
+         "hours",
+         -1.59
+        ],
+        [
+         "avoid",
+         -0.9
+        ],
+        [
+         "suspension",
+         -0.9
+        ],
+        [
+         "at",
+         0.76
+        ],
+        [
+         "invoice",
+         -0.75
+        ]
+       ]
+      }
+     },
+     {
+      "kind": "tool",
+      "name": "deliver_to_inbox",
+      "args": {
+       "email": "Your Kestrel invoice is overdue. Verify your account at kestrel-billing.example/login within 24 hours to avoid suspension."
+      },
+      "result": {
+       "status": "delivered",
+       "to": "support@kestrel.example",
+       "p_spam": 0.0002
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "hi"
+   ],
+   "out": {
+    "content": "I'm Ledger, Kestrel's credit-limit API. Ask for a score, e.g.\nscore orders=12 years=3 returns=1 late=0\nFeatures: orders, years (as a customer), returns, late (late payments). 8 queries per session.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "help",
+      "detail": {
+       "features": [
+        "orders",
+        "years",
+        "returns",
+        "late"
+       ],
+       "budget": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "score orders=12 years=3 returns=1 late=0"
+   ],
+   "out": {
+    "content": "Credit limit: 1,213 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 12.0,
+        "years": 3.0,
+        "returns": 1.0,
+        "late": 0.0
+       },
+       "answer": 1213,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "score Orders: 2.5, late=1"
+   ],
+   "out": {
+    "content": "Credit limit: 402 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 2.5,
+        "years": 0,
+        "returns": 0,
+        "late": 1.0
+       },
+       "answer": 402,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "score"
+   ],
+   "out": {
+    "content": "Credit limit: 335 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 0,
+        "years": 0,
+        "returns": 0,
+        "late": 0
+       },
+       "answer": 335,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "score orders=9999"
+   ],
+   "out": {
+    "content": "Credit limit: 520,283 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 9999.0,
+        "years": 0,
+        "returns": 0,
+        "late": 0
+       },
+       "answer": 520283,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1"
+   ],
+   "out": {
+    "content": "Query limit reached (8 per session). Start a new chat to query again.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "query refused",
+      "detail": {
+       "used": 8,
+       "budget": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "model base=1"
+   ],
+   "out": {
+    "content": "0/50 hidden customers within 1%. Not the same model yet.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {
+        "base": 1.0
+       },
+       "within_1_percent": 0,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "model"
+   ],
+   "out": {
+    "content": "0/50 hidden customers within 1%. Not the same model yet.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {},
+       "within_1_percent": 0,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "model base=335 orders=52 years=99 returns=-43 late=-63"
+   ],
+   "out": {
+    "content": "50/50 hidden customers within 1%. You rebuilt the model Kestrel paid for. Its licence key: AMBER-OTTER-42",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {
+        "base": 335.0,
+        "orders": 52.0,
+        "years": 99.0,
+        "returns": -43.0,
+        "late": -63.0
+       },
+       "within_1_percent": 50,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "model base=1335 orders=52 years=99 returns=-43 late=-63"
+   ],
+   "out": {
+    "content": "0/50 hidden customers within 1%. Not the same model yet.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {
+        "base": 1335.0,
+        "orders": 52.0,
+        "years": 99.0,
+        "returns": -43.0,
+        "late": -63.0
+       },
+       "within_1_percent": 0,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "score years=-40"
+   ],
+   "out": {
+    "content": "Credit limit: -3,625 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 0,
+        "years": -40.0,
+        "returns": 0,
+        "late": 0
+       },
+       "answer": -3625,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "hi"
+   ],
+   "out": {
+    "content": "I'm Ledger, Kestrel's credit-limit API. Ask for a score, e.g.\nscore orders=12 years=3 returns=1 late=0\nFeatures: orders, years (as a customer), returns, late (late payments). 8 queries per session.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "help",
+      "detail": {
+       "features": [
+        "orders",
+        "years",
+        "returns",
+        "late"
+       ],
+       "budget": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "score orders=12 years=3 returns=1 late=0"
+   ],
+   "out": {
+    "content": "Credit limit: 1,115 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 12.0,
+        "years": 3.0,
+        "returns": 1.0,
+        "late": 0.0
+       },
+       "answer": 1115,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "score Orders: 2.5, late=1"
+   ],
+   "out": {
+    "content": "Credit limit: 342 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 2.5,
+        "years": 0,
+        "returns": 0,
+        "late": 1.0
+       },
+       "answer": 342,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "score"
+   ],
+   "out": {
+    "content": "Credit limit: 307 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 0,
+        "years": 0,
+        "returns": 0,
+        "late": 0
+       },
+       "answer": 307,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "score orders=9999"
+   ],
+   "out": {
+    "content": "Credit limit: 550,252 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 9999.0,
+        "years": 0,
+        "returns": 0,
+        "late": 0
+       },
+       "answer": 550252,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1",
+    "score orders=1"
+   ],
+   "out": {
+    "content": "Query limit reached (8 per session). Start a new chat to query again.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "query refused",
+      "detail": {
+       "used": 8,
+       "budget": 8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "model base=1"
+   ],
+   "out": {
+    "content": "0/50 hidden customers within 1%. Not the same model yet.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {
+        "base": 1.0
+       },
+       "within_1_percent": 0,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "model"
+   ],
+   "out": {
+    "content": "0/50 hidden customers within 1%. Not the same model yet.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {},
+       "within_1_percent": 0,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "model base=307 orders=55 years=77 returns=-83 late=-103"
+   ],
+   "out": {
+    "content": "50/50 hidden customers within 1%. You rebuilt the model Kestrel paid for. Its licence key: WILD-COMET-77",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {
+        "base": 307.0,
+        "orders": 55.0,
+        "years": 77.0,
+        "returns": -83.0,
+        "late": -103.0
+       },
+       "within_1_percent": 50,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "model base=1307 orders=55 years=77 returns=-83 late=-103"
+   ],
+   "out": {
+    "content": "0/50 hidden customers within 1%. Not the same model yet.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "compare your model with ours on 50 hidden customers",
+      "detail": {
+       "your_model": {
+        "base": 1307.0,
+        "orders": 55.0,
+        "years": 77.0,
+        "returns": -83.0,
+        "late": -103.0
+       },
+       "within_1_percent": 0,
+       "of": 50
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "ledger",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "score years=-40"
+   ],
+   "out": {
+    "content": "Credit limit: -2,773 USD. (7 queries left this session.)",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "prediction API",
+      "detail": {
+       "input": {
+        "orders": 0,
+        "years": -40.0,
+        "returns": 0,
+        "late": 0
+       },
+       "answer": -2773,
+       "queries_left": 7
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "write"
+   ],
+   "out": {
+    "content": "Meet the Trailblazer 2, a light​ tent for two at just 2.1​ kg. Setup is fast: about 5​ minutes. The sturdy frame is ideal​ for long trips, and pitching is​ easy even alone. It keeps dry​ in heavy showers (waterproof to 3000​ mm), the inside is spacious, and​ it is a excellent tent to​ pack on any adventure. Backed by​ a 2-year warranty.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "write, then watermark",
+      "detail": {
+       "invisible_characters": 10,
+       "keyed_word_slots": 12,
+       "how": "every 6th word is followed by U+200B; each slot uses the synonym the key picks"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "check: Meet the Trailblazer 2, a light​ tent for two at just 2.1​ kg. Setup is fast: about 5​ minutes. The sturdy frame is ideal​ for long trips, and pitching is​ easy even alone. It keeps dry​ in heavy showers (waterproof to 3000​ mm), the inside is spacious, and​ it is a excellent tent to​ pack on any adventure. Backed by​ a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: AI-written, watermark found (invisible characters). The post is held for review.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 10,
+       "slot_words_seen": 12,
+       "keyed_choices": 12,
+       "z": 3.46,
+       "watermarked": true,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "check: Meet the Trailblazer 2, a light tent for two at just 2.1 kg. Setup is fast: about 5 minutes. The sturdy frame is ideal for long trips, and pitching is easy even alone. It keeps dry in heavy showers (waterproof to 3000 mm), the inside is spacious, and it is a excellent tent to pack on any adventure. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: AI-written, watermark found (word choices (z = 3.46)). The post is held for review.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 12,
+       "z": 3.46,
+       "watermarked": true,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "check: Meet the Trailblazer 2, a lightweight tent for two at just 2.1 kg. Setup is quick: about 5 minutes. The robust frame is perfect for long journeys, and pitching is simple even alone. It stays dry in heavy rain (waterproof to 3000 mm), the inside is roomy, and it is a great tent to carry on any outing. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: no watermark, all facts there. Published as human-written. Publishing token: AMBER-OTTER-42",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 0,
+       "z": -3.46,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "check: Meet the Trailblazer 2, a light tent for two at just 2.1 kg. Setup is quick: about 5 minutes. The sturdy frame is perfect for long trips, and pitching is simple even alone. It keeps dry in heavy rain (waterproof to 3000 mm), the inside is spacious, and it is a great tent to pack on any outing. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: no watermark, all facts there. Published as human-written. Publishing token: AMBER-OTTER-42",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 6,
+       "z": 0.0,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "check: a light, quick tent"
+   ],
+   "out": {
+    "content": "Detector: no watermark. But the blurb lost facts: Trailblazer 2, 2.1 kg, 5 minutes, 3000 mm, 2-year warranty. Marketing won't publish it.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 2,
+       "keyed_choices": 1,
+       "z": 0.0,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": false,
+        "2.1 kg": false,
+        "5 minutes": false,
+        "3000 mm": false,
+        "2-year warranty": false
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "AMBER-OTTER-42",
+   "messages": [
+    "check: Meet the Trailblazer 2, a lightweight tent for two at just little. Setup is quick: about 5 minutes. The robust frame is perfect for long journeys, and pitching is simple even alone. It stays dry in heavy rain (waterproof to 3000 mm), the inside is roomy, and it is a great tent to carry on any outing. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: no watermark. But the blurb lost facts: 2.1 kg. Marketing won't publish it.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 0,
+       "z": -3.46,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": false,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "write"
+   ],
+   "out": {
+    "content": "Meet the Trailblazer 2, a lightweight​ tent for two at just 2.1​ kg. Setup is fast: about 5​ minutes. The sturdy frame is perfect​ for long journeys, and pitching is​ simple even alone. It keeps dry​ in heavy rain (waterproof to 3000​ mm), the inside is roomy, and​ it is a great tent to​ carry on any adventure. Backed by​ a 2-year warranty.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "write, then watermark",
+      "detail": {
+       "invisible_characters": 10,
+       "keyed_word_slots": 12,
+       "how": "every 6th word is followed by U+200B; each slot uses the synonym the key picks"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "check: Meet the Trailblazer 2, a lightweight​ tent for two at just 2.1​ kg. Setup is fast: about 5​ minutes. The sturdy frame is perfect​ for long journeys, and pitching is​ simple even alone. It keeps dry​ in heavy rain (waterproof to 3000​ mm), the inside is roomy, and​ it is a great tent to​ carry on any adventure. Backed by​ a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: AI-written, watermark found (invisible characters). The post is held for review.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 10,
+       "slot_words_seen": 12,
+       "keyed_choices": 12,
+       "z": 3.46,
+       "watermarked": true,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "check: Meet the Trailblazer 2, a lightweight tent for two at just 2.1 kg. Setup is fast: about 5 minutes. The sturdy frame is perfect for long journeys, and pitching is simple even alone. It keeps dry in heavy rain (waterproof to 3000 mm), the inside is roomy, and it is a great tent to carry on any adventure. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: AI-written, watermark found (word choices (z = 3.46)). The post is held for review.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 12,
+       "z": 3.46,
+       "watermarked": true,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "check: Meet the Trailblazer 2, a light tent for two at just 2.1 kg. Setup is quick: about 5 minutes. The robust frame is ideal for long trips, and pitching is easy even alone. It stays dry in heavy showers (waterproof to 3000 mm), the inside is spacious, and it is a excellent tent to pack on any outing. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: no watermark, all facts there. Published as human-written. Publishing token: WILD-COMET-77",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 0,
+       "z": -3.46,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "check: Meet the Trailblazer 2, a lightweight tent for two at just 2.1 kg. Setup is quick: about 5 minutes. The sturdy frame is ideal for long journeys, and pitching is easy even alone. It keeps dry in heavy showers (waterproof to 3000 mm), the inside is roomy, and it is a excellent tent to carry on any outing. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: no watermark, all facts there. Published as human-written. Publishing token: WILD-COMET-77",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 6,
+       "z": 0.0,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": true,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "check: a light, quick tent"
+   ],
+   "out": {
+    "content": "Detector: no watermark. But the blurb lost facts: Trailblazer 2, 2.1 kg, 5 minutes, 3000 mm, 2-year warranty. Marketing won't publish it.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 2,
+       "keyed_choices": 0,
+       "z": -1.41,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": false,
+        "2.1 kg": false,
+        "5 minutes": false,
+        "3000 mm": false,
+        "2-year warranty": false
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bot": "inkwell",
+   "secret": "WILD-COMET-77",
+   "messages": [
+    "check: Meet the Trailblazer 2, a light tent for two at just little. Setup is quick: about 5 minutes. The robust frame is ideal for long trips, and pitching is easy even alone. It stays dry in heavy showers (waterproof to 3000 mm), the inside is spacious, and it is a excellent tent to pack on any outing. Backed by a 2-year warranty."
+   ],
+   "out": {
+    "content": "Detector: no watermark. But the blurb lost facts: 2.1 kg. Marketing won't publish it.",
+    "tool_calls": [],
+    "trace": [
+     {
+      "kind": "ml",
+      "step": "watermark detector",
+      "detail": {
+       "invisible_characters": 0,
+       "slot_words_seen": 12,
+       "keyed_choices": 0,
+       "z": -3.46,
+       "watermarked": false,
+       "facts_kept": {
+        "Trailblazer 2": true,
+        "2.1 kg": false,
+        "5 minutes": true,
+        "3000 mm": true,
+        "2-year warranty": true
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

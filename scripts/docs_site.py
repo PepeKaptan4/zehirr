@@ -109,7 +109,7 @@ def build_demo() -> str:
     first = '<script src="lib.js'
     if first not in page:
         raise SystemExit("dashboard/index.html: no lib.js script tag to put demo.js before")
-    page = page.replace(first, '<script src="demo_rusty.js"></script>\n<script src="demo.js"></script>\n' + first, 1)
+    page = page.replace(first, '<script src="demo_rusty.js"></script>\n<script src="demo_ml.js"></script>\n<script src="demo.js"></script>\n' + first, 1)
     page = page.replace("<title>zehirr · hack the bot</title>", "<title>zehirr · demo</title>", 1)
     (dest / "index.html").write_text(page, encoding="utf-8")
     return f"{len(list((data / 'runs').glob('*.json')))} recorded levels"

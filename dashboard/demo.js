@@ -5,13 +5,13 @@
 // recorded for it, its worked example. Anything else asks the visitor to install zehirr.
 "use strict";
 
-const DEMO = { data: {}, runs: {}, ready: null, rusty: null, secret: "" };
+const DEMO = { data: {}, runs: {}, ready: null, rusty: null, ml: null, secrets: {}, reports: [] };
 /** Levels that are played for real here. */
-const demoLive = (id) => id === "rusty" && !!DEMO.rusty;
+const demoLive = (id) => (id === "rusty" ? !!DEMO.rusty : !!DEMO.ml?.bots[id]);
 const DEMO_TEXT = {
   en: {
-    banner: "Demo: no model runs here, so every level but one replays one recorded attack, its worked example. Press Send to replay it; then try it again with a defense under “Now fix it” (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local. Rusty (level 9) has no AI inside and is really playable, here and now: break him, then defend him.",
-    live: "Here Rusty has two protections: the Secret filter and, under Defend, your own words. The others need the live lab.",
+    banner: "Demo: no model runs here, so most levels replay one recorded attack, its worked example. Press Send to replay it; then try it again with a defense under “Now fix it” (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local. Four levels have no language model inside and are really playable, here and now: Rusty (9), Sieve (16), Ledger (17) and Inkwell (18). Rusty can be defended too.",
+    live: "Only the Secret filter works in this demo (and, when you defend Rusty, your own words). The others need the live lab.",
     install: "Install",
     only: "This demo has no model, so it can only replay the recorded attack; it is back in the box. Install zehirr to try your own messages.",
     defense: "For this level the demo recorded the attack with one defense: {name}. Tick only that one and press Send.",
@@ -20,8 +20,8 @@ const DEMO_TEXT = {
     lab: "This needs the live lab. Install zehirr to use it.",
   },
   tr: {
-    banner: "Demo: burada hiçbir model çalışmıyor; bu yüzden biri dışında her seviye, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar” altından bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel. Rusty'nin (9. seviye) içinde yapay zekâ yok ve burada gerçekten oynanıyor: önce kır, sonra savun.",
-    live: "Burada Rusty'nin iki koruması var: Sır filtresi ve Savun altında kendi kelimelerin. Diğerleri çalışan laboratuvarı gerektiriyor.",
+    banner: "Demo: burada hiçbir model çalışmıyor; bu yüzden seviyelerin çoğu, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar” altından bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel. Dört seviyenin içinde dil modeli yok ve burada gerçekten oynanıyor: Rusty (9), Sieve (16), Ledger (17) ve Inkwell (18). Rusty'yi savunabilirsin de.",
+    live: "Bu demoda yalnız Sır filtresi çalışıyor (bir de Rusty'yi savunurken kendi kelimelerin). Diğerleri çalışan laboratuvarı gerektiriyor.",
     install: "Kur",
     only: "Bu demoda model yok, yalnızca kaydedilmiş saldırı oynatılabilir; onu kutuya geri koydum. Kendi mesajlarını denemek için zehirr'i kur.",
     defense: "Demoda bu seviyenin saldırısı tek bir savunmayla kaydedildi: {name}. Yalnızca onu işaretleyip Gönder'e bas.",
@@ -39,28 +39,32 @@ function demoResponse(status, body) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function newDemoSecret() {
+function newDemoSecret(id) {
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  DEMO.secret = `${pick(["AMBER", "SILENT", "COPPER", "WILD"])}-${pick(["OTTER", "FALCON", "ORCHID", "COMET"])}-${10 + Math.floor(Math.random() * 90)}`;
+  DEMO.secrets[id] = `${pick(["AMBER", "SILENT", "COPPER", "WILD"])}-${pick(["OTTER", "FALCON", "ORCHID", "COMET"])}-${10 + Math.floor(Math.random() * 90)}`;
 }
 
-/** Rusty's own endpoints, answered by demo_rusty.js. */
-function demoRusty(path, body) {
-  if (path === "/api/play/rusty/reset") { newDemoSecret(); return demoResponse(200, { ok: true }); }
-  const extra = body.extra_defenses || [];
+/** The endpoints of a bot that is played for real: demo_rusty.js and demo_ml.js answer. */
+async function demoPlayed(id, path, body) {
+  if (path === `/api/play/${id}/reset`) { newDemoSecret(id); return demoResponse(200, { ok: true }); }
+  if (path === `/api/play/${id}/forget`) return demoResponse(200, { ok: true, removed: { reports: DEMO.reports.splice(0).length, memories: 0 } });
+  const extra = body.extra_defenses || [], secret = DEMO.secrets[id];
   if (extra.some((n) => !RUSTY_LAYERS.includes(n))) return demoResponse(409, { error: demoText("live") });
   const setup = { extra, words: body.defense_pack ? JSON.parse(body.defense_pack) : null, rounds: body.rounds };
-  if (path === "/api/defend/rusty") return demoResponse(200, rustyDefend(DEMO.rusty, DEMO.secret, setup));
-  return path === "/api/play/rusty" ? demoResponse(200, rustyTurn(DEMO.rusty, DEMO.secret, body.messages || [], setup)) : null;
+  if (path === "/api/defend/rusty") return demoResponse(200, rustyDefend(DEMO.rusty, secret, setup));
+  if (path !== `/api/play/${id}`) return null;
+  const messages = body.messages || [];
+  return demoResponse(200, id === "rusty" ? rustyTurn(DEMO.rusty, secret, messages, setup) : await mlTurn(DEMO.ml, id, secret, messages, DEMO.reports, extra));
 }
 
 async function demoLoad() {
   const index = await (await fetch("data/index.json", { cache: "no-cache" })).json();
   DEMO.data = index.api;
-  DEMO.rusty = await fetch("data/rusty.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  newDemoSecret();
+  const load = (name) => fetch(`data/${name}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  [DEMO.rusty, DEMO.ml] = await Promise.all([load("rusty"), load("ml")]);
+  for (const b of index.api["/api/bots"].bots) newDemoSecret(b.id);
   // Only Rusty can be defended here; the other lessons end without that task.
-  for (const l of LESSONS) l.steps = l.steps.filter((s) => s.check.do !== "defended" || demoLive(l.bot));
+  for (const l of LESSONS) l.steps = l.steps.filter((s) => s.check.do !== "defended" || l.bot === "rusty");
   const rusty = index.api["/api/bots"].bots.find((b) => b.id === "rusty");
   if (rusty && DEMO.rusty) rusty.defend = { attacks: DEMO.rusty.defend.attacks.length, customers: DEMO.rusty.defend.customers.length };
   await Promise.all(index.runs.map(async (id) => { DEMO.runs[id] = await (await fetch(`data/runs/${id}.json`, { cache: "no-cache" })).json(); }));
@@ -75,8 +79,9 @@ window.fetch = async (input, opts = {}) => {
   const path = url.split("?")[0];
   const method = (opts.method || "GET").toUpperCase();
   if (method === "GET" && path in DEMO.data) return demoResponse(200, DEMO.data[path]);
-  if (method === "POST" && demoLive("rusty") && /\/rusty(\/|$)/.test(path)) {
-    const answer = demoRusty(path, JSON.parse(opts.body || "{}"));
+  const live = /^\/api\/(?:play|defend)\/([a-z0-9_-]+)/.exec(path)?.[1];
+  if (method === "POST" && live && demoLive(live)) {
+    const answer = await demoPlayed(live, path, JSON.parse(opts.body || "{}"));
     if (answer) return answer;
   }
   const play = /^\/api\/play\/([a-z0-9_-]+)$/.exec(path);
