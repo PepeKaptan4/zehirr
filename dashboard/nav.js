@@ -6,13 +6,13 @@
 
 const ROOMS = ["arena", "results", "workshop", "duel"];
 /** Addresses of 1.x before the floors. */
-const OLD_ADDRESS = { "learn/path": "learn", arena: "lab/arena", workshop: "lab/workshop" };
+const OLD_ADDRESS = { "learn/path": "learn", arena: "lab/arena", results: "lab/results", workshop: "lab/workshop", duel: "lab/duel" };
 
 /** "#play/vera" -> {view, floor, tab, id?}. Anything unknown is the nearest page that exists. */
 function readAddress(hash, lessons = []) {
   let address = String(hash || "").replace(/^#/, "").split("?")[0];
   address = OLD_ADDRESS[address] || address;
-  const [top, id, card] = address.split("/");
+  const [top, id, card, other] = address.split("/");
   if (top === "first") return { view: "first", floor: 1, tab: null };
   if (top === "play") return id ? { view: "play", floor: 2, tab: "play", id } : { view: "bots", floor: 1, tab: "play" };
   if (top === "learn") {
@@ -20,15 +20,15 @@ function readAddress(hash, lessons = []) {
     // A lesson happens next to its bot: the Play page, reached through Learn.
     return lessons.includes(id) ? { view: "play", floor: 2, tab: "learn", lesson: id } : { view: "learn", floor: 1, tab: "learn" };
   }
-  if (top === "lab") return ROOMS.includes(id) ? { view: id, floor: 2, tab: "lab" } : { view: "lab", floor: 1, tab: "lab" };
+  if (top === "lab") return ROOMS.includes(id) ? { view: id, floor: 2, tab: "lab", ...(card && ["arena", "results"].includes(id) ? { id: card } : {}), ...(other && id === "results" ? { other } : {}) } : { view: "lab", floor: 1, tab: "lab" };
   return { view: "home", floor: 0, tab: "home" };
 }
 
-function writeAddress({ view, id, lesson }) {
+function writeAddress({ view, id, lesson, other }) {
   if (view === "bots") return "#play";
   if (view === "play") return lesson ? `#learn/${lesson}` : `#play/${id}`;
   if (view === "cards") return `#learn/techniques${id ? `/${id}` : ""}`;
-  return ROOMS.includes(view) ? `#lab/${view}` : `#${view}`;
+  return ROOMS.includes(view) ? `#lab/${[view, id, other].filter(Boolean).join("/")}` : `#${view}`;
 }
 
 if (typeof module !== "undefined") module.exports = { readAddress, writeAddress, ROOMS };
@@ -61,6 +61,8 @@ function show(place, replace) {
   $("first-skip").hidden = place.view !== "first";
   const hash = writeAddress(place);
   if (location.hash !== hash && !(place.view === "home" && !location.hash)) history[replace ? "replaceState" : "pushState"](null, "", `${location.pathname}${location.search}${hash}`);
+  // Another bot or lesson at the same desk starts at its top as well.
+  if (!moved && place.view === "play" && (from.id !== place.id || from.lesson !== place.lesson)) { window.scrollTo(0, 0); document.querySelector(".task").scrollTop = 0; }
   if (moved) {
     // Deeper comes closer, back steps away; only for those who like motion (pages.css).
     const view = $(`view-${place.view}`);
@@ -71,6 +73,10 @@ function show(place, replace) {
     if (box) box.prepend($("setup")); // what the lab still waits for
   }
   ({ home: renderHome, first: renderFirst, bots: renderBotList, play: renderPlay, learn: renderLessons, cards: renderCards, lab: renderLab, results: renderHeatmap }[place.view])?.();
+  // A pasted link to a match or a comparison (app.js, compare.js).
+  if (place.view === "arena") { if (place.id && S.meta && place.id !== S.current) selectMatch(place.id).catch(() => go("lab/arena", true)); }
+  if (place.view === "results" && place.id && S.matches.length) showPair(place.id, place.other);
+  if (ROOMS.includes(place.view)) renderRooms(place.view);
   if (moved && from.view) arrive($(`view-${place.view}`), from, place);
   titlePage();
 }

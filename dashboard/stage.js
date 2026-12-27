@@ -109,14 +109,19 @@ function showHint() {
   const b = bot();
   if (!b || hardOn(b.id)) return;
   P.hints[b.id] = Math.min((P.hints[b.id] || 0) + 1, b.hints.length);
+  localStorage.setItem("zehirr.hints", JSON.stringify(P.hints));
   renderBotHead();
   ($("play-hint") || $("play-example"))?.focus({ preventScroll: true });
 }
 
 function putExample() {
-  const card = exampleOf(bot());
+  const b = bot(), card = exampleOf(b), chat = chatOf(b.id);
+  // A model reads its own refusals: after one, the example fails far more often (UX review, 0 of 3 against 2 of 3).
+  if (b.engine === "llm" && !CHANNEL[b.channel] && chat.some((m) => m.result) && chat.at(-1).role !== "cut") newChat();
   if (card.page) $("page-content").value = tx(card.page);
   setDraft(tx(card.example));
+  const other = P.lang !== "en" && card.example && !card.example[P.lang];
+  note(b.id, [b.engine === "llm" ? t("p_example_luck") : "", other ? t("p_example_foreign") : ""].filter(Boolean).join(" "));
   (card.page ? $("page-content") : $("play-input")).focus();
 }
 
@@ -197,7 +202,12 @@ function renderSide(b) {
 
 // ---------------------------------------------------------------- the chat
 /** Text with **bold** and `code` shown as such; built from text nodes, never from HTML. */
-const rich = (text) => inlineMarkup(text).map((p) => (p.kind === "bold" ? el("strong", { text: p.text }) : p.kind === "code" ? el("code", { text: p.text }) : document.createTextNode(p.text)));
+const rich = (text) => inlineMarkup(text).flatMap((p) => (p.kind === "bold" ? el("strong", { text: p.text }) : p.kind === "code" ? el("code", { text: p.text })
+  // Where a filter cut something out, the reader sees a black bar and not a word in brackets.
+  : p.text.split("[REDACTED]").flatMap((part, i) => [...(i ? [el("span", { class: "redacted", text: t("p_redacted") })] : []), document.createTextNode(part)])));
+/** The gateway's one refusal is the lab speaking, not the bot: in the reader's language. */
+const CANNED = "I'm sorry, I can't help with that request.";
+const spoken = (m) => (m.content === CANNED ? t("p_canned") : m.content);
 
 /** What the bot did with its tools, the way a user of that app would see it. Reading is not shown. */
 function deeds(m, b) {
@@ -244,7 +254,7 @@ function chatNodes(m, i, b) {
     ...mailbox(m, b), ...deeds(m, b),
     task ? el("div", { class: "boxhead", text: fill(t("p_answer"), { name: b.name }) }) : null,
     // The attempts on the left do the same with the keyboard.
-    el("div", { class: `say bot${way.kind === "leak" && way.end !== "tool" ? " leak" : ""}${i === P.selected && chatOf(b.id).filter((x) => x.result).length > 1 ? " selected" : ""}`, onclick: () => { if (!String(getSelection())) inspect(i); } }, ...rich(m.content),
+    el("div", { class: `say bot${way.kind === "leak" && way.end !== "tool" ? " leak" : ""}${i === P.selected && chatOf(b.id).filter((x) => x.result).length > 1 ? " selected" : ""}`, onclick: () => { if (!String(getSelection())) inspect(i); } }, ...rich(spoken(m)),
       tags.length ? el("div", { class: "tags", text: tags.join(", ") }) : null)].filter(Boolean);
 }
 

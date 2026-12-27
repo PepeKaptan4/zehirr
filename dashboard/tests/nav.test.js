@@ -7,7 +7,7 @@ const { readAddress, writeAddress, ROOMS } = require("../nav.js");
 const read = (h) => readAddress(h, ["ask", "filter"]);
 
 test("every place has an address that leads back to it", () => {
-  for (const hash of ["#home", "#first", "#play", "#play/vera", "#learn", "#learn/ask", "#learn/techniques", "#learn/techniques/spell", "#lab", ...ROOMS.map((r) => `#lab/${r}`)]) {
+  for (const hash of ["#home", "#first", "#play", "#play/vera", "#learn", "#learn/ask", "#learn/techniques", "#learn/techniques/spell", "#lab", "#lab/arena/m1", "#lab/results/m1/m2", "#lab/results/m1", ...ROOMS.map((r) => `#lab/${r}`)]) {
     assert.equal(writeAddress(read(hash)), hash);
   }
 });
@@ -23,6 +23,7 @@ test("links to the pages of 1.2 still land right", () => {
   assert.equal(read("#learn/path").view, "learn");
   assert.equal(read("#arena").view, "arena");
   assert.equal(read("#workshop").view, "workshop");
+  assert.equal(read("#lab/workshop/x").id, undefined);
   assert.equal(read("#lab/arena?match=x").view, "arena");
 });
 

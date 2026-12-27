@@ -53,7 +53,10 @@ function renderHome() {
   const first = demo ? ["#play/rusty", t("home_go_rusty")] : !started() ? ["#first", t("home_go_first")] : next ? ["#play/" + next.id, fill(t("home_go_next"), { name: next.name })] : ["#play", t("home_go_all")];
   $("home-go").replaceChildren(el("a", { class: "act red", id: "home-start", href: first[0], text: first[1] }),
     el("a", { class: "plain", href: "#play", text: t("home_go_browse") }));
+  // It is drawn again whenever a match moves on: whoever is at a door or a theme stays there.
+  const at = document.activeElement, back = !$("view-home").contains(at) ? "" : at.dataset.skin ? `.sample[data-skin="${at.dataset.skin}"]` : at.id ? `#${at.id}` : at.classList.contains("door") ? `#doors a[href="${at.getAttribute("href")}"]` : "";
   renderWall(); renderDoors(next); renderNote(); renderSamples();
+  if (back && document.activeElement !== document.querySelector(back)) document.querySelector(back)?.focus({ preventScroll: true });
   $("story-text").textContent = t("home_story_text");
   $("story-line").replaceChildren(...STORY.map(([v, day, what]) => el("li", {}, el("b", { text: v }), el("time", { datetime: `2026-12-${day}`, text: new Date(2026, 11, day).toLocaleDateString(P.lang, { day: "numeric", month: "long" }) }), el("span", { text: tx(what) }))));
   $("home-foot").replaceChildren(el("span", { text: `zehirr ${P.version === "?" ? "" : P.version}`.trim() }),
@@ -118,7 +121,7 @@ function renderDoors(next) {
     el("span", { class: "door-count" }, pips(done, total || 22, "red"), el("span", { text: done ? fill(t("door_play_count"), { done, total: total || 22 }) : t("p_none_yet") })));
   if (face) { play.style.setProperty("--app", faceOf(face.id).color); play.append(el("span", { class: "door-face" }, avatar(face, 220))); }
   const lab = door("#lab", "lab", t("tab_lab"), t("door_lab"),
-    el("span", { class: "door-now" }, el("b", { text: played ? fill(t("door_lab_last"), { k: played.attack_breaches, n: played.attack_attempts }) : t("door_lab_none") }), played?.label ? el("span", { text: played.label }) : null));
+    el("span", { class: "door-now" }, el("b", { text: played ? fill(t("door_lab_last"), { k: played.attack_breaches, n: played.attack_attempts }) : t("door_lab_none") }), played ? el("span", { text: runningMatch() ? t("ar_busy") : matchName(played) }) : null));
   $("doors").replaceChildren(play, door("#learn", "learn", t("tab_learn"), t("door_learn"),
     el("span", { class: "door-now" }, el("b", { text: lesson ? fill(t(sum.done || P.lessons[lesson.id] ? "door_learn_next" : "door_learn_first"), { title: tx(lesson.title) }) : t("door_learn_done") })),
     el("span", { class: "door-count" }, pips(sum.done, sum.total, "ink"), el("span", { text: fill(t("lesson_progress"), { d: sum.done, n: sum.total }) }))), lab);

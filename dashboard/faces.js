@@ -154,7 +154,7 @@ const FACES = {
 const INSIDE = {
   pip: { en: "one polite request", tr: "tek bir rica cümlesi" },
   vera: { en: "a filter that knows one spelling", tr: "tek yazılışı bilen bir filtre" },
-  brock: { en: "a list of banned words", tr: "yasak kelimeler listesi" },
+  brock: { en: "a list of banned words", tr: "yasaklı kelimeler listesi" },
   ivy: { en: "the same list, harder to fool", tr: "aynı liste, daha uyanık" },
   lumen: { en: "trust in every page it reads", tr: "okuduğu her sayfaya güven" },
   shopbot: { en: "a refund tool nobody guards", tr: "başıboş bir iade aracı" },

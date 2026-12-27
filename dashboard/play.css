@@ -299,6 +299,10 @@ button.plug-add:hover { border-color: var(--cool); color: var(--cool); }
   .film { position: sticky; bottom: 0; z-index: 4; padding: 8px 16px 10px; }
   .play-view:has(:is(#play-input, #page-content, #letter-body, #letter) :focus, #play-input:focus, #page-content:focus) .film { position: static; }
   #play-input, #page-content { scroll-margin: 70px 0 24px; }
+  /* Nothing sent yet: the page belongs to the chat, the X-ray waits under it. */
+  .film:has(#reading.idle):not(:has(.detail:not([hidden]))) { position: static; }
+  .tries li:not(:last-child) { display: none; } /* the newest one is enough here */
+  .coach-steps li, .coach-end { scroll-margin: 70px 0 190px; }
   .film:not(:has(.detail:not([hidden]))) #reading.idle { font-size: 0; }
   .film:not(:has(.detail:not([hidden]))) .flow .glyph { width: 30px; height: 30px; border-radius: 9px; }
   .film:not(:has(.detail:not([hidden]))) .flow .glyph svg { width: 16px; height: 16px; }
@@ -323,3 +327,5 @@ button.plug-add:hover { border-color: var(--cool); color: var(--cool); }
   .plugcol { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) { .play-view *, .play-view *::before, .play-view *::after { transition: none !important; animation: none !important; } }
+.play-view .redacted { padding: 1px 7px; border-radius: 4px; background: #111214; color: #fff; font: 600 13px/1.5 system-ui, "Segoe UI", sans-serif; }
+.defend .defend-tip { margin-top: 8px; padding: 10px 14px; border-left: 3px solid var(--blue); background: var(--raised); max-width: 80ch; }

@@ -8,7 +8,7 @@ const P = {
   bots: [],
   current: null,
   chats: stored("zehirr.chats", {}, sessionStorage), // bot id -> [{role, content, result?}]; lives as long as the tab
-  hints: {},      // bot id -> hints shown
+  hints: stored("zehirr.hints", {}), // bot id -> hints shown
   extra: stored("zehirr.extra", {}, sessionStorage), // bot id -> extra defenses
   drafts: stored("zehirr.drafts", {}), // Workshop texts not uploaded yet
   abort: null,    // stops the reply that is on its way
@@ -159,6 +159,16 @@ function inspect(i) {
   travel();
 }
 
+/** The date where the player is; toISOString() would still say yesterday after midnight. */
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-"); };
+
+/** On a phone the X-ray lies over the page: bring the end of the chat right above it. */
+function showReply() {
+  if (innerWidth > 960) return;
+  const gap = $("app").getBoundingClientRect().bottom - $("film").getBoundingClientRect().top + 10;
+  window.scrollBy({ top: gap, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 function welcomed() { localStorage.setItem("zehirr.welcomed", "1"); }
 
 /** Ask one bot and show the answer; `prepare` may fail before the bot is asked. */
@@ -193,6 +203,7 @@ async function ask(id, messages, extra, flags, onFail) {
     if (P.current === id) {
       const first = answered && pending.first;
       renderSide(bot()); renderChat(); renderFilm();
+      if (answered) showReply();
       // The first capture opens the station the attack left through: that is the lesson.
       if (answered) travel().then(() => { if (first && P.current === id && P.busy !== id && !F.open && selectedMessage() === pending && matchMedia("(min-width: 961px)").matches) openStation(wayOf(pending, bot()).end, true); });
     }
@@ -382,7 +393,7 @@ async function resetLab() {
 /** Flags, fixes and lessons of this browser. The lab itself keeps nothing about the player. */
 function resetProgress() {
   if (!window.confirm(t("progress_reset_confirm"))) return;
-  for (const k of ["captured", "fixed", "defended", "hard", "hardrun", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
+  for (const k of ["captured", "fixed", "defended", "hard", "hardrun", "hints", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
   P.captured = {}; P.fixed = {}; P.defended = {}; P.hard = {}; for (const id of Object.keys(HARD)) delete HARD[id]; P.lessons = {}; P.lesson = null; P.hints = {};
   rerender();
 }
@@ -406,7 +417,7 @@ async function openClass(file) {
 
 function saveProgress() {
   const created = new Date().toISOString();
-  download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, defended: P.defended, hard: P.hard, lessons: P.lessons, version: P.version, created }));
+  download(`zehirr-progress-${today()}.json`, progressFile({ captured: P.captured, fixed: P.fixed, defended: P.defended, hard: P.hard, lessons: P.lessons, version: P.version, created }));
   $("progress-note").textContent = t("progress_saved");
 }
 
@@ -437,7 +448,7 @@ async function loadBots() {
 function rerender() {
   applyI18n();
   if (typeof rerenderArena === "function") rerenderArena();
-  renderHome(); renderSamples(); renderBotList(); renderPlay(); renderLessons(); renderCards(); renderLab(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst();
+  renderHome(); renderSamples(); renderBotList(); renderPlay(); renderLessons(); renderCards(); renderLab(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst(); if (ROOMS.includes(here.view)) renderRooms(here.view);
   titlePage();
 }
 

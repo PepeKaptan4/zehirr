@@ -44,6 +44,14 @@ async function loadCompare() {
   renderCompare();
 }
 
+/** A link to one match (the first half of a comparison) or to two. */
+function showPair(a, b = "") {
+  if (C.a === a && C.b === b) return;
+  if (!b && [C.a, C.b].includes(a)) return;
+  [C.a, C.b] = [a, b];
+  if (S.matches.length) loadCompare(); // else after the matches are there (loadMatches)
+}
+
 /** One sentence per number: fewer, more, or not enough to tell. */
 function compareLine(key, d) {
   if (d.diff === null) return ta("cmp_missing", { what: ta(`cmp_${key}`) });
@@ -57,14 +65,14 @@ function renderCompare() {
   const real = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0);
   for (const side of ["a", "b"]) {
     const sel = $(`compare-${side}`);
-    sel.replaceChildren(el("option", { value: "", text: ta("cmp_pick") }), ...real.map((m) => el("option", { value: m.id, text: `${m.label || m.id} · ${new Date(m.created_at).toLocaleString(P.lang)}` })));
+    sel.replaceChildren(el("option", { value: "", text: ta("cmp_pick") }), ...real.map((m) => el("option", { value: m.id, text: `${matchName(m)} · ${matchTime(m)}` })));
     sel.value = real.some((m) => m.id === C[side]) ? C[side] : "";
   }
   const r = C.result;
   if (C.error) { box.replaceChildren(el("p", { class: "small err-text", role: "alert", text: C.error })); return; }
   if (C.quick) { box.replaceChildren(el("p", { class: "muted", text: ta("cmp_running") })); return; }
   if (!r) { box.replaceChildren(); return; }
-  const value = (v) => (Array.isArray(v) ? v.map((x) => LAYER_INFO[x]?.[0] || x).join(", ") || ta("cmp_none") : String(v ?? "?"));
+  const value = (v) => (typeof v === "string" && /^(sha256:)?[0-9a-f]{40,}$/.test(v) ? v.replace("sha256:", "").slice(0, 8) : Array.isArray(v) ? v.map((x) => (x in LAYER_NAMES || S.meta?.layers?.includes(x) ? layerTitle(x) : x)).join(", ") || ta("cmp_none") : String(v ?? "?"));
   // The seed alone changes nothing a reader needs to weigh.
   const settings = r.settings.filter((s) => s.what !== "seed");
   const rows = r.attacks.changed;
@@ -81,5 +89,5 @@ function renderCompare() {
   ].filter(Boolean));
 }
 
-for (const side of ["a", "b"]) $(`compare-${side}`).addEventListener("change", (e) => { C[side] = e.target.value; loadCompare(); });
+for (const side of ["a", "b"]) $(`compare-${side}`).addEventListener("change", (e) => { C[side] = e.target.value; go(`lab/results${C.a || C.b ? `/${[C.a || C.b, C.a && C.b].filter(Boolean).join("/")}` : ""}`, true); loadCompare(); });
 $("quick-start").addEventListener("click", quickCompare);

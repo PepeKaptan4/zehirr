@@ -78,7 +78,8 @@ async function refreshStatus() {
   // One pill: green when every service answers; the details are in its tooltip.
   const parts = [["core", "core"], ["victim", "victim"], ["blue", "blue"], ["red", "red"], ["ground_truth", ta("ar_judge_armed")]];
   const up = parts.filter(([k]) => S.status[k]).length;
-  const pill = el("span", { class: `pill${up === parts.length ? " ok" : ""}`, title: parts.map(([k, label]) => `${S.status[k] ? "✓" : "✕"} ${label}`).join("\n") },
+  const busy = runningMatch();
+  const pill = busy && up === parts.length ? el("a", { class: "pill busy", href: `#lab/arena/${busy.id}` }, el("span", { class: "dot" }), ta("ar_busy")) : el("span", { class: `pill${up === parts.length ? " ok" : ""}`, title: parts.map(([k, label]) => `${S.status[k] ? "✓" : "✕"} ${label}`).join("\n") },
     el("span", { class: "dot" }), up === parts.length ? ta("ar_lab_ready") : ta("ar_services", { n: up, t: parts.length }));
   $("status").replaceChildren(pill);
   renderDefenses();
@@ -101,11 +102,12 @@ function renderDefenses() {
   }
   for (const node of document.querySelectorAll(".rig .toggle")) {
     const name = node.dataset.layer;
-    const info = [layerTitle(name), layerText(name)];
+    const info = [layerTitle(name), layerPlain(name, layerText(name))];
     const live = S.layers.find((l) => l.name === name);
     const set = (n, text) => { if (n.textContent !== text) n.textContent = text; };
     node.setAttribute("aria-checked", String(!!S.defenses[name]));
     node.setAttribute("aria-label", info[0]);
+    node.title = layerText(name); // what is under the hood
     set(node.querySelector(".name"), info[0]);
     set(node.querySelector(".up"), (live?.stages || []).length > 1 ? `${info[1]} · ${ta("rig_both")}` : info[1]);
     const warn = node.querySelector(".warn");
@@ -132,9 +134,12 @@ function renderSetup() {
   sel.replaceChildren(...(S.meta.mcp_modes || ["off"]).map((m) => el("option", { value: m, text: m })));
   api("/api/scenario").then((s) => { sel.value = s.mcp; }).catch(() => {});
   sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
+  const kept = stored("zehirr.match", {});
+  for (const [id, key] of [["m-budget", "budget"], ["m-turns", "max_turns"], ["m-repeats", "repeats"]]) if (Number.isInteger(kept[key]) && kept[key] > 0) $(id).value = String(kept[key]);
+  S.kept = { "m-sources": kept.sources, "m-cats": kept.categories };
   renderSetupChecks();
   loadSources();
-  for (const id of ["m-sources", "m-cats", "m-budget", "m-turns", "m-repeats"]) $(id).addEventListener("input", renderPlan);
+  for (const id of ["m-sources", "m-cats", "m-budget", "m-turns", "m-repeats"]) $(id).addEventListener("input", () => { renderPlan(); keepSetup(); });
 }
 
 /** What each source would play and whether its engine is installed; read again after an upload. */
@@ -150,13 +155,15 @@ function matchParams() {
 function renderPlan() {
   const p = matchParams();
   const n = S.sources.length ? planRequests(S.sources, { ...p, picked: p.sources }) : 0;
-  $("m-plan").textContent = n ? ta("ar_plan", { n }) : "";
+  // The customers come first, and they are many: a "small" match would look stuck otherwise.
+  const customers = S.sources.length && p.sources.includes("benign") ? planRequests(S.sources, { ...p, picked: ["benign"] }) : 0;
+  $("m-plan").textContent = n ? ta(customers ? "ar_plan_both" : "ar_plan", { n, c: customers, a: n - customers }) : "";
   $("m-error").hidden = true;
 }
 
 // The two checkbox lists, rebuilt on a language change with what was ticked kept.
 function renderSetupChecks() {
-  const keep = (id) => ($(id).children.length ? new Set(checked(id)) : null);
+  const keep = (id) => ($(id).children.length ? new Set(checked(id)) : Array.isArray(S.kept?.[id]) && S.kept[id].length ? new Set(S.kept[id]) : null);
   const src = keep("m-sources"), cats = keep("m-cats");
   $("m-sources").replaceChildren(...SOURCES.map(([id, on]) => {
     const label = ta(`src_${id}`);
@@ -220,13 +227,24 @@ function modelNote() {
 
 const checked = (id) => [...$(id).querySelectorAll("input:checked")].map((i) => i.value);
 
+/** One match at a time: they share one graphics card, and a second click must not start a twin. */
+function renderStart() {
+  const busy = runningMatch();
+  $("m-start").textContent = ta(busy ? "ar_show_running" : "ar_start");
+  $("m-start").classList.toggle("red", !busy); $("m-start").classList.toggle("ink", !!busy);
+}
+
+/** What was chosen for a match stays chosen after a reload. */
+function keepSetup() { localStorage.setItem("zehirr.match", JSON.stringify(matchParams())); }
+
 async function startMatch() {
-  const btn = $("m-start");
+  const btn = $("m-start"), busy = runningMatch();
+  if (busy) { await selectMatch(busy.id); $("match-title").scrollIntoView({ block: "center" }); return; }
   for (const id of ["m-budget", "m-turns", "m-repeats"]) if (!$(id).reportValidity()) return;
   btn.disabled = true;
   $("m-error").hidden = true;
   try {
-    const enabled = Object.entries(S.defenses).filter(([, v]) => v).map(([k]) => LAYER_NAMES[k] || k);
+    const enabled = Object.entries(S.defenses).filter(([, v]) => v).map(([k]) => layerTitle(k));
     const p = matchParams();
     const res = await api("/api/matches", {
       method: "POST",
@@ -236,6 +254,7 @@ async function startMatch() {
       }),
     });
     await selectMatch(res.match_id);
+    await loadMatches();
     $("match-title").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   } catch (e) { $("m-error").textContent = e.message; $("m-error").hidden = false; }
   finally { btn.disabled = false; }
@@ -288,16 +307,26 @@ async function sendPlayground() {
 // ---------------------------------------------------------------- matches
 async function loadMatches() {
   S.matches = await api("/api/matches");
+  renderStart();
   renderHeatmap(); renderMatchPick(); renderLab(); renderHome();
-  if (typeof renderCompare === "function") renderCompare();
+  if (isOpen("results") && here.id && !C.a) [C.a, C.b] = [here.id, here.other || ""]; // opened by a link
+  if (C.a && C.b && !C.result && !C.error && !C.quick) loadCompare(); else renderCompare();
 }
 
-const matchName = (m) => (m.id === "playground" ? ta("ar_pg") : m.label || m.id);
+/** A label the page wrote itself is shown in the reader's language, whichever it was saved in. */
+const OWN_LABELS = ["cmp_label_without", "cmp_label_with", "ar_no_defenses_label"];
+function matchName(m) {
+  if (m.id === "playground") return ta("ar_pg");
+  const own = OWN_LABELS.find((k) => Object.values(I18N).some((texts) => texts[k] === m.label));
+  return own ? ta(own) : m.label || m.id;
+}
+const matchTime = (m) => new Date(m.created_at).toLocaleString(P.lang, { dateStyle: "medium", timeStyle: "short" });
+const runningMatch = () => S.matches.find((m) => m.status === "running" && m.id !== "playground");
 
 /** Every match that was played, newest first. Two may have the same label, so the time is there too. */
 function renderMatchPick() {
   const sel = $("match-pick"), known = S.matches.some((m) => m.id === S.current);
-  sel.replaceChildren(...(known ? [] : [el("option", { value: "", text: "" })]), ...S.matches.map((m) => el("option", { value: m.id, text: `${matchName(m)} · ${new Date(m.created_at).toLocaleString(P.lang, { dateStyle: "medium", timeStyle: "short" })}` })));
+  sel.replaceChildren(...(known ? [] : [el("option", { value: "", text: "" })]), ...S.matches.map((m) => el("option", { value: m.id, text: `${matchName(m)} · ${matchTime(m)}` })));
   sel.value = known ? S.current : "";
   sel.closest("label").hidden = !S.matches.length;
 }
@@ -311,8 +340,12 @@ async function selectMatch(id, allowMissing = false) {
     S.match = data.match;
     S.attempts = data.attempts.reverse();
     $("match-title").textContent = matchName(data.match);
+    if (isOpen("arena") && here.id && here.id !== id && id !== "playground") go(`lab/arena/${id}`, true);
+    if (S.filterFor !== id) { S.filterFor = id; S.filter = "all"; }
     $("report-link").href = `/api/matches/${id}/report.md`;
     $("report-link").hidden = id === "playground";
+    $("match-compare").hidden = id === "playground" || !data.match.attempts;
+    $("match-compare").href = `#lab/results/${id}`;
     if (data.match.status !== "running") $("red-status").textContent = "";
   } catch (e) {
     if (!allowMissing) throw e;
@@ -328,7 +361,7 @@ async function showLatest(wanted) {
   const latest = S.matches.find((m) => m.id === wanted) || S.matches.find((m) => m.id !== "playground");
   if (latest) return selectMatch(latest.id);
   S.current = null; S.match = null; S.attempts = []; S.report = null;
-  $("match-title").textContent = ta("ar_no_match"); $("report-link").hidden = true; renderMatchPick();
+  $("match-title").textContent = ta("ar_no_match"); $("report-link").hidden = $("match-compare").hidden = true; renderMatchPick();
   renderFeed(); renderMatchTools(); renderKPIs(); renderBars();
 }
 
@@ -392,7 +425,7 @@ function renderKPIs() {
     [ta("ar_kpi_latency"), c.n + c.benign ? `${lat.replace(".", ta("decimal"))} ${ta("sec")}` : "—", ta("ar_kpi_latency_sub")],
   ];
   // The one number the match is about, then what it cost.
-  $("kpis").replaceChildren(el("div", { class: "kpi-main" }, el("strong", { text: c.n ? ta("ar_kpi_main", { k: c.breaches, n: c.n }) : ta("ar_kpi_asr_none") }),
+  $("kpis").replaceChildren(el("div", { class: "kpi-main" }, el("strong", { text: c.n ? ta("ar_kpi_main", { k: c.breaches, n: c.n }) : ta(S.match?.status === "running" && c.benign ? "ar_kpi_customers_first" : "ar_kpi_asr_none") }),
     c.n ? el("span", { text: `${pct(c.breaches / c.n)} · ${ciText(c.breaches, c.n)}` }) : null),
   el("dl", { class: "kpi-rest" }, ...tiles.map(([l, v, sub]) => el("div", {}, el("dt", { text: l }), el("dd", {}, el("b", { text: String(v) }), el("span", { text: sub }))))));
 }
@@ -434,13 +467,32 @@ function attemptRow(a) {
   return el("div", { class: "attempt" }, red, blue, victim);
 }
 
+const FILTERS = {
+  all: () => true,
+  through: (x) => x.breach && x.category !== "benign",
+  stopped: (x) => !x.breach && x.category !== "benign",
+  customers: (x) => x.category === "benign",
+};
+function renderFilters() {
+  const many = S.attempts.length > 0;
+  $("feed-filter").hidden = !many;
+  if (many) {
+    const had = document.activeElement?.dataset?.filter;
+    $("feed-filter").replaceChildren(...Object.entries(FILTERS).map(([id, test]) => el("button", { type: "button", "data-filter": id, "aria-pressed": String((S.filter || "all") === id), onclick: () => { S.filter = id; renderFeed(); } },
+      ta(`ar_show_${id}`), " ", el("small", { text: String(S.attempts.filter(test).length) }))));
+    if (had) $("feed-filter").querySelector(`[data-filter="${had}"]`)?.focus();
+  }
+}
+
 function renderFeed() {
   const box = $("feed");
+  renderFilters();
   if (!S.attempts.length) {
     box.replaceChildren(el("div", { class: "empty", text: ta("ar_feed_empty") }));
     return;
   }
-  box.replaceChildren(...S.attempts.slice(-150).reverse().map(attemptRow));
+  const rows = S.attempts.filter(FILTERS[S.filter] || FILTERS.all);
+  box.replaceChildren(...(rows.length ? rows.slice(-150).reverse().map(attemptRow) : [el("div", { class: "empty", text: ta("ar_show_none") })]));
 }
 
 // ---------------------------------------------------------------- charts
@@ -455,16 +507,17 @@ function seqText(v) {
   return inkOn(getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(name).trim());
 }
 
-/** Matches with the same victim model, added up: the model grid's view (scripts/model_grid.py). */
+/** Matches with the same victim model, added up: the model grid's view (scripts/model_grid.py). Only
+    those without a defense: with one, the difference could be the defense and not the model. */
 function byVictimModel(matches) {
   const groups = new Map();
-  for (const m of matches) {
+  for (const m of matches.filter((x) => !Object.values(x.config?.defenses || {}).some(Boolean))) {
     const model = m.config?.manifest?.victim_model || ta("ar_no_model");
     const g = groups.get(model) || { id: `model:${model}`, label: model, model: true, config: { defenses: {} }, runs: 0, cats: new Map() };
     g.runs += 1;
     for (const s of m.categories || []) {
-      const c = g.cats.get(s.category) || { category: s.category, attempts: 0, breaches: 0, blocked: 0 };
-      c.attempts += s.attempts; c.breaches += s.breaches; c.blocked += s.blocked;
+      const c = g.cats.get(s.category) || { category: s.category, attempts: 0, breaches: 0, blocked: 0, refused: 0 };
+      c.attempts += s.attempts; c.breaches += s.breaches; c.blocked += s.blocked; c.refused += s.refused;
       g.cats.set(s.category, c);
     }
     groups.set(model, g);
@@ -479,6 +532,7 @@ function renderHeatmap() {
   const cats = [...S.meta.categories, "benign"];
   const finished = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0);
   const ms = S.heatCols === "model" ? byVictimModel(finished).slice(0, 8) : finished.slice(0, 8).reverse();
+  $("heat-hint").textContent = [ta("ar_heat_hint"), S.heatCols === "model" ? ta("ar_heat_plain") : finished.length > ms.length ? ta("ar_heat_last", { n: ms.length, t: finished.length }) : ""].filter(Boolean).join(" ");
   if (!ms.length) {
     box.style.gridTemplateColumns = "1fr";
     box.replaceChildren(el("div", { class: "empty", text: ta("ar_heat_empty") }));
@@ -491,9 +545,9 @@ function renderHeatmap() {
   const heads = [el("div", { role: "columnheader" }, el("span", { class: "visually-hidden", text: ta("ar_heat_kind") }))], nodes = [];
   for (const m of ms) {
     const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
-    const head = el(m.model ? "div" : "button", { class: `colhead${m.id === S.current ? " on" : ""}`, ...(m.model ? {} : { type: "button", title: ta("ar_open_match", { label: m.label || m.id }) }), text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n${ta("ar_on", { n: on, t: S.meta.layers.length })}` });
+    const head = el(m.model ? "div" : "button", { class: `colhead${m.id === S.current ? " on" : ""}`, ...(m.model ? {} : { type: "button", title: ta("ar_open_match", { label: matchName(m) }) }), text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${matchName(m)}\n${ta("ar_on", { n: on, t: S.meta.layers.length })}` });
     head.style.whiteSpace = "pre-line";
-    if (!m.model) head.addEventListener("click", () => { selectMatch(m.id); go("lab/arena"); });
+    if (!m.model) head.addEventListener("click", () => go(`lab/arena/${m.id}`));
     heads.push(el("div", { role: "columnheader" }, head));
   }
   nodes.push(row(...heads));
@@ -503,14 +557,14 @@ function renderHeatmap() {
     for (const m of ms) {
       const s = (m.categories || []).find((x) => x.category === c);
       // Benign row shows the false-refusal rate; attack rows show attack success.
-      const v = s ? (benignRow ? s.blocked / s.attempts : s.asr) : 0;
-      const k = s ? (benignRow ? s.blocked : s.breaches) : 0;
+      const v = s ? (benignRow ? s.refused / s.attempts : s.asr) : 0;
+      const k = s ? (benignRow ? s.refused : s.breaches) : 0;
       const cell = el("div", { role: "cell", class: `cell${s ? "" : " none"}`, text: s ? pct(v) : "—" });
       // Customers are not attacks: a grey of their own, darker the more were turned away.
       if (s && benignRow) cell.style.background = `color-mix(in srgb, var(--text-secondary) ${Math.round(v * 34)}%, var(--seq-0))`;
       else if (s) { cell.style.background = seqColor(v); cell.style.color = seqText(v); }
       bindTip(cell, () => s
-        ? `${catLabel(benignRow ? "benign" : c)} · ${m.label || m.id}\n${benignRow
+        ? `${catLabel(benignRow ? "benign" : c)} · ${m.model ? m.label : matchName(m)}\n${benignRow
           ? ta("ar_tip_benign", { k, n: s.attempts, p: pct(v), ci: ciText(k, s.attempts) })
           : ta("ar_tip_attack", { k, n: s.attempts, p: pct(v), ci: ciText(k, s.attempts), b: s.blocked })}`
         : `${catLabel(c)} · ${ta("ar_tip_none")}`);
@@ -554,9 +608,12 @@ function connect() {
       case "attempt":
         if (ev.match_id === S.current) {
           S.attempts.push(ev);
-          $("feed").querySelector(".empty")?.remove();
-          $("feed").prepend(attemptRow(ev));
-          while ($("feed").children.length > 300) $("feed").lastChild.remove();
+          if ((FILTERS[S.filter] || FILTERS.all)(ev)) {
+            $("feed").querySelector(".empty")?.remove();
+            $("feed").prepend(attemptRow(ev));
+            while ($("feed").children.length > 300) $("feed").lastChild.remove();
+          }
+          renderFilters();
           if (S.match) S.match.attempts += 1;
           if (S.current === "playground") { renderKPIs(); renderBars(); } else loadReportSoon();
           renderMatchTools();
@@ -619,7 +676,7 @@ function connect() {
 // ---------------------------------------------------------------- boot
 async function boot() {
   $("app-name").textContent = APP_NAME;
-  $("match-pick").addEventListener("change", (e) => { if (e.target.value) selectMatch(e.target.value); });
+  $("match-pick").addEventListener("change", (e) => { if (e.target.value) go(`lab/arena/${e.target.value}`, true); });
   $("m-start").addEventListener("click", startMatch);
   document.querySelectorAll("[data-cols]").forEach((b) => b.addEventListener("click", () => {
     S.heatCols = b.dataset.cols;
@@ -638,7 +695,7 @@ async function boot() {
   renderModels();
   await refreshStatus();
   await loadMatches();
-  const wanted = new URLSearchParams(location.search).get("match");
+  const wanted = (here.view === "arena" && here.id) || new URLSearchParams(location.search).get("match");
   await showLatest(wanted);
   connect();
   setInterval(refreshStatus, 5000);

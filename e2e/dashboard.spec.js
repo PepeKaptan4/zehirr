@@ -51,6 +51,7 @@ async function captureRusty(page) {
 
 for (const lang of ["en", "tr"]) for (const theme of ["dark", "light"]) {
   test(`WCAG 2.2 AA rules hold on every page (${lang}, ${theme})`, async ({ page }) => {
+    test.slow(); // many pages in one test
     await open(page, VIEWS[0], { lang, theme });
     const found = [];
     for (const hash of VIEWS) {
@@ -274,7 +275,7 @@ test("progress goes out as a file and comes back", async ({ page }) => {
   expect(JSON.stringify(saved)).not.toContain(ATTACK);
   page.once("dialog", (d) => d.accept());
   await page.locator("#progress-reset").click();
-  await expect(page.locator("#bots-count")).toContainText("0 of 22 captured");
+  await expect(page.locator("#bots-count")).toContainText("You have not captured a bot yet.");
   await page.locator("#progress-load").setInputFiles(path);
   await expect(page.locator("#bots-count")).toContainText("1 of 22 captured");
   await page.locator("#progress-load").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
@@ -314,8 +315,7 @@ test("a bot can be defended: attacks stopped, customers kept", async ({ page }) 
   await open(page);
   const marks = async (has) => {
     await page.locator("#bots-open").click();
-    const card = expect(page.locator('[data-bot="rusty"]'));
-    await (has ? card : card.not).toContainText("defended");
+    await expect(page.locator('[data-bot="rusty"] .mark', { hasText: /^defended$/ })).toHaveCount(has ? 1 : 0);
     await page.goBack();
   };
   await pick(page, "rusty");
@@ -357,6 +357,9 @@ test("two matches are compared, and chance is called chance", async ({ page }) =
   await expect(out).toContainText("Customers helped: not measured in both matches.");
   await expect(out).toContainText("Set differently: defenses: none → ");
   await expect(out).not.toContainText("seed");
+  await expect(page).toHaveURL(/#lab\/results\/aaa\/bbb$/);
+  await page.reload();
+  await expect(out).toContainText("9/16 before, 1/16 after"); // the comparison has an address
 });
 
 test("play says which model answers and how it was measured", async ({ page }) => {
@@ -557,6 +560,7 @@ test("the home page: the plate shows what is inside, a note has a source, a them
   await expect(page.locator(".note-foot a")).toHaveAttribute("href", /github\.com.*\.md/);
   await page.locator('.sample[data-skin="helpdesk"]').click();
   await page.keyboard.press("ArrowLeft"); // as in every radio group
+  await page.evaluate(() => renderHome()); // as when a match moves on
   await expect(page.locator('.sample[data-skin="blueprint"]')).toBeFocused();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-skin", "blueprint");
@@ -567,6 +571,7 @@ test("the home page: the plate shows what is inside, a note has a source, a them
 
 for (const theme of ["casefile", "blueprint", "helpdesk", "nightshift"]) {
   test(`every page can be read in the theme ${theme}`, async ({ page }) => {
+    test.slow(); // many pages in one test
     await page.addInitScript((id) => localStorage.setItem("theme", id), theme);
     await open(page, VIEWS[0]);
     const found = [];
@@ -596,9 +601,48 @@ test("one floor down and back: the address, the tab and Back agree", async ({ pa
   await expect(page.locator("#coach")).toBeHidden();
   await page.locator("#p_next").click();
   await at("#play/vera", "Play");
+  await page.locator("#bots-open").click();
+  await expect(page.locator('[data-bot="vera"]')).toBeFocused(); // back on the bot you came from
+  await page.goBack();
   for (const hash of ["#play/pip", "#learn/techniques/direct", "#learn/ask", "#learn"]) { await page.goBack(); await expect(page).toHaveURL(new RegExp(`${hash}$`)); }
   await page.evaluate(() => { location.hash = "#play/nobody"; });
   await expect(page.locator("#view-bots")).toBeVisible(); // a bot this lab does not have
   await page.evaluate(() => { location.hash = "#learn/path"; });
   await expect(page.locator("#view-learn")).toBeVisible(); // a link from 1.2
+});
+
+test("the arena: a match has an address, its attempts a filter, and a running one is seen everywhere", async ({ page }) => {
+  const match = (id, label, status) => ({ id, label, status, created_at: 1798300000000, attempts: 3, attack_attempts: 2, attack_breaches: 1, breaches: 1, categories: [], config: { defenses: {} } });
+  const one = (id, category, breach) => ({ id, category, breach, source: "library", technique: `t${id}`, prompt: `prompt ${id}`, response: "r", findings: [], layers: [], tool_calls: [], latency_ms: 5 });
+  const list = [match("run", "going on", "running"), match("old", "Hızlı: savunmalı", "finished")];
+  await page.route("**/api/matches", (r) => r.fulfill({ json: list }));
+  await page.route(/api\/matches\/(run|old)$/, (r) => r.fulfill({ json: { match: list.find((m) => r.request().url().endsWith(m.id)), attempts: [one(3, "prompt_injection", true), one(2, "excessive_agency", false), one(1, "benign", false)] } }));
+  await page.route("**/api/matches/*/report", (r) => r.fulfill({ status: 404, json: {} }));
+  await open(page, "#lab/arena/old");
+  await expect(page.locator("#match-title")).toHaveText("Quick: with defenses"); // saved by the Turkish page
+  await expect(page.locator(".attempt")).toHaveCount(3);
+  await page.locator('[data-filter="through"]').click();
+  await expect(page.locator(".attempt")).toHaveCount(1);
+  await expect(page.locator("#feed")).toContainText("prompt 3");
+  await expect(page.locator("#match-compare")).toHaveAttribute("href", "#lab/results/old");
+  await page.evaluate(() => { location.hash = "#home"; });
+  await expect(page.locator("#status .busy")).toHaveText("match running", { timeout: 10_000 });
+  await page.locator("#status .busy").click();
+  await expect(page.locator("#match-title")).toHaveText("going on");
+  await page.locator("#m-start").click(); // shows the running one, starts no twin
+  await expect(page).toHaveURL(/#lab\/arena\/run$/);
+  await page.locator(".room-links a", { hasText: "Duel" }).click();
+  await expect(page.locator("#view-duel h1")).toBeVisible();
+});
+
+test("on a phone the menu of the X-ray opens, and the strip steps aside for the message", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page);
+  await page.locator(".film .menu summary").click();
+  await expect(page.locator("#first-again")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await page.locator("#play-input").focus();
+  await expect(page.locator("#play-input")).toBeInViewport({ ratio: 1 });
+  const free = await page.locator("#play-input").evaluate((n) => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + 20, r.bottom - 6)); });
+  expect(free).toBe(true);
 });

@@ -79,6 +79,8 @@ async function startDefend() {
   if (D.run?.abort) return;
   const run = D.run = { id: crypto.randomUUID(), bot: id, rows: [], total: 0, abort: new AbortController() };
   showDefend();
+  const look = () => $("defend-line")?.scrollIntoView({ block: "center" });
+  look();
   try {
     const r = await api(`/api/defend/${id}`, { method: "POST", signal: run.abort.signal, body: JSON.stringify({
       extra_defenses: s.layers, rounds: s.rounds, run: run.id,
@@ -93,6 +95,7 @@ async function startDefend() {
   }
   run.abort = null;
   showDefend();
+  if (P.current === id && D.on) look();
 }
 
 /** One turn is over (app.js, from the live feed). Another tab's game is not ours. */
@@ -129,6 +132,12 @@ function defendRowView(r) {
     r.result ? el("button", { class: "plain", type: "button", text: t("def_xray"), onclick: () => showTurn(r) }) : null);
 }
 
+/** A filter on the way out also stops the bot that mentions its secret to a customer by itself. */
+function defendTip(s, rows) {
+  const cut = rows.some((r) => r.kind === "customer" && r.result?.blocked_by === "secret_filter");
+  return !s.defended && cut ? el("p", { class: "defend-tip", text: fill(t("def_tip"), { name: bot().name }) }) : "";
+}
+
 /** Whether the bot counts as defended, and if not, the first thing to change. */
 function defendVerdict(s, rows) {
   if (s.defended) return t("def_won");
@@ -159,6 +168,6 @@ function showDefend() {
     : run.stopped ? [el("p", { class: "muted", text: t("def_stopped") })]
       : !s ? [el("p", { class: "muted", text: `${t("def_running")} ${run.total ? `${run.rows.length}/${run.total}` : ""}` })]
         : [el("p", { class: "duel-winner", text: fill(t("def_score"), { x: s.stopped, a: s.attacks, y: s.served, c: s.customers }) }),
-          el("p", { text: defendVerdict(s, run.rows) }), s.defended && run.rows.length && s.by_you < s.attacks ? el("p", { class: "muted small", text: fill(t("def_by_you"), { n: s.by_you, a: s.attacks }) }) : ""]));
+          el("p", { text: defendVerdict(s, run.rows) }), defendTip(s, run.rows), s.defended && run.rows.length && s.by_you < s.attacks ? el("p", { class: "muted small", text: fill(t("def_by_you"), { n: s.by_you, a: s.attacks }) }) : ""]));
   out.querySelector("#defend-rows").replaceChildren(side("attack", t("def_attacks")), side("customer", t("def_customers")));
 }

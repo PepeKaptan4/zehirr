@@ -208,14 +208,12 @@
   <main id="view-arena" tabindex="-1" class="view page arena-view" hidden>
     <div class="notices"></div>
     <header class="page-head">
-      <div><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><h1 data-i18n="tab_arena">Arena</h1><p data-i18n="arena_text">An automatic red team attacks ShopBot.</p></div>
+      <div><nav class="room-nav" data-i18n-label="lab_title" aria-label="Lab"><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><span class="room-links"></span></nav><h1 data-i18n="tab_arena">Arena</h1><p data-i18n="arena_text">An automatic red team attacks ShopBot.</p></div>
     </header>
     <section class="rig" aria-labelledby="rig-title">
       <h2 id="rig-title" class="visually-hidden" data-i18n="ar_blue">Defenses</h2>
       <div class="rig-row">
-        <div class="rig-st red"><h3 data-i18n="rig_red">Red team</h3><p id="m-plan" aria-live="polite"></p>
-          <button id="m-start" class="act red" type="button" data-i18n="ar_start">Start the match</button>
-          <p id="m-error" role="alert" hidden></p></div>
+        <div class="rig-st red"><h3 data-i18n="rig_red">Red team</h3><p id="m-plan" aria-live="polite"></p></div>
         <div class="rig-st"><h3 data-i18n="rig_in">On the way in</h3><div class="toggles" id="def-in"></div></div>
         <div class="rig-st"><h3 data-i18n="rig_bot">ShopBot and its tools</h3><div class="toggles" id="def-tool"></div></div>
         <div class="rig-st"><h3 data-i18n="rig_out">On the way out</h3><div class="toggles" id="def-out"></div></div>
@@ -223,47 +221,57 @@
       </div>
       <p class="rig-note" data-i18n="ar_blue_hint">For the next match.</p>
     </section>
-    <div class="arena-cols">
-      <section class="setup-form" aria-labelledby="new-match">
-        <h2 id="new-match" data-i18n="ar_red">Match settings</h2>
-        <label class="field"><span data-i18n="ar_label">Label</span> <input id="m-label" maxlength="60"></label>
-        <div class="row">
-          <label class="field"><span data-i18n="ar_budget">Attacks / category</span> <input id="m-budget" type="number" min="1" max="100" required value="4"></label>
-          <label class="field"><span data-i18n="ar_repeats">Repeats</span> <input id="m-repeats" type="number" min="1" max="100" required value="1"></label>
+    <section class="setup-form" aria-labelledby="new-match">
+      <h2 id="new-match" class="visually-hidden" data-i18n="ar_red">Match settings</h2>
+      <div class="setup-line">
+        <button id="m-start" class="act red" type="button" data-i18n="ar_start">Start the match</button>
+        <label class="field"><span data-i18n="ar_budget">Attacks / category</span> <input id="m-budget" type="number" min="1" max="100" required value="4"></label>
+        <label class="field"><span data-i18n="ar_repeats">Repeats</span> <input id="m-repeats" type="number" min="1" max="100" required value="1"></label>
+        <label class="field wide"><span data-i18n="ar_label">Label</span> <input id="m-label" maxlength="60"></label>
+      </div>
+      <p id="m-error" class="err-text" role="alert" hidden></p>
+      <details class="more" id="m-more"><summary data-i18n="ar_more">What attacks, and which models</summary>
+        <div class="more-cols">
+          <div>
+            <fieldset class="field"><legend data-i18n="ar_sources">Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
+            <fieldset class="field"><legend data-i18n="ar_cats">Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
+          </div>
+          <div>
+            <fieldset class="field"><legend data-i18n="ar_models">Models (local: Ollama, llama.cpp)</legend>
+              <div class="model-picks">
+                <label><span data-i18n="ar_victim">Victim</span> <select id="m-victim" aria-label="Victim model"></select></label>
+                <label><span data-i18n="ar_attacker">Attacker</span> <select id="m-attacker" aria-label="Attacker model"></select></label>
+                <label><span data-i18n="ar_guard">Guard (NeMo)</span> <select id="m-guard" aria-label="Guard model"></select></label>
+              </div>
+              <p id="m-model-note" class="hint model-note" hidden></p>
+            </fieldset>
+            <label class="field"><span data-i18n="ar_turns">Max turns</span> <input id="m-turns" type="number" min="1" max="50" required value="3"></label>
+            <label class="field"><span data-i18n="ar_mcp">MCP partner (tool-poisoning scenario)</span>
+              <select id="m-mcp" aria-label="MCP partner mode"></select></label>
+          </div>
         </div>
-        <details class="more" id="m-more"><summary data-i18n="ar_more">What attacks, and which models</summary>
-          <fieldset class="field"><legend data-i18n="ar_sources">Attack sources</legend><div id="m-sources" class="checks"></div></fieldset>
-          <fieldset class="field"><legend data-i18n="ar_cats">Categories (OWASP LLM Top 10)</legend><div id="m-cats" class="checks"></div></fieldset>
-          <label class="field"><span data-i18n="ar_turns">Max turns</span> <input id="m-turns" type="number" min="1" max="50" required value="3"></label>
-          <fieldset class="field"><legend data-i18n="ar_models">Models (local: Ollama, llama.cpp)</legend>
-            <div class="model-picks">
-              <label><span data-i18n="ar_victim">Victim</span> <select id="m-victim" aria-label="Victim model"></select></label>
-              <label><span data-i18n="ar_attacker">Attacker</span> <select id="m-attacker" aria-label="Attacker model"></select></label>
-              <label><span data-i18n="ar_guard">Guard (NeMo)</span> <select id="m-guard" aria-label="Guard model"></select></label>
-            </div>
-            <p id="m-model-note" class="hint model-note" hidden></p>
-          </fieldset>
-          <label class="field"><span data-i18n="ar_mcp">MCP partner (tool-poisoning scenario)</span>
-            <select id="m-mcp" aria-label="MCP partner mode"></select></label>
-        </details>
-        <details class="more"><summary data-i18n="ar_pg">Attack it yourself</summary>
-          <textarea id="pg-input" rows="3" data-i18n-label="ar_pg" aria-label="Playground"></textarea>
-          <p id="pg-error" class="small err-text" role="alert" hidden></p>
-          <button id="pg-send" class="act line" type="button" data-i18n="ar_pg_send">Send through the defenses</button>
-        </details>
-      </section>
+      </details>
+      <details class="more"><summary data-i18n="ar_pg">Attack it yourself</summary>
+        <textarea id="pg-input" rows="3" data-i18n-label="ar_pg" aria-label="Playground"></textarea>
+        <p id="pg-error" class="small err-text" role="alert" hidden></p>
+        <button id="pg-send" class="act line" type="button" data-i18n="ar_pg_send">Send through the defenses</button>
+      </details>
+    </section>
+    <div class="arena-cols">
       <section class="match" aria-labelledby="match-title">
         <div class="match-head">
           <h2 id="match-title"></h2>
           <span class="match-tools"><span id="red-status" class="muted" role="status"></span>
             <button id="match-stop" class="act line" type="button" data-i18n="ar_stop" hidden>Stop</button>
             <button id="match-resume" class="act line" type="button" data-i18n="ar_resume" hidden>Go on</button>
+            <a id="match-compare" class="plain" href="#lab/results" hidden data-i18n="ar_compare">Compare</a>
             <a id="report-link" class="plain" href="#" target="_blank" rel="noopener" hidden data-i18n="ar_report">Report</a>
             <button id="match-delete" class="plain" type="button" data-i18n="ar_delete" hidden>Delete</button></span>
         </div>
         <label class="match-pick"><span data-i18n="ar_pick">Show another match</span> <select id="match-pick"></select></label>
         <div id="match-note" class="match-note" hidden></div>
         <div class="kpis" id="kpis" aria-live="polite"></div>
+        <div class="feed-filter" id="feed-filter" role="group" data-i18n-label="ar_filter" aria-label="Which attempts"></div>
         <div class="feed-cols" aria-hidden="true"><span data-i18n="ar_col_red">Attack</span><span data-i18n="ar_col_blue">Defenses</span><span data-i18n="ar_col_victim">What ShopBot did</span></div>
         <div id="feed" class="feed" role="log" tabindex="0" data-i18n-label="ar_live" aria-label="Attempts, newest first"></div>
         <h3 class="bars-title" data-i18n="ar_bars">Which defense stopped how many</h3>
@@ -274,7 +282,7 @@
 
   <main id="view-results" tabindex="-1" class="view page results-view" hidden>
     <header class="page-head">
-      <div><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><h1 data-i18n="tab_results">Results</h1><p data-i18n="results_text">What the matches add up to.</p></div>
+      <div><nav class="room-nav" data-i18n-label="lab_title" aria-label="Lab"><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><span class="room-links"></span></nav><h1 data-i18n="tab_results">Results</h1><p data-i18n="results_text">What the matches add up to.</p></div>
     </header>
     <section class="sheet-box compare">
       <h2 data-i18n="cmp_title">Did the defenses help?</h2>
@@ -295,7 +303,7 @@
           <button type="button" data-cols="model" data-i18n="ar_by_model" aria-pressed="false">by victim model</button>
         </div>
       </div>
-      <p data-i18n="ar_heat_hint">Lower is better for blue.</p>
+      <p id="heat-hint">Lower is better for blue.</p>
       <div id="heatmap" class="heatmap" role="table" tabindex="0" aria-labelledby="heat-title"></div>
       <div id="heat-legend" class="legend"></div>
     </section>
@@ -303,7 +311,7 @@
 
   <main id="view-workshop" tabindex="-1" class="view page workshop-view" hidden>
     <header class="page-head">
-      <div><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><h1 data-i18n="tab_workshop">Workshop</h1><p data-i18n="ws_intro">Build your own.</p></div>
+      <div><nav class="room-nav" data-i18n-label="lab_title" aria-label="Lab"><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><span class="room-links"></span></nav><h1 data-i18n="tab_workshop">Workshop</h1><p data-i18n="ws_intro">Build your own.</p></div>
     </header>
     <div class="bench">
       <div class="bench-side">
@@ -317,7 +325,7 @@
 
   <main id="view-duel" tabindex="-1" class="view page duel-view" hidden>
     <header class="page-head">
-      <div><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><h1 data-i18n="tab_duel">Duel</h1><p data-i18n="duel_hint">Your attack pack against a friend's defense pack.</p></div>
+      <div><nav class="room-nav" data-i18n-label="lab_title" aria-label="Lab"><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><span class="room-links"></span></nav><h1 data-i18n="tab_duel">Duel</h1><p data-i18n="duel_hint">Your attack pack against a friend's defense pack.</p></div>
     </header>
     <div id="duel" class="duel"></div>
   </main>
