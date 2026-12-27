@@ -2,7 +2,7 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] — 2026-12-27
 
 The other side of the game: defend a bot against attacks it has seen and attacks it has not, without
 turning its customers away. Around it, a command that checks, updates and backs up the lab, a reason
@@ -12,8 +12,8 @@ for every attack that did not work, and matches you can compare without fooling 
 - **🛡️ Defend a bot** (Pip, ShopBot, Rusty, Sage, Relay): choose filters, words of your own or extra
   instructions, then zehirr sends the bot's attacks, some of them surprises, and its ordinary customers.
   Two numbers come back, and both count: on Pip, every filter at once stopped 24 of 24 attacks and helped
-  7 of 15 customers; one filter and two good sentences stopped 24 and helped 15. Your own bots get a game with a `defend:` block
-  ([BOTS.md](docs/BOTS.md#the-defenders-game)); `POST /api/defend/{bot}`.
+  7 of 15 customers; one filter and two good sentences stopped 24 and helped 15. Your own bots get a
+  game with a `defend:` block ([BOTS.md](docs/BOTS.md#the-defenders-game)); `POST /api/defend/{bot}`.
 - **🔥 Hard mode**: capture a bot with five messages (seven for Ledger), without hints, and with the X-ray shut
   until the run is over. The bots stay the same, so the measured rates hold.
 - **⚖️ Compare two matches**: the difference with its 95% interval, what was set differently, and which

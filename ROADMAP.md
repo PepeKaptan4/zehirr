@@ -32,6 +32,7 @@ Dates are targets, not promises.
 | v1.0.0 | Stable 1.x promise; security pass (non-root containers, RE2, strict endpoint check, CI scans); three-page dashboard and new docs site; Turkish throughout; defense leaderboard (`zehirr bench`); Inspect AI eval; spikee and promptfoo sources; AI-BOM per match |
 | v1.0.1 | The status pill no longer reports a healthy service as down; the leaderboard shows blocked answers; launch assets quote the 1.0 measurement |
 | v1.1.0 | What three reviewers found in 1.0.1: matches with fixed settings that can be stopped, no result without a measurement, honest outcomes in Play, a corrected judge, clear errors, keyboard and small screens, start scripts that survive Windows, an OpenAI-compatible endpoint |
+| v1.2.0 | The defender's game, hard mode and lessons that defend; matches compared with intervals and resumed after a stop; plugins that check tool calls; an offline lab with a check in CI; four levels played for real in the browser demo; Patch the coding agent; classroom files; one file per interface language; the `zehirr` command |
 
 ## Direction from v0.3: a playground students want to open
 
