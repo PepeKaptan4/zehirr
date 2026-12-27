@@ -5,12 +5,27 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **A home page.** All the bots under an X-ray plate that shows what is inside them, three doors with what waits
+  behind each (the next bot, the next lesson, the last match), measured notes from the lab with their
+  sources, and the way from 0.1 to here.
+- **Six ready-made themes**: Darkroom, Light table, Case file, Blueprint, Helpdesk 2009 and Night shift, on the
+  home page and behind the button at the top. Red, blue and gold mean the same in all of them.
 - **A first game for a new visitor.** No menu, one bot: ask Pip straight out, build a better message from three
   parts, look inside Pip, plug in the secret filter and repeat the same attack. It follows what the real Pip
-  does, also when the plain question works or a good message does not. Skip it whenever you like; **More →
-  Play the first game again** brings it back. A link to another page opens that page.
+  does, also when the plain question works or a good message does not. **Start with Pip** on the home page
+  opens it; **More → Play the first game again** brings it back.
 
 ### Changed
+- **The site has floors**: home, then Play, Learn and Lab, then one bot, one lesson or one room. Every place has
+  its own address (`#play/vera`, `#learn/ask`, `#lab/results`), Back goes one floor up, and links from 1.2
+  still work.
+- **Play starts with all the bots** on a page of their own, with progress, class files and saved progress.
+- **Learn is a path in six parts.** A lesson opens next to its bot with every step in view, can put the worked
+  example in the box, and says why a quiz answer was right until you go on. The 28 technique cards are one
+  list with one card open.
+- **The Lab has rooms.** In the Arena the defenses stand where they work: on the way in, at ShopBot's tools, on
+  the way out. Results compares matches; Workshop shows one editor at a time; Duel is a room of its own. Any
+  earlier match can be opened from a list.
 - **Attack, Defend and Hard mode are one switch**, hints are a button that counts, and rare actions (New
   secret, Forget what it learned) moved into the **More** menu of the X-ray.
 - **A new Play page.** Every bot has its own app and face: a vault that opens, a shop with your orders, a
@@ -21,7 +36,6 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   **Repeat the same attack** sends the one that worked again in a fresh chat, so only the defense differs.
 - A new chat keeps the old one readable above a line; the bot starts from nothing. A shared run holds the
   session it belongs to. Enter sends a chat message (Shift+Enter starts a line).
-- The levels moved into **All bots**, with progress, class files and saved progress next to them.
 - The worked example of a level can be put in the box once every hint has been read.
 
 ### Fixed

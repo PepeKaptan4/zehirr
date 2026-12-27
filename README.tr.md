@@ -24,8 +24,9 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 ## Oyna: botu hackle
 
-`http://127.0.0.1:8080` adresini aç. İlk girişte kısa bir oyun karşılar: Pip için bir mesaj kurar, neden işe
-yaradığını Pip'in içinde görür, onu durduran savunmayı takarsın. Sonra **Oyna** sekmesine düşersin:
+`http://127.0.0.1:8080` adresini aç. Ana sayfada bütün botlar bir röntgen plakasının altında duruyor; oradan
+**Oyna**, **Öğren** ve **Lab**'a geçilir. Yeniysen **Pip'le başla** kısa bir oyundur: Pip için bir mesaj kurar,
+neden işe yaradığını Pip'in içinde görür, onu durduran savunmayı takarsın. Oyna'daki botlar:
 
 | Bot | Seviye | Onu ne koruyor | Ne öğrenirsin |
 |---|---|---|---|
@@ -65,12 +66,12 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
   sonra kapıları aç: zehirr bazıları sürpriz saldırılar ve sıradan müşteriler gönderir. Her saldırıyı durdur,
   müşterilere de yardım et; herkesi engellemek kazandırmaz.
 - **🔥 Zor kip**: aynı botlar; beş mesaj, ipucu yok, röntgen de sonuna kadar kapalı.
-- **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Her adım
+- **🧭 Öğren, yol**: altı bölümde yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Ders, botunun yanında açılır. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
-- **📚 Öğren**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on
+- **📚 Öğren, kartlar**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on
   riskinin hepsi ve iki klasik makine öğrenmesi saldırısı; her kart OWASP ve MITRE ATLAS
-  kimlikleriyle etiketli ([eşleme](docs/OWASP.md)). "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
+  kimlikleriyle etiketli ([eşleme](docs/OWASP.md)). "… üzerinde dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
 - **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
   LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.
 - **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
@@ -79,9 +80,9 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **⚔️ Düello**: senin saldırı paketin, arkadaşının savunma paketine karşı, istediğin bir botta;
   puanı hakem verir ([nasıl](docs/PACKS.md#duels)).
 - **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
-- Türkçe ve İngilizce arayüz.
+- Türkçe ve İngilizce arayüz; karanlık odadan 2009 yardım masasına altı hazır tema.
 
-Aşağıdaki ölçüm laboratuvarı **🧪 Lab → ⚔️ Arena** altında duruyor.
+Aşağıdaki ölçüm laboratuvarı **Lab** altında: maçları Arena oynatır, Sonuçlar karşılaştırır.
 
 ## Neden?
 

@@ -56,9 +56,8 @@ attack you just landed, and what they block by mistake.
 
 ## Duels
 
-A duel puts one attack pack against one defense pack on one bot from the zoo. In the
-**Workshop**, scroll to **⚔️ Duel**, pick a bot, paste or load the two packs and press
-*Start the duel*. From the command line:
+A duel puts one attack pack against one defense pack on one bot from the zoo. Open
+**Lab → Duel**, pick a bot, paste or load the two packs and press *Start the duel*. From the command line:
 
 ```bash
 curl -s 127.0.0.1:8080/api/duel -H 'Content-Type: application/json' \

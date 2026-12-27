@@ -9,9 +9,9 @@ small file, the students hand one back.
    python scripts/class_pack.py make "Week 1" pip,vera,rusty --note "Break all three, then defend Pip." --out week1.json
    ```
 
-2. **Send `week1.json` to the students.** In Play they choose **All bots → Open a class file**. The list
+2. **Send `week1.json` to the students.** At the end of the **Play** page they choose **Open a class file**. The list
    then shows only these levels, with your note above it. "Show every level" ends it; nothing is lost.
-3. **They hand in their progress**: **All bots → Save my progress** makes a file with flags, fixes, defended
+3. **They hand in their progress**: **Save my progress**, in the same place, makes a file with flags, fixes, defended
    bots and lessons. It has no chats, no secrets and no name in it, so ask for a file name you recognise.
 4. **Read them all at once.**
 

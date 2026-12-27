@@ -19,7 +19,8 @@ times on the real Pip: a word can decide whether it works.
 
 **What stays in English at first.** Lessons (`dashboard/lessons.js`), technique cards (`dashboard/learn.js`) and
 bot files write their texts as `{ en: "...", tr: "..." }`. Add `xx: "..."` next to them, a few at a time if you
-like; what is missing shows in English. The demo's own banner (`dashboard/demo.js`) has English and Turkish only.
+like; what is missing shows in English. The same goes for the notes and the history on the home page
+(`dashboard/home.js`) and for what the X-ray plate shows (`INSIDE` in `dashboard/faces.js`). The demo's own banner (`dashboard/demo.js`) has English and Turkish only.
 
 Say in the pull request whether you speak the language or used a translation model. A language is merged when
 somebody who speaks it has read it.

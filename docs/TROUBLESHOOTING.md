@@ -81,7 +81,7 @@ data back. It stops before changing anything when you edited files that belong t
 - `zehirr backup` makes such a copy at any time: matches, uploads and settings. The core stops for a
   few seconds, because a copy of a database in use can be broken. Backups are never deleted for you.
 - `zehirr restore <folder>` puts one back, after backing up what is there now.
-- Flags and lessons are in your browser, not in the lab: **All bots → Save my progress** in Play. Your own
+- Flags and lessons are in your browser, not in the lab: **Save my progress**, at the end of the Play page. Your own
   files in `bots/` and `packs/` are not part of the backup.
 
 ## Cutting the lab off from the internet

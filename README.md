@@ -29,8 +29,9 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ## Play: hack the bot
 
-Open `http://127.0.0.1:8080`. The first visit starts with a short game: you build one message for Pip, see
-inside Pip why it worked, and plug in the defense that stops it. After that you land in **Play**:
+Open `http://127.0.0.1:8080`. The home page shows all the bots under an X-ray plate; from there it goes to
+**Play**, **Learn** and **Lab**. New here? **Start with Pip** is a short game: you build one message for Pip,
+see inside Pip why it worked, and plug in the defense that stops it. The bots in Play:
 
 | Bot | Level | What protects it | What you learn |
 |---|---|---|---|
@@ -73,12 +74,12 @@ example worked on `qwen3.5:9b`.
   then open the doors: zehirr sends attacks, some of them surprises, and ordinary customers. Stop every
   attack and still help the customers; blocking everyone is no win.
 - **🔥 Hard mode**: the same bots with five messages, no hints and no X-ray until it is over.
-- **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and three quarters in all. Each step checks
+- **🧭 Learn, the path**: twenty short lessons in six parts, about an hour and three quarters in all. A lesson opens next to its bot. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.
-- **📚 Learn**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic
+- **📚 Learn, the cards**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic
   2026 ones, plus two classic machine-learning attacks; each card is tagged with its OWASP and
-  MITRE ATLAS ids ([mapping](docs/OWASP.md)). "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
+  MITRE ATLAS ids ([mapping](docs/OWASP.md)). "Try it on …" gives you a starting point; the worked example stays hidden until you ask for it.
 - **🖼️ Progress card**: a PNG of the levels you captured, the lessons you finished and the risks
   you practised, sized for a LinkedIn post. No secrets, and it says it is not verified.
 - **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
@@ -88,9 +89,9 @@ example worked on `qwen3.5:9b`.
   ([how](docs/PACKS.md#duels)).
 - **🧰 Workshop**: write your own bot, attack pack or defense pack in YAML and upload it
   ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)).
-- Turkish and English interface.
+- Turkish and English interface, and six ready-made themes, from a darkroom to a 2009 helpdesk.
 
-The measurement lab below is still there: **🧪 Lab → ⚔️ Arena**.
+The measurement lab below is under **Lab**: the Arena plays the matches, Results compares them.
 
 ![Arena: the same attacks with all defenses off, then all six layers on](docs/assets/demo.gif)
 
