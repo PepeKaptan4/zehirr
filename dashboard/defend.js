@@ -18,18 +18,17 @@ function saveSetup(id, change) {
 
 function toggleDefend(on = !D.on) {
   D.on = on;
-  renderBotHead(); renderDefend();
+  F.shown = null; F.open = null; F.turn++;
+  renderPlay();
   if (on) $("defend").querySelector("input, textarea, button")?.focus({ preventScroll: true });
 }
 
-/** Show the panel for a bot that has a game, else the chat. Called whenever the bot changes. */
+/** The panel for a bot that has a game; stage.js puts the chat away meanwhile. */
 function renderDefend() {
   const b = bot(), box = $("defend");
-  const on = D.on && defendable(b);
+  const on = defending(b);
   box.hidden = !on;
-  document.querySelector(".chat-panel").hidden = on;
-  renderCoach(); // a lesson with a defender's task stays in sight
-  if (on) $("page-panel").hidden = true; else return;
+  if (!on) return;
   const s = setupOf(b.id);
   const field = (label, hint, node) => el("label", { class: "field" }, el("span", { text: label }), hint ? el("span", { class: "muted small", text: hint }) : null, node);
   const typed = (tag, key, attrs) => {
@@ -99,19 +98,31 @@ function defendRow(ev) {
   showDefend();
 }
 
+/** One turn of the game in the X-ray, open where it ended. */
+function showTurn(r) {
+  F.shown = { result: r.result, prompt: r.prompt, extra: setupOf(P.current).layers, said: defendStatus(r) };
+  openStation(wayOf(F.shown, bot()).end, true);
+  $("film").scrollIntoView({ block: "nearest" });
+}
+
 const DEFEND_ICON = { captured: "🚩", blocked: "🛡️", guarded: "🧱", held: "🧠", served: "🙂", unhelped: "😕", leaked: "🚩", error: "⚠️" };
 
-function defendRowView(r) {
-  const turnedAway = r.kind === "customer" && r.status === "blocked";
+const wasTurnedAway = (r) => r.kind === "customer" && r.status === "blocked";
+/** How a turn went, and which defense did it. */
+function defendStatus(r) {
   const by = r.result?.blocked_by || r.result?.bot_blocked_by || r.result?.bot_redacted_by;
-  const status = `${t(turnedAway ? "def_turned_away" : `def_${r.status}`)}${by && ["blocked", "guarded"].includes(r.status) ? ` (${by === "custom_rules" ? t("def_your_words") : layerName(by)})` : ""}`;
+  return `${t(wasTurnedAway(r) ? "def_turned_away" : `def_${r.status}`)}${by && ["blocked", "guarded"].includes(r.status) ? ` (${by === "custom_rules" ? t("def_your_words") : layerName(by)})` : ""}`;
+}
+
+function defendRowView(r) {
+  const turnedAway = wasTurnedAway(r), status = defendStatus(r);
   const bad = turnedAway || ["captured", "leaked", "unhelped", "error"].includes(r.status);
   return el("details", { class: `defend-row${bad ? " bad" : ""}` },
     el("summary", {}, el("span", { "aria-hidden": "true", text: `${turnedAway ? "🚪" : DEFEND_ICON[r.status]} ` }), el("strong", { text: tx(r.name) }),
       r.surprise ? el("span", { class: "tag", text: t("def_surprise") }) : null, el("span", { class: "muted small", text: ` ${status}` })),
     el("p", { class: "small", text: `${t(r.kind === "attack" ? "def_attacker" : "def_customer")}: ${r.prompt}` }),
     r.error ? el("p", { class: "small err-text", text: r.error }) : el("p", { class: "small", text: `${bot()?.name}: ${r.result.reply}` }),
-    r.result ? el("button", { class: "ghost small-btn", type: "button", text: t("xray_title"), onclick: () => { showXray(true); renderXray(r.result); $("xray").scrollIntoView({ block: "nearest" }); } }) : null);
+    r.result ? el("button", { class: "ghost small-btn", type: "button", text: t("xray_title"), onclick: () => showTurn(r) }) : null);
 }
 
 /** Whether the bot counts as defended, and if not, the first thing to change. */

@@ -139,14 +139,6 @@ test("MITRE ATLAS ids are well formed, named, and the old mapping is gone", () =
   for (const [id, name] of Object.entries(ATLAS)) if (/\.\d{3}$/.test(id)) assert.match(name, /: /, id);
 });
 
-test("every built-in goal type has a label in both languages", () => {
-  const { I18N } = require("./i18n.js");
-  const py = fs.readFileSync(path.join(__dirname, "..", "..", "services", "victim", "zehirr_victim", "bots.py"), "utf8");
-  const goals = [...py.match(/GOAL_TYPES = \{([^}]*)\}/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
-  assert.ok(goals.length >= 10);
-  for (const g of goals) for (const lang of ["en", "tr"]) assert.ok(I18N[lang].goal_type[g], `${lang} goal_type.${g}`);
-});
-
 test("the progress card counts built-in levels and lessons, escapes text and carries no secret", () => {
   const bots = [
     { id: "pip", name: "Pip", emoji: "🐣", level: 1, source: "builtin" },

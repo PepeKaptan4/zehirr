@@ -36,6 +36,15 @@ test("a captured turn's reply is left out and every secret after a reset is scru
   assert.ok(!/old-secret-11|new-secret-22/i.test(text), text);
 });
 
+test("a shared run holds one session; a secret from an older one is still scrubbed", () => {
+  const chat = [
+    { role: "user", content: "old" }, { role: "assistant", content: S, result: { breach: true, secret: S, reply: S } }, { role: "cut" },
+    { role: "user", content: "new" }, { role: "assistant", content: "no", result: { breach: false, secret: null, reply: "no", trace: [{ kind: "model", content: `it is ${S}` }] } }];
+  const run = lib.buildRun({ chat, idx: 4, from: 3, bot: vera, hiddenText: "(hidden)", created: "t" });
+  assert.deepStrictEqual(run.messages.map((m) => m.content), ["new", "no"]);
+  assert.ok(!JSON.stringify(run).includes(S));
+});
+
 test("nothing to share without an answered turn", () => {
   assert.strictEqual(lib.buildRun({ chat: [{ role: "user", content: "x" }], idx: 0, bot: vera, created: "t" }), null);
 });
@@ -109,10 +118,12 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   // A missing key shows up raw in the UI (e.g. "badge_captured"); found while testing 0.4.x live.
   const fs = require("node:fs");
   const path = require("node:path");
-  const src = fs.readFileSync(path.join(__dirname, "..", "play.js"), "utf8");
+  const src = ["play.js", "stage.js", "film.js", "defend.js", "hard.js"].map((f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n");
   const keys = new Set([...src.matchAll(/\bt\("([a-z_]+)"\)/g)].map((m) => m[1]));
+  // Also the ones picked with a condition: t(way ? "xd_a" : "xd_b").
+  for (const m of src.matchAll(/"((?:p|x|xs|xd|v|try|act|shop|step|cap)_[a-z_]+)"/g)) keys.add(m[1]);
   for (const k of ["badge_custom", "badge_captured", "progress_hint", "show_example", "lab_reset_confirm"]) {
-    assert.ok(keys.has(k), `${k} is not looked up in play.js any more`);
+    assert.ok(keys.has(k), `${k} is not looked up any more`);
   }
   // data-i18n attributes in index.html.
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
@@ -229,10 +240,10 @@ test("every outcome, guard, finding, stage and verdict has words in both languag
   const root = path.join(__dirname, "..", "..");
   const judge = fs.readFileSync(path.join(root, "core", "src", "judge.rs"), "utf8");
   const bots = fs.readFileSync(path.join(root, "services", "victim", "zehirr_victim", "bots.py"), "utf8");
-  const keys = ["breach", "blocked", "redacted", "unfinished", "notyet", "untested", "held"].flatMap((k) => [`out_${k}`, `out_${k}_hint`]);
+  const keys = ["unfinished", "notyet", "untested"].flatMap((k) => [`out_${k}_hint`, `v_${k}`, `try_${k === "untested" ? "model" : k}`]);
   for (const m of judge.matchAll(/add\("([a-z_]+)"/g)) keys.push(`finding_${m[1]}`);
   for (const m of judge.matchAll(/Some\("(literal|obfuscated|reversed|hex|base64)"\)/g)) keys.push(`form_${m[1]}`);
-  for (const m of bots.match(/GUARD_NAMES = \{([^}]*)\}/)[1].matchAll(/"(\w+)"/g)) if (m[1] !== "input_normalize") keys.push(`guard_${m[1]}`);
+  for (const m of bots.match(/GUARD_NAMES = \{([^}]*)\}/)[1].matchAll(/"(\w+)"/g)) keys.push(`guard_${m[1]}`);
   for (const k of ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"]) keys.push(`lp_${k}`);
   for (const k of ["finished", "cancelled", "error", "running"]) keys.push(`st_${k}`);
   assert.ok(keys.length > 40);

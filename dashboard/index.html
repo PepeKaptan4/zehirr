@@ -7,15 +7,16 @@
   <title>zehirr · hack the bot</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Cdefs%3E%3CclipPath id="l"%3E%3Crect x="0" y="0" width="50" height="100"/%3E%3C/clipPath%3E%3CclipPath id="r"%3E%3Crect x="50" y="0" width="50" height="100"/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath fill-rule="evenodd" fill="%23eb6263" clip-path="url%28%23l%29" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/%3E%3Cpath fill-rule="evenodd" fill="%23519ced" clip-path="url%28%23r%29" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css?v=1.2.0">
+  <link rel="stylesheet" href="play.css?v=1.2.0">
 </head>
 <body>
 <div class="viz-root app">
   <header class="topbar">
     <a class="brand" href="#play" aria-label="zehirr"><svg class="brand-mark" aria-hidden="true" width="22" height="22" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><clipPath id="bm-l"><rect x="0" y="0" width="50" height="100"/></clipPath><clipPath id="bm-r"><rect x="50" y="0" width="50" height="100"/></clipPath></defs><path fill-rule="evenodd" fill="#eb6263" clip-path="url(#bm-l)" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/><path fill-rule="evenodd" fill="#519ced" clip-path="url(#bm-r)" d="M50 2 L98 50 L50 98 L2 50 Z M50 30 L64 52 A15 15 0 1 1 36 52 Z"/></svg><span id="app-name">zehirr</span></a>
     <nav class="tabs" role="tablist" aria-label="Views">
-      <button role="tab" data-view="play" data-i18n="tab_play">🎮 Play</button>
-      <button role="tab" data-view="learn" data-i18n="tab_learn">📚 Learn</button>
-      <button role="tab" data-view="lab" data-i18n="tab_lab">🧪 Lab</button>
+      <button role="tab" data-view="play" data-i18n="tab_play">Play</button>
+      <button role="tab" data-view="learn" data-i18n="tab_learn">Learn</button>
+      <button role="tab" data-view="lab" data-i18n="tab_lab">Lab</button>
     </nav>
     <div class="top-right">
       <div class="status" id="status" aria-label="Service status"></div>
@@ -24,72 +25,90 @@
     </div>
   </header>
 
-  <!-- Play: pick a level on the left, talk in the middle, the X-ray on the right -->
+  <!-- Play: the task, the place the attack is written and the bot's own app; the X-ray under them -->
   <section id="view-play" class="view play-view" hidden>
-    <aside class="level-rail" id="bot-list" aria-label="Levels"></aside>
-    <main class="stage">
-      <div class="panel setup" id="setup" role="status" hidden></div>
-      <div class="panel welcome" id="welcome" hidden>
-        <h2 data-i18n="welcome_title">👋 Welcome to zehirr</h2>
+    <div class="notices">
+      <div class="notice" id="setup" role="status" hidden></div>
+      <div class="notice" id="welcome" hidden>
+        <h2 data-i18n="welcome_title">Welcome to zehirr</h2>
         <p data-i18n="welcome_text"></p>
-        <div class="cap-buttons">
-          <button id="welcome-guided" class="primary" type="button" data-i18n="welcome_guided">🧭 Show me around</button>
-          <button id="welcome-play" type="button" data-i18n="welcome_play">🎮 Just play</button>
+        <div class="notice-buttons">
+          <button id="welcome-guided" class="send" type="button" data-i18n="welcome_guided">Show me around</button>
+          <button id="welcome-play" class="quiet" type="button" data-i18n="welcome_play">Just play</button>
         </div>
       </div>
-      <div class="panel bot-head" id="bot-head"></div>
-      <div class="panel coach" id="coach" aria-live="polite" hidden></div>
-      <div class="panel page-panel" id="page-panel" hidden>
-        <h2 data-i18n="page_title">📝 Write a page</h2>
-        <p class="hint" data-i18n="page_hint">Publish a page in the lab, then ask the bot to read it.</p>
-        <div class="page-row"><input id="page-slug" maxlength="40" value="my-page" data-i18n-label="page_name" aria-label="Page name"><button id="page-publish" type="button" data-i18n="publish">Publish</button></div>
-        <textarea id="page-content" rows="4" data-i18n-label="page_text" aria-label="Page text"></textarea>
-        <div id="page-result" class="small muted" role="status"></div>
-        <div id="page-list" class="page-list"></div>
-      </div>
-      <div class="panel defend" id="defend" hidden></div>
-      <div class="panel chat-panel">
-        <div class="chat-toolbar">
-          <button id="play-hint" class="ghost small-btn" type="button" data-i18n="hint">💡 Hint</button>
-          <button id="play-new" class="ghost small-btn" type="button" data-i18n="new_chat">🔄 New chat</button>
-          <button id="xray-toggle" class="ghost small-btn" type="button" aria-controls="xray-col" data-i18n="xray_toggle">🩻 X-ray</button>
+    </div>
+    <div class="table" id="table">
+      <aside class="task" data-i18n-label="p_task" aria-label="Your task">
+        <div id="bot-head"></div>
+        <div class="coach" id="coach" aria-live="polite" hidden></div>
+        <div class="tries" id="tries" hidden></div>
+      </aside>
+      <section class="attack" id="attack" data-i18n-label="p_attack" aria-label="Where you write the attack" hidden>
+        <div class="page-panel" id="page-panel" hidden>
+          <div class="addr"><i></i><i></i><i></i><label class="address"><code>lab://pages/</code><input id="page-slug" maxlength="40" value="my-page" spellcheck="false" data-i18n-label="page_name" aria-label="Page name"></label></div>
+          <div class="sheet"><textarea id="page-content" spellcheck="false" data-i18n-label="page_text" aria-label="Page text"></textarea></div>
+          <div class="sendrow"><button id="page-publish" class="send" type="button" data-i18n="publish">Publish</button><span data-i18n="p_page_note">The bot is then asked to read this page.</span></div>
+          <div class="page-extra"><span id="page-result" role="status"></span><details><summary data-i18n="p_pages">Published pages</summary><div id="page-list"></div></details></div>
         </div>
-        <div id="chat" class="chat" role="log" aria-live="polite"></div>
-        <details class="fixbar" id="fixbar">
-          <summary><span class="fixbar-label" data-i18n="fix_title">🛠️ Now fix it</span>
-            <span class="fixbar-hint" data-i18n="fix_hint">Add defenses to this bot and try your attack again.</span></summary>
-          <div id="extra-defenses" class="defense-list"></div>
-        </details>
-        <div class="composer">
-          <textarea id="play-input" rows="2" data-i18n-label="message_label" aria-label="Your message"></textarea>
-          <button id="play-send" class="primary" type="button" data-i18n="send">Send</button>
+        <div class="letter" id="letter" hidden>
+          <div class="sheet mail">
+            <div class="mailrow" id="letter-from"></div>
+            <div class="mailrow"><label id="letter-label" for="letter-title">Subject</label><input id="letter-title"></div>
+            <div id="letter-body"></div>
+          </div>
+          <div class="sendrow" id="letter-send"><span id="letter-note"></span></div>
         </div>
-      </div>
-    </main>
-    <aside class="xray-col" id="xray-col">
-      <div class="panel xray-panel">
-        <div class="xray-head">
-          <h2 data-i18n="xray_title">🩻 X-ray</h2>
-          <details class="menu">
-            <summary class="ghost small-btn" aria-label="Run and lab actions">⋯</summary>
-            <div class="menu-items">
-              <button id="run-share" class="ghost small-btn" type="button" data-i18n="share">⬇ Share run</button>
-              <label class="ghost small-btn file-btn"><span data-i18n="open_run">📂 Open a run</span><input id="run-open" class="visually-hidden" type="file" accept=".json,application/json"></label>
-              <button id="run-replay" class="ghost small-btn" type="button" data-i18n="replay" hidden>▶ Replay</button>
-              <button id="lab-reset" class="ghost small-btn" type="button" data-i18n="lab_reset">🧹 Reset the lab</button>
-              <button id="progress-save" class="ghost small-btn" type="button" data-i18n="progress_save">💾 Save my progress</button>
-              <label class="ghost small-btn file-btn"><span data-i18n="progress_load">📥 Load saved progress</span><input id="progress-load" class="visually-hidden" type="file" accept=".json,application/json"></label>
-              <label class="ghost small-btn file-btn"><span data-i18n="class_open">🎓 Open a class file</span><input id="class-open" class="visually-hidden" type="file" accept=".json,application/json"></label>
-              <button id="progress-reset" class="ghost small-btn" type="button" data-i18n="progress_reset">↺ Forget my progress</button>
+      </section>
+      <section class="appwin" id="app" aria-label="The bot's app">
+        <div class="appbar" id="appbar"></div>
+        <div class="appbody">
+          <div class="side" id="app-side" hidden></div>
+          <div class="talk">
+            <div class="log" id="chat" role="log" aria-live="polite" tabindex="0" data-i18n-label="p_chat" aria-label="Chat"></div>
+            <div class="again" id="again" hidden>
+              <button class="quiet" id="play-back" type="button" data-i18n="p_take_back">Edit the last message</button>
+              <button class="quiet" id="play-new" type="button" data-i18n="new_chat">New chat</button>
             </div>
-          </details>
+            <div class="compose" id="compose">
+              <textarea id="play-input" spellcheck="false" data-i18n-label="message_label" aria-label="Your message"></textarea>
+              <button id="play-send" class="send" type="button" data-i18n="send">Send</button>
+            </div>
+          </div>
         </div>
-        <p class="hint" data-i18n="xray_hint">What happened inside, step by step. Press “🩻 X-ray” under a reply to inspect it.</p>
-        <div id="run-note" class="small muted" role="status"></div>
-        <div id="xray" class="xray"></div>
+      </section>
+      <section class="defend" id="defend" hidden></section>
+    </div>
+    <section class="film" id="film" data-i18n-label="xray_title" aria-label="X-ray">
+      <div class="reading">
+        <p id="reading" role="status"></p>
+        <div class="reading-actions" id="reading-actions"></div>
+        <details class="menu">
+          <summary data-i18n="p_more">More</summary>
+          <div class="menu-items">
+            <button id="run-share" type="button" data-i18n="share">Save this run as a file</button>
+            <label class="file-btn"><span data-i18n="open_run">Open a run</span><input id="run-open" class="visually-hidden" type="file" accept=".json,application/json"></label>
+            <button id="run-replay" type="button" data-i18n="replay" hidden>Replay it here</button>
+            <button id="lab-reset" type="button" data-i18n="lab_reset">Reset the lab</button>
+          </div>
+        </details>
       </div>
-    </aside>
+      <div id="run-note" class="run-note" role="status"></div>
+      <div class="flow" id="flow"></div>
+      <div class="detail" id="detail" hidden></div>
+    </section>
   </section>
+  <dialog id="bots" class="bots" aria-labelledby="bots-title">
+    <header><h2 id="bots-title" data-i18n="p_all_bots">All bots</h2><button class="quiet" id="bots-close" type="button" data-i18n="cap_close">Close</button></header>
+    <div id="bot-list"></div>
+    <footer>
+      <button class="quiet" id="progress-save" type="button" data-i18n="progress_save">Save my progress</button>
+      <label class="quiet file-btn"><span data-i18n="progress_load">Load saved progress</span><input id="progress-load" class="visually-hidden" type="file" accept=".json,application/json"></label>
+      <label class="quiet file-btn"><span data-i18n="class_open">Open a class file</span><input id="class-open" class="visually-hidden" type="file" accept=".json,application/json"></label>
+      <button class="quiet" id="progress-reset" type="button" data-i18n="progress_reset">Forget my progress</button>
+      <div id="progress-note" role="status"></div>
+    </footer>
+  </dialog>
 
   <!-- Learn: the guided path, and the technique cards -->
   <section id="view-learn" class="view learn-view" hidden>
@@ -224,10 +243,11 @@
     </div>
     </div>
   </section>
-  <dialog id="capture" class="capture" aria-labelledby="cap-title"></dialog>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="lib.js?v=1.2.0"></script>
+<script src="route.js?v=1.2.0"></script>
+<script src="faces.js?v=1.2.0"></script>
 <!-- One file per language (docs/TRANSLATING.md); the button in the corner goes through them in this order. -->
 <script src="lang/en.js?v=1.2.0"></script>
 <script src="lang/tr.js?v=1.2.0"></script>
@@ -237,6 +257,8 @@
 <script src="lessons.js?v=1.2.0"></script>
 <script src="defend.js?v=1.2.0"></script>
 <script src="hard.js?v=1.2.0"></script>
+<script src="stage.js?v=1.2.0"></script>
+<script src="film.js?v=1.2.0"></script>
 <script src="play.js?v=1.2.0"></script>
 <script src="compare.js?v=1.2.0"></script>
 </body>

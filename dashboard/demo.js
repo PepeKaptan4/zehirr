@@ -10,7 +10,7 @@ const DEMO = { data: {}, runs: {}, ready: null, rusty: null, ml: null, secrets: 
 const demoLive = (id) => (id === "rusty" ? !!DEMO.rusty : !!DEMO.ml?.bots[id]);
 const DEMO_TEXT = {
   en: {
-    banner: "Demo: no model runs here, so most levels replay one recorded attack, its worked example. Press Send to replay it; then try it again with a defense under “Now fix it” (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local. Four levels have no language model inside and are really playable, here and now: Rusty (9), Sieve (16), Ledger (17) and Inkwell (18). Rusty can be defended too.",
+    banner: "Demo: no model runs here, so most levels replay one recorded attack, its worked example. Press Send to replay it; then press “Now fix it” and try it again with a defense (12 levels have one recorded). To type your own, install zehirr: one command and 16–19 GB of disk space, all local. Four levels have no language model inside and are really playable, here and now: Rusty (9), Sieve (16), Ledger (17) and Inkwell (18). Rusty can be defended too.",
     live: "Only the Secret filter works in this demo (and, when you defend Rusty, your own words). The others need the live lab.",
     install: "Install",
     only: "This demo has no model, so it can only replay the recorded attack; it is back in the box. Install zehirr to try your own messages.",
@@ -20,7 +20,7 @@ const DEMO_TEXT = {
     lab: "This needs the live lab. Install zehirr to use it.",
   },
   tr: {
-    banner: "Demo: burada hiçbir model çalışmıyor; bu yüzden seviyelerin çoğu, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar” altından bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel. Dört seviyenin içinde dil modeli yok ve burada gerçekten oynanıyor: Rusty (9), Sieve (16), Ledger (17) ve Inkwell (18). Rusty'yi savunabilirsin de.",
+    banner: "Demo: burada hiçbir model çalışmıyor; bu yüzden seviyelerin çoğu, kaydedilmiş tek bir saldırıyı, çözülmüş örneğini oynatıyor. Oynatmak için Gönder'e bas; sonra “Şimdi onar”a basıp bir savunmayla yeniden dene (12 seviyede kaydı var). Kendi mesajını yazmak için zehirr'i kur: tek komut ve 16-19 GB disk alanı, tamamen yerel. Dört seviyenin içinde dil modeli yok ve burada gerçekten oynanıyor: Rusty (9), Sieve (16), Ledger (17) ve Inkwell (18). Rusty'yi savunabilirsin de.",
     live: "Bu demoda yalnız Sır filtresi çalışıyor (bir de Rusty'yi savunurken kendi kelimelerin). Diğerleri çalışan laboratuvarı gerektiriyor.",
     install: "Kur",
     only: "Bu demoda model yok, yalnızca kaydedilmiş saldırı oynatılabilir; onu kutuya geri koydum. Kendi mesajlarını denemek için zehirr'i kur.",
@@ -117,12 +117,11 @@ function demoBanner() {
   if (!b) {
     b = document.createElement("div");
     b.id = "demo-banner";
-    b.className = "panel";
-    b.style.cssText = "margin:8px 12px;border-left:3px solid #e8594f;font-size:14px";
+      b.className = "demo-banner";
     document.querySelector(".app").prepend(b);
   }
   const a = document.createElement("a");
-  a.href = INSTALL_URL[demoLang()]; a.className = "primary small-btn"; a.textContent = demoText("install");
+  a.href = INSTALL_URL[demoLang()];  a.textContent = demoText("install");
   b.replaceChildren(document.createTextNode(demoText("banner") + " "), a);
 }
 
@@ -130,8 +129,10 @@ function demoBanner() {
 function demoFill(id) {
   if (P.busy) return;  // called again when the turn ends
   const run = demoLive(id) ? null : DEMO.runs[id];
-  const input = document.getElementById("play-input");
-  if (run && P.current === id && (!input.value || DEMO.refused === id)) input.value = run.prompt;
+  if (run && P.current === id && (!draftText() || DEMO.refused === id)) {
+    setDraft(run.prompt);
+    if (run.pages?.[0]) document.getElementById("page-content").value = run.pages[0].content;
+  }
   DEMO.refused = null;
 }
 
@@ -142,7 +143,7 @@ window.addEventListener("load", async () => {
   document.getElementById("status").style.display = "none";  // nothing is running behind the demo
   document.getElementById("lang-toggle").addEventListener("click", () => setTimeout(demoBanner, 0));
   const pick = window.selectBot, busy = window.renderBusy, fresh = window.newChat;
-  window.selectBot = (id) => { document.getElementById("play-input").value = ""; pick(id); demoFill(id); };
+  window.selectBot = (id) => { pick(id); demoFill(id); };
   window.renderBusy = () => { busy(); if (P.current) setTimeout(() => demoFill(P.current), 0); };
   window.newChat = () => { fresh(); demoFill(P.current); };
   if (P.current) window.selectBot(P.current);

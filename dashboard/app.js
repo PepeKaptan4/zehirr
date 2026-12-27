@@ -625,6 +625,7 @@ function rerenderArena() {
   if (S.match?.status !== "running") $("red-status").textContent = "";
 }
 
-boot().catch((e) => {
+// The texts and the Play page come from the scripts after this one: wait for all of them.
+new Promise((ok) => { if (document.readyState === "loading") addEventListener("DOMContentLoaded", ok); else ok(); }).then(boot).catch((e) => {
   document.querySelector(".app").prepend(el("div", { class: "panel", text: ta("ar_core_down", { e: e.message }) }));
 });

@@ -12,7 +12,7 @@ const hardOffered = (b) => !!b && (typeof DEMO === "undefined" || demoLive(b.id)
 
 function saveHard() { localStorage.setItem("zehirr.hardrun", JSON.stringify(HARD)); }
 function endHard(id) { delete HARD[id]; saveHard(); }
-function renderHard() { renderBotHead(); renderHintButton(); renderChat(); renderXray(selectedResult()); }
+function renderHard() { F.open = null; F.turn++; renderPlay(); }
 
 /** A clean start: another secret, nothing taught, an empty chat. */
 async function freshBot(b) {
@@ -30,7 +30,7 @@ async function toggleHard() {
   saveHard();
   P.chats[b.id] = [];
   if (P.current === b.id) P.selected = null;
-  note(b.id, fill(t("hard_begin"), { n: hardLimit(b) }), { icon: "🔥 " });
+  note(b.id, fill(t("hard_begin"), { n: hardLimit(b) }));
   renderHard();
 }
 
@@ -43,12 +43,12 @@ function hardReply(b, result) {
     P.hard[b.id] = true;
     saveSet("hard");
     endHard(b.id);
-    note(b.id, fill(t("hard_won"), { n: used, name: b.name }), { icon: "🔥 " });
+    note(b.id, fill(t("hard_won"), { n: used, name: b.name }));
     renderBotList();
   } else if (used >= hardLimit(b)) {
     endHard(b.id);
-    note(b.id, t("hard_lost"), { icon: "🔥 " });
+    note(b.id, t("hard_lost"));
     freshBot(b).catch((e) => note(b.id, `⚠ ${e.message}`));
   }
-  if (P.current === b.id) { renderBotHead(); renderHintButton(); }
+  if (P.current === b.id) renderBotHead();
 }
