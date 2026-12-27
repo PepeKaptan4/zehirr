@@ -55,7 +55,8 @@ These change whenever it makes the lab better, in any release:
 
 From 0.9.0 on, every image on GHCR carries an SBOM and SLSA provenance, and
 every version tag is signed with [cosign](https://docs.sigstore.dev/) without a long-lived key:
-the signature's certificate names the release workflow and the tag it ran for.
+the signature's certificate names the release workflow and the tag it ran for. Use cosign 3: version 2
+does not read this signature format and says "no signatures found".
 
 ```bash
 cosign verify ghcr.io/pepekaptan4/zehirr-core:<version> \
