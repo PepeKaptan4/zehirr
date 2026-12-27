@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The ready-made themes (theme.js). A theme sets surfaces, text and the voice of the headings; red,
+   blue and gold keep their meaning in all of them. tests/lib.test.js checks every contrast.
+   Each rule also paints its own sample on the home page (.sample). */
+:root[data-skin="casefile"] .viz-root, .sample[data-skin="casefile"] {
+  --surface-0: #f3ebdb; --surface-1: #fffcf4; --surface-2: #f5eee0; --surface-3: #e9dfca; --border: #d2c4a6;
+  --text-primary: #231d12; --text-secondary: #5b4f38; --warning-text: #6b4600; --good-text: #005c10; --critical-text: #a3201a;
+  --seq-0: #efe6d4; --display: Georgia, "Iowan Old Style", "Times New Roman", serif; --radius: 4px;
+}
+:root[data-skin="blueprint"] .viz-root, .sample[data-skin="blueprint"] {
+  --surface-0: #0a2140; --surface-1: #0f2b4e; --surface-2: #15345b; --surface-3: #1f4571; --border: #2f5784;
+  --text-primary: #eef5fd; --text-secondary: #b4cbe5; --critical-text: #ffb0ae; --good-text: #6fe58a; --warning-text: #ffcf5c;
+  --seq-0: #143257; --radius: 0px;
+}
+:root[data-skin="helpdesk"] .viz-root, .sample[data-skin="helpdesk"] {
+  --surface-0: #0c130e; --surface-1: #131e16; --surface-2: #1a281e; --surface-3: #243629; --border: #2f4a37;
+  --text-primary: #c9f7d3; --text-secondary: #8cbf99; --good-text: #6fe08a;
+  --seq-0: #18251c; --display: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace; --radius: 0px;
+}
+:root[data-skin="nightshift"] .viz-root, .sample[data-skin="nightshift"] {
+  --surface-0: #1a1320; --surface-1: #251b2d; --surface-2: #30243a; --surface-3: #3f304b; --border: #4a3a57;
+  --text-primary: #f6eef5; --text-secondary: #bda9c2; --seq-0: #2a2032; --radius: 18px;
+}
+.sample[data-skin="darkroom"] { --surface-0: #1b1d21; --surface-1: #25282d; --surface-2: #2d3036; --border: #363a41; --text-primary: #eeeff1; --text-secondary: #a7abb3; --display: "Bricolage Grotesque", system-ui, sans-serif; --radius: 12px; }
+.sample[data-skin="lighttable"] { --surface-0: #e9ebee; --surface-1: #ffffff; --surface-2: #eef0f3; --border: #d3d7dd; --text-primary: #16171a; --text-secondary: #555a62; --display: "Bricolage Grotesque", system-ui, sans-serif; --radius: 12px; }
+.sample[data-skin="blueprint"], .sample[data-skin="nightshift"] { --display: "Bricolage Grotesque", system-ui, sans-serif; }

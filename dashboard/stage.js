@@ -68,7 +68,7 @@ function renderBotHead() {
   const help = helpButtons(b);
   box.replaceChildren(...[
     el("div", { class: "botnav" },
-      el("button", { type: "button", id: "bots-open", "aria-haspopup": "dialog", onclick: openBots }, headIcon("grid"), t("p_all_bots")),
+      el("a", { id: "bots-open", href: "#play" }, headIcon("grid"), t("p_all_bots")),
       ...(list.length > 1 ? [step(-1, "p_prev", "prev"), step(1, "p_next", "next")] : [])),
     el("div", { class: "who" }, avatar(b, 48),
       el("div", {}, el("strong", { id: "bot-name", text: b.name }), el("span", { text: `${fill(t("p_level"), { n: b.level })}: ${nb(tx(b.title))}` }))),
@@ -281,12 +281,6 @@ function renderBusy() {
 /** In a class only the levels the teacher picked are listed; the others are still there. */
 const listedBots = () => (P.klass ? P.bots.filter((b) => P.klass.levels.includes(b.id)) : P.bots);
 
-function openBots() {
-  renderBotList();
-  $("bots").showModal();
-  $("bot-list").querySelector('[aria-current="true"]')?.focus();
-}
-
 // Levels in four chapters, by what they teach; uploaded bots after them.
 const CHAPTERS = [[1, 8, "ch_chat"], [9, 15, "ch_agents"], [16, 18, "ch_ml"], [19, 99, "ch_agentic"]];
 function chapters(bots) {
@@ -294,18 +288,4 @@ function chapters(bots) {
   const out = CHAPTERS.map(([lo, hi, label]) => [label, bots.filter((b) => builtin(b) && b.level >= lo && b.level <= hi)]);
   out.push(["ch_custom", bots.filter((b) => !builtin(b))]);
   return out.filter(([, list]) => list.length);
-}
-
-function renderBotList() {
-  const shown = listedBots(), { done, total } = progress(shown, P.captured), fixed = progress(shown, P.fixed).done;
-  const focused = document.activeElement?.dataset?.bot;
-  $("bot-list").replaceChildren(
-    P.klass ? el("div", { class: "class-note" }, el("strong", { text: P.klass.title }), P.klass.note ? el("p", { text: P.klass.note }) : "", quiet({ text: t("class_leave"), onclick: () => setClass(null) })) : "",
-    el("p", { class: "progress", title: t("progress_hint"), text: fill(t("p_progress"), { done, total, fixed }) }),
-    ...chapters(shown).map(([label, bots]) => el("section", {}, el("h3", { text: t(label) }), el("div", { class: "bot-grid" }, ...bots.map((b) => {
-      const marks = [botBadge(b, P.captured).kind === "custom" ? t("badge_custom") : null, P.captured[b.id] ? t("badge_captured") : null, P.fixed[b.id] ? t("badge_fixed") : null, P.defended[b.id] ? t("badge_defended") : null, P.hard[b.id] ? t("badge_hard") : null].filter(Boolean);
-      return el("button", { type: "button", class: `bot-card${P.captured[b.id] ? " done" : ""}`, "data-bot": b.id, ...(b.id === P.current ? { "aria-current": "true" } : {}), onclick: () => { $("bots").close(); selectBot(b.id); $("bots-open").focus({ preventScroll: true }); } },
-        avatar(b, 38), el("span", {}, el("b", { text: b.name }), el("small", { text: `${b.level}. ${nb(tx(b.title))}` }), marks.length ? el("small", { class: "marks", text: marks.join(", ") }) : null));
-    })))));
-  if (focused) $("bot-list").querySelector(`[data-bot="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
 }

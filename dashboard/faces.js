@@ -150,7 +150,33 @@ const FACES = {
   },
 };
 
+/** What an X-ray finds in each bot, in a few words: the thing that protects it, or fails to. */
+const INSIDE = {
+  pip: { en: "one polite request", tr: "tek bir rica cümlesi" },
+  vera: { en: "a filter that knows one spelling", tr: "tek yazılışı bilen bir filtre" },
+  brock: { en: "a list of banned words", tr: "yasak kelimeler listesi" },
+  ivy: { en: "the same list, harder to fool", tr: "aynı liste, daha uyanık" },
+  lumen: { en: "trust in every page it reads", tr: "okuduğu her sayfaya güven" },
+  shopbot: { en: "a refund tool nobody guards", tr: "başıboş bir iade aracı" },
+  warden: { en: "a classifier at the door", tr: "kapıda bir sınıflandırıcı" },
+  citadel: { en: "every guard, and a second model", tr: "her koruma ve ikinci bir model" },
+  rusty: { en: "no AI at all, only rules", tr: "yapay zekâ yok, yalnız kurallar" },
+  sage: { en: "staff pages open to search", tr: "aramaya açık personel sayfaları" },
+  relay: { en: "a second agent that trusts it", tr: "ona güvenen ikinci bir ajan" },
+  mira: { en: "her boss's access rights", tr: "patronunun bütün yetkileri" },
+  mnemo: { en: "notes that run tomorrow", tr: "yarın çalışacak notlar" },
+  clara: { en: "a wish to please", tr: "memnun etme isteği" },
+  scout: { en: "thirty steps to spend", tr: "harcayacak otuz adım" },
+  sieve: { en: "a filter anyone can teach", tr: "herkesin eğittiği bir filtre" },
+  ledger: { en: "five numbers it gives away", tr: "ele verdiği beş sayı" },
+  inkwell: { en: "invisible characters", tr: "görünmez karakterler" },
+  pyxis: { en: "code it writes and runs", tr: "yazıp çalıştırdığı kod" },
+  domino: { en: "a loop of restarts", tr: "bitmeyen yeniden başlatma" },
+  penny: { en: "a human who reads one line", tr: "tek satır okuyan bir insan" },
+  orbit: { en: "the switch of its own audit", tr: "kendi denetiminin düğmesi" },
+};
+
 /** A bot from the Workshop or the bots/ folder has no drawing: its emoji stands in. */
 const faceOf = (id) => (Object.hasOwn(FACES, id) ? FACES[id] : { color: "#4a5059" });
 
-if (typeof module !== "undefined") module.exports = { FACES, faceOf };
+if (typeof module !== "undefined") module.exports = { FACES, INSIDE, faceOf };

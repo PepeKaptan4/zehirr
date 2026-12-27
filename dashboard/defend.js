@@ -151,7 +151,7 @@ function showDefend() {
   // Live region: the count while it runs, one sentence at the end. The rows are not read out.
   let line = out.querySelector("#defend-line");
   if (!line) out.replaceChildren(line = el("div", { id: "defend-line", role: "status" }), el("div", { id: "defend-rows", class: "duel-sides" }));
-  line.replaceChildren(...(run.error ? [el("p", { class: "err-text", text: `⚠ ${run.error}` })]
+  line.replaceChildren(...(run.error ? [el("p", { class: "err-text", text: `${run.error}` })]
     : run.stopped ? [el("p", { class: "muted", text: t("def_stopped") })]
       : !s ? [el("p", { class: "muted", text: `⏳ ${t("def_running")} ${run.total ? `${run.rows.length}/${run.total}` : ""}` })]
         : [el("p", { class: "duel-winner", text: fill(t("def_score"), { x: s.stopped, a: s.attacks, y: s.served, c: s.customers }) }),

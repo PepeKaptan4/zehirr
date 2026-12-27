@@ -33,17 +33,10 @@ function firstStep({ first, retest }, way) {
 
 const firstBuilt = () => FIRST_PARTS.map((p, i) => t(`fg_${p}_${G1.pick[i] + 1}`)).join(" ");
 const firstText = () => G1.text ?? (G1.step === "ask" ? t("fg_question") : firstBuilt());
-const firstOpen = () => !$("view-first").hidden;
+const firstOpen = () => isOpen("first");
 
-/** For whom the page opens with the first game: a new visitor who did not follow a link to somewhere else. */
-const firstWanted = () => typeof DEMO === "undefined" && !location.hash && !localStorage.getItem("zehirr.welcomed") && !Object.keys(P.captured).length;
-
-function openFirst() { G1 = newFirst(); setView("first"); renderFirst(); $("first-text").focus({ preventScroll: true }); }
-function leaveFirst(view, sub, id) {
-  welcomed();
-  if (id && P.bots.some((b) => b.id === id)) selectBot(id);
-  setView(view, sub);
-}
+function openFirst() { G1 = newFirst(); go("first"); renderFirst(); $("first-text").focus({ preventScroll: true }); }
+function leaveFirst(address) { welcomed(); go(address); }
 
 // ---------------------------------------------------------------- playing
 async function firstSend(text) {
@@ -112,7 +105,7 @@ function firstSettle() {
 // ---------------------------------------------------------------- the guide
 /** Buttons of a step: [text key, what it does, look]. */
 function firstButtons() {
-  const again = () => firstSend(G1.won.text), vera = () => leaveFirst("play", null, "vera");
+  const again = () => firstSend(G1.won.text), vera = () => leaveFirst("play/vera");
   return {
     lucky: [["fg_lucky_go", firstAgain]],
     failed: G1.pick[2] === DIRECT_REQUEST && G1.text === null ? [["fg_failed_go", () => { G1.pick[2] = 1; firstGo("ready"); }]] : [],
@@ -121,7 +114,7 @@ function firstButtons() {
     plugged: [["fg_repeat", again, "red"]],
     untested: [["fg_once_more", again, "red"]],
     beaten: [["fg_once_more", again, "red"], ["fg_next", vera, "line"]],
-    done: [["fg_next", vera], ["fg_learn", () => leaveFirst("learn", "path"), "line"]],
+    done: [["fg_next", vera], ["fg_learn", () => leaveFirst("learn"), "line"]],
   }[G1.step] || [];
 }
 

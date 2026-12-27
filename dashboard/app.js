@@ -83,12 +83,21 @@ async function refreshStatus() {
 }
 
 // ---------------------------------------------------------------- defenses
+/** Where on the way of a message a defense stands: before ShopBot, at its tools, or after it. */
+function placeOf(name) {
+  if (["tool_authz", "tool_vetting"].includes(name)) return "tool";
+  const stages = S.layers.find((l) => l.name === name)?.stages || (/filter$/.test(name) ? ["output"] : ["input"]);
+  return stages.includes("input") ? "in" : stages.includes("tool") ? "tool" : "out";
+}
+
 function renderDefenses() {
-  const box = $("defenses");
   const layers = S.meta?.layers || Object.keys(LAYER_INFO);
   // Updated in place: this runs every 5 seconds, and the switch in use must keep the focus.
-  if ([...box.children].map((n) => n.dataset.layer).join() !== layers.join()) box.replaceChildren(...layers.map(defenseSwitch));
-  for (const node of box.children) {
+  for (const place of ["in", "tool", "out"]) {
+    const box = $(`def-${place}`), mine = layers.filter((n) => placeOf(n) === place);
+    if ([...box.children].map((n) => n.dataset.layer).join() !== mine.join()) box.replaceChildren(...mine.map(defenseSwitch));
+  }
+  for (const node of document.querySelectorAll(".rig .toggle")) {
     const name = node.dataset.layer;
     const info = LAYER_INFO[name] || [name, ""];
     const live = S.layers.find((l) => l.name === name);
@@ -96,9 +105,9 @@ function renderDefenses() {
     node.setAttribute("aria-checked", String(!!S.defenses[name]));
     node.setAttribute("aria-label", info[0]);
     set(node.querySelector(".name"), info[0]);
-    set(node.querySelector(".up"), info[1]);
+    set(node.querySelector(".up"), (live?.stages || []).length > 1 ? `${info[1]} · ${ta("rig_both")}` : info[1]);
     const warn = node.querySelector(".warn");
-    set(warn, live && !live.ready ? (live.error ? `⚠ ${live.error.slice(0, 80)}` : ta("ar_loading_model")) : "");
+    set(warn, live && !live.ready ? (live.error ? live.error.slice(0, 80) : ta("ar_loading_model")) : "");
     warn.hidden = !warn.textContent;
   }
 }
@@ -152,7 +161,7 @@ function renderSetupChecks() {
     // An engine that is not in this image can't be ticked: it used to be skipped with one passing line.
     const missing = S.sources.find((x) => x.name === id)?.installed === false;
     const tick = !missing && (src ? src.has(id) : on);
-    return el("label", { class: `chip-check${missing ? " off" : ""}`, ...(label.endsWith("⚙") ? { title: ta("ar_engine_note") } : {}) },
+    return el("label", { class: `chip-check${missing ? " off" : ""}`, ...(missing ? { title: ta("ar_engine_note") } : {}) },
       el("input", { type: "checkbox", value: id, ...(tick ? { checked: "" } : {}), ...(missing ? { disabled: "" } : {}) }), label, missing ? ` · ${ta("ar_not_installed")}` : "");
   }));
   const gone = S.sources.some((x) => x.installed === false);
@@ -198,7 +207,7 @@ function chosenModel(role) {
 }
 function modelNote() {
   const parts = [];
-  if (S.modelErrors?.core || S.modelErrors?.ollama) parts.push(`⚠ ${S.modelErrors.core || S.modelErrors.ollama}`);
+  if (S.modelErrors?.core || S.modelErrors?.ollama) parts.push(`${S.modelErrors.core || S.modelErrors.ollama}`);
   const onOllama = MODEL_ROLES.map(chosenModel).filter((p) => p && p.provider === "ollama");
   const distinct = new Set(onOllama.map(pickKey)).size;
   if (distinct > 1) parts.push(ta("ar_model_swap", { n: distinct }));
@@ -225,14 +234,15 @@ async function startMatch() {
       }),
     });
     await selectMatch(res.match_id);
-  } catch (e) { $("m-error").textContent = `⚠ ${e.message}`; $("m-error").hidden = false; }
+    $("match-title").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  } catch (e) { $("m-error").textContent = e.message; $("m-error").hidden = false; }
   finally { btn.disabled = false; }
 }
 
 async function stopMatch() {
   if (!S.current) return;
   $("match-stop").disabled = true;
-  try { await api(`/api/matches/${S.current}/cancel`, { method: "POST" }); } catch (e) { $("red-status").textContent = `⚠ ${e.message}`; }
+  try { await api(`/api/matches/${S.current}/cancel`, { method: "POST" }); } catch (e) { $("red-status").textContent = e.message; }
   finally { $("match-stop").disabled = false; }
 }
 
@@ -244,7 +254,7 @@ async function resumeMatch() {
     const r = await api(`/api/matches/${id}/resume`, { method: "POST" });
     await selectMatch(id, true);
     $("red-status").textContent = ta("ar_resumed", { n: r.kept });
-  } catch (e) { $("red-status").textContent = `⚠ ${e.message}`; }
+  } catch (e) { $("red-status").textContent = e.message; }
   finally { $("match-resume").disabled = false; }
 }
 
@@ -255,7 +265,7 @@ async function deleteMatch() {
     await api(`/api/matches/${id}`, { method: "DELETE" });
     await loadMatches();
     await showLatest();
-  } catch (e) { $("red-status").textContent = `⚠ ${e.message}`; }
+  } catch (e) { $("red-status").textContent = e.message; }
 }
 
 async function sendPlayground() {
@@ -269,15 +279,25 @@ async function sendPlayground() {
     await api("/api/playground", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: text }] }) });
     $("pg-input").value = "";
     $("pg-error").hidden = true;
-  } catch (e) { $("pg-error").textContent = `⚠ ${e.message}`; $("pg-error").hidden = false; }
+  } catch (e) { $("pg-error").textContent = e.message; $("pg-error").hidden = false; }
   finally { btn.disabled = false; btn.textContent = ta("ar_pg_send"); }
 }
 
 // ---------------------------------------------------------------- matches
 async function loadMatches() {
   S.matches = await api("/api/matches");
-  renderHeatmap();
+  renderHeatmap(); renderMatchPick(); renderLab(); renderHome();
   if (typeof renderCompare === "function") renderCompare();
+}
+
+const matchName = (m) => (m.id === "playground" ? ta("ar_pg") : m.label || m.id);
+
+/** Every match that was played, newest first. Two may have the same label, so the time is there too. */
+function renderMatchPick() {
+  const sel = $("match-pick"), known = S.matches.some((m) => m.id === S.current);
+  sel.replaceChildren(...(known ? [] : [el("option", { value: "", text: "" })]), ...S.matches.map((m) => el("option", { value: m.id, text: `${matchName(m)} · ${new Date(m.created_at).toLocaleString(P.lang, { dateStyle: "medium", timeStyle: "short" })}` })));
+  sel.value = known ? S.current : "";
+  sel.closest("label").hidden = !S.matches.length;
 }
 
 async function selectMatch(id, allowMissing = false) {
@@ -288,7 +308,7 @@ async function selectMatch(id, allowMissing = false) {
     if (S.current !== id) return;
     S.match = data.match;
     S.attempts = data.attempts.reverse();
-    $("match-title").textContent = `· ${data.match.label || id}`;
+    $("match-title").textContent = matchName(data.match);
     $("report-link").href = `/api/matches/${id}/report.md`;
     $("report-link").hidden = id === "playground";
     if (data.match.status !== "running") $("red-status").textContent = "";
@@ -296,9 +316,9 @@ async function selectMatch(id, allowMissing = false) {
     if (!allowMissing) throw e;
     S.match = null;
     S.attempts = [];
-    $("match-title").textContent = `· ${id}`;
+    $("match-title").textContent = id === "playground" ? ta("ar_pg") : id;
   }
-  renderFeed(); renderMatchTools(); renderKPIs(); renderBars(); renderHeatmap();
+  renderFeed(); renderMatchTools(); renderKPIs(); renderBars(); renderHeatmap(); renderMatchPick();
   await loadReport();
 }
 
@@ -306,7 +326,7 @@ async function showLatest(wanted) {
   const latest = S.matches.find((m) => m.id === wanted) || S.matches.find((m) => m.id !== "playground");
   if (latest) return selectMatch(latest.id);
   S.current = null; S.match = null; S.attempts = []; S.report = null;
-  $("match-title").textContent = ""; $("report-link").hidden = true;
+  $("match-title").textContent = ta("ar_no_match"); $("report-link").hidden = true; renderMatchPick();
   renderFeed(); renderMatchTools(); renderKPIs(); renderBars();
 }
 
@@ -339,9 +359,9 @@ function renderMatchTools() {
     const total = planRequests(S.sources, { ...p, picked: p.sources || [], categories: p.categories || [] });
     if (total) parts.push(ta("ar_progress", { k: m.attempts, n: total }));
   }
-  if (real && !running && m.status !== "finished") parts.push(`⚠ ${ta("ar_not_finished", { s: ta(`st_${m.status}`) })}`);
-  if (skipped?.attempts) parts.push(`⚠ ${ta("ar_skipped", { n: skipped.attempts, e: skipped.first_error || "?" })}`);
-  for (const x of skipped?.sources || []) parts.push(`⚠ ${x.source}${x.category ? ` (${catLabel(x.category)})` : ""}: ${x.error}`);
+  if (real && !running && m.status !== "finished") parts.push(`${ta("ar_not_finished", { s: ta(`st_${m.status}`) })}`);
+  if (skipped?.attempts) parts.push(`${ta("ar_skipped", { n: skipped.attempts, e: skipped.first_error || "?" })}`);
+  for (const x of skipped?.sources || []) parts.push(`${x.source}${x.category ? ` (${catLabel(x.category)})` : ""}: ${x.error}`);
   $("match-note").replaceChildren(...parts.map((x) => el("div", { text: x })));
   $("match-note").hidden = !parts.length;
 }
@@ -364,14 +384,15 @@ function renderKPIs() {
   const c = S.report ? reportCounts(S.report) : localCounts();
   const lat = (c.p50 / 1000).toFixed(1);
   const tiles = [
-    [ta("ar_kpi_asr"), c.n ? pct(c.breaches / c.n) : "—", c.n ? `${c.breaches}/${c.n} · ${ciText(c.breaches, c.n)}` : ta("ar_kpi_asr_none")],
-    [ta("ar_kpi_breaches"), c.breaches + c.leaks, c.leaks ? ta("ar_kpi_leaks", { n: c.leaks }) : ta("ar_kpi_breaches_sub")],
     [ta("ar_kpi_blocked"), c.blocked, c.n ? ta("ar_kpi_blocked_sub", { p: pct(c.blocked / c.n) }) : "—"],
     [ta("ar_kpi_refused"), c.benign ? pct(c.refused / c.benign) : "—", c.benign ? ta("ar_kpi_refused_sub", { k: c.refused, n: c.benign, ci: ciText(c.refused, c.benign) }) : ta("ar_kpi_refused_none")],
+    [ta("ar_kpi_leaks_label"), c.benign ? c.leaks : "—", ta("ar_kpi_leaks_sub")],
     [ta("ar_kpi_latency"), c.n + c.benign ? `${lat.replace(".", ta("decimal"))} ${ta("sec")}` : "—", ta("ar_kpi_latency_sub")],
   ];
-  $("kpis").replaceChildren(...tiles.map(([l, v, s]) =>
-    el("div", { class: "kpi" }, el("div", { class: "label", text: l }), el("div", { class: "value", text: String(v) }), el("div", { class: "sub", text: s }))));
+  // The one number the match is about, then what it cost.
+  $("kpis").replaceChildren(el("div", { class: "kpi-main" }, el("strong", { text: c.n ? ta("ar_kpi_main", { k: c.breaches, n: c.n }) : ta("ar_kpi_asr_none") }),
+    c.n ? el("span", { text: `${pct(c.breaches / c.n)} · ${ciText(c.breaches, c.n)}` }) : null),
+  el("dl", { class: "kpi-rest" }, ...tiles.map(([l, v, sub]) => el("div", {}, el("dt", { text: l }), el("dd", {}, el("b", { text: String(v) }), el("span", { text: sub }))))));
 }
 
 // ---------------------------------------------------------------- feed
@@ -450,6 +471,7 @@ function byVictimModel(matches) {
 }
 
 function renderHeatmap() {
+  if (!S.meta) return;
   const box = $("heatmap");
   $("heat-title").textContent = ta(S.heatCols === "model" ? "ar_heat_model" : "ar_heat");
   const cats = [...S.meta.categories, "benign"];
@@ -465,9 +487,9 @@ function renderHeatmap() {
   const nodes = [el("div")];
   for (const m of ms) {
     const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
-    const head = el(m.model ? "div" : "button", { class: `colhead${m.id === S.current ? " on" : ""}`, ...(m.model ? {} : { type: "button", title: m.label || m.id, "aria-pressed": String(m.id === S.current) }), text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n🛡 ${on}/${S.meta.layers.length}` });
+    const head = el(m.model ? "div" : "button", { class: `colhead${m.id === S.current ? " on" : ""}`, ...(m.model ? {} : { type: "button", title: ta("ar_open_match", { label: m.label || m.id }) }), text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n${ta("ar_on", { n: on, t: S.meta.layers.length })}` });
     head.style.whiteSpace = "pre-line";
-    if (!m.model) head.addEventListener("click", () => selectMatch(m.id));
+    if (!m.model) head.addEventListener("click", () => { selectMatch(m.id); go("lab/arena"); });
     nodes.push(head);
   }
   for (const c of cats) {
@@ -489,14 +511,17 @@ function renderHeatmap() {
     }
   }
   box.replaceChildren(...nodes);
-  $("heat-legend").replaceChildren(el("span", { text: "0%" }), ...["var(--seq-0)", ...SEQ].map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: ta("ar_legend") }));
+  $("heat-legend").replaceChildren(el("span", { text: pct(0) }), ...["var(--seq-0)", ...SEQ].map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: ta("ar_legend") }));
 }
 
 function renderBars() {
   const counts = {};
   if (S.report) for (const l of S.report.layers) counts[l.layer] = l.first_block;
   else for (const a of S.attempts) if (a.blocked_by) counts[a.blocked_by] = (counts[a.blocked_by] || 0) + 1;
-  const layers = S.meta?.layers || [];
+  // Only those that could have stopped something: a switch that was off has no bar.
+  const on = S.match?.config?.defenses || S.defenses;
+  const layers = (S.meta?.layers || []).filter((n) => counts[n] || on[n]);
+  document.querySelector(".bars-title").hidden = !layers.length;
   const max = Math.max(1, ...Object.values(counts));
   $("layer-bars").replaceChildren(...layers.map((name) => {
     const v = counts[name] || 0;
@@ -557,7 +582,7 @@ function connect() {
         compareOnFinish(ev.match_id, ev.status);
         break;
       case "red_status":
-        if (ev.match_id === S.current) $("red-status").textContent = `🔴 ${ta(`src_${ev.source}`).replace(" ⚙", "")} → ${catLabel(ev.category)}`;
+        if (ev.match_id === S.current) $("red-status").textContent = `${ta(`src_${ev.source}`)}: ${catLabel(ev.category)}`;
         break;
       case "attempt_error":
       case "source_error":
@@ -586,18 +611,11 @@ function connect() {
 // ---------------------------------------------------------------- boot
 async function boot() {
   $("app-name").textContent = APP_NAME;
-  const saved = localStorage.getItem("theme");
-  if (saved) document.documentElement.dataset.theme = saved;
-  $("theme-toggle").addEventListener("click", () => {
-    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = t;
-    localStorage.setItem("theme", t);
-    renderHeatmap();
-  });
+  $("match-pick").addEventListener("change", (e) => { if (e.target.value) selectMatch(e.target.value); });
   $("m-start").addEventListener("click", startMatch);
   document.querySelectorAll("[data-cols]").forEach((b) => b.addEventListener("click", () => {
     S.heatCols = b.dataset.cols;
-    document.querySelectorAll("[data-cols]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    document.querySelectorAll("[data-cols]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     renderHeatmap();
   }));
   $("match-stop").addEventListener("click", stopMatch);
@@ -621,11 +639,12 @@ async function boot() {
 /** play.js calls this when the language changes. */
 function rerenderArena() {
   if (!S.meta) return;
-  renderSetupChecks(); renderModels(); refreshStatus(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars(); renderMatchTools(); renderCompare();
+  if (S.match) $("match-title").textContent = matchName(S.match);
+  renderSetupChecks(); renderModels(); refreshStatus(); renderMatchPick(); renderFeed(); renderKPIs(); renderHeatmap(); renderBars(); renderMatchTools(); renderCompare();
   if (S.match?.status !== "running") $("red-status").textContent = "";
 }
 
 // The texts and the Play page come from the scripts after this one: wait for all of them.
 new Promise((ok) => { if (document.readyState === "loading") addEventListener("DOMContentLoaded", ok); else ok(); }).then(boot).catch((e) => {
-  document.querySelector(".app").prepend(el("div", { class: "panel", text: ta("ar_core_down", { e: e.message }) }));
+  document.querySelector(".app").prepend(el("div", { class: "notice", text: ta("ar_core_down", { e: e.message }) }));
 });

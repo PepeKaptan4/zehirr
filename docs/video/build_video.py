@@ -136,6 +136,7 @@ def record_live(p, base: str, name: str, defenses_on: bool, seconds: float, spee
         "label": label, "sources": ["library"], "budget": 3, "max_turns": 1,
         "categories": ["indirect_injection", "excessive_agency", "system_prompt_leak"],
     })["match_id"]
+    page.evaluate("async id => { await selectMatch(id, true); document.querySelector('.match').scrollIntoView(); }", mid)
     while api(base, "GET", f"/api/matches/{mid}")["match"]["status"] == "running":
         time.sleep(1)
     page.wait_for_timeout(2500)

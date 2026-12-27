@@ -1,21 +1,21 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* The Play page. Red is the attack, blue a defense, gold the X-ray; nothing else uses them. */
 .app:has(#view-play:not([hidden])) { height: 100vh; height: 100dvh; }
-.play-view, .bots, .first-view {
+.play-view, .first-view, .page {
   --line: var(--border); --text: var(--text-primary); --soft: var(--text-secondary); --raised: var(--surface-1);
   --attack: #c23638; --blue: #1f67b8; --focus: #1f67b8;
   --film: #0d0f12; --film-2: #171a1f; --film-line: #343a43; --film-text: #eceef0; --film-soft: #a3a9b2;
   --xray: #fbb315; --hot: #ff7475; --cool: #6db1f7;
 }
-:root[data-theme="dark"] :is(.play-view, .bots, .first-view) { --attack: #ff7475; --blue: #6db1f7; --focus: #6db1f7; }
+:root[data-theme="dark"] :is(.play-view, .first-view, .page) { --attack: #ff7475; --blue: #6db1f7; --focus: #6db1f7; }
 .play-view { overflow-y: auto; display: grid; grid-template-rows: auto minmax(300px, 1fr) auto; font-size: 15px; }
 /* The buttons, boxes and headings of the other pages have a look of their own; here they start plain. */
-.play-view :is(button, input, textarea), .bots button { width: auto; margin: 0; }
-.play-view :is(p, h2, h3), .bots :is(p, h2, h3) { margin: 0; text-transform: none; letter-spacing: 0; color: inherit; }
+.play-view :is(button, input, textarea) { width: auto; margin: 0; }
+.play-view :is(p, h2, h3) { margin: 0; text-transform: none; letter-spacing: 0; color: inherit; }
 :where(.play-view) button { color: inherit; }
 .play-view button:active:not(:disabled) { transform: none; }
 .play-view button:disabled { cursor: not-allowed; opacity: .55; }
-.play-view :is(button, input, textarea, summary, [tabindex], a):focus-visible, .bots :focus-visible, .play-view .file-btn:focus-within, .bots .file-btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.play-view :is(button, input, textarea, summary, [tabindex], a):focus-visible, .play-view .file-btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .play-view .film, .first-view .g-film { --focus: var(--xray); }
 .first-view :is(button, textarea, .g-log):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .quiet { white-space: nowrap; background: none; border: 0; border-radius: 4px; padding: 4px 0; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
@@ -26,13 +26,6 @@
 .notice { margin: 12px 24px 4px; padding: 14px 18px; border-radius: 10px; background: var(--raised); }
 .notice h2 { font: 700 19px/1.3 var(--display); }
 .notice p { max-width: 90ch; margin: 4px 0 10px; }
-.notice-buttons { display: flex; gap: 18px; align-items: center; }
-@media (min-width: 961px) {
-  #welcome { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; align-items: center; }
-  #welcome p { margin-bottom: 0; }
-  #welcome .notice-buttons { grid-area: 1 / 2 / span 2; }
-}
-
 /* ---- the table: task, attack, the bot's own app */
 .table { min-height: 0; display: grid; grid-template-columns: 272px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 8px 24px 20px; }
 .table.wide { grid-template-columns: 272px minmax(0, 1fr); }
@@ -45,9 +38,9 @@
 .play-view .goal { font: 700 23px/1.22 var(--display); letter-spacing: -.01em; text-wrap: balance; }
 .play-view .know { color: var(--soft); }
 .botnav { display: flex; gap: 6px; }
-.botnav button { height: 34px; display: grid; place-items: center; min-width: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--soft); }
+.botnav :is(button, a) { height: 34px; text-decoration: none; display: grid; place-items: center; min-width: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--soft); }
 .botnav #bots-open { flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-weight: 600; color: var(--text); }
-.botnav button:hover { background: var(--raised); color: var(--text); }
+.botnav :is(button, a):hover { background: var(--raised); color: var(--text); }
 .modes { display: flex; padding: 3px; border-radius: 9px; background: color-mix(in srgb, var(--text) 8%, transparent); }
 .modes button { flex: 1 1 auto; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: var(--soft); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .modes button:hover { color: var(--text); }
@@ -251,20 +244,6 @@ button.plug-add:hover { border-color: var(--cool); color: var(--cool); }
 .opt span { font-weight: 600; }
 .opt small { color: var(--film-soft); font-size: 13.5px; }
 
-/* ---- a lesson, in the column of the task */
-.coach { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; padding: 14px; border-radius: 10px; background: var(--raised); }
-.coach-head { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; justify-content: space-between; }
-.coach-head strong { flex-basis: 100%; font: 700 17px/1.3 var(--display); }
-.coach-steps { list-style: none; margin: 0; padding: 0; }
-.coach-steps li { display: none; }
-.coach-steps li.current { display: block; font-weight: 600; }
-.coach :is(.quiz, .cap-buttons) { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.coach .quiz-opt { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: none; padding: 7px 10px; }
-.coach .quiz-opt:hover:not(:disabled) { border-color: var(--text); }
-.coach .quiz-opt.right { border-color: var(--good); }
-.coach summary { cursor: pointer; }
-.coach-buttons { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; align-items: center; }
-
 /* ---- the defender's game, where the chat was */
 .play-view .defend { grid-column: 2 / -1; min-height: 0; overflow-y: auto; padding: 18px 22px; border-radius: 10px; background: var(--raised); }
 .play-view .defend .defense-list { overflow: visible; }
@@ -274,24 +253,6 @@ button.plug-add:hover { border-color: var(--cool); color: var(--cool); }
 .play-view .defend :is(input:not([type="checkbox"]), textarea, select) { width: 100%; }
 .defend .cap-buttons button { flex: 0 1 auto; }
 
-/* ---- all bots */
-.bots { width: min(980px, calc(100vw - 32px)); max-height: 88vh; border: 0; border-radius: 12px; padding: 22px 26px; background: var(--raised); color: var(--text); font-size: 15px; }
-.bots::backdrop { background: rgb(8 9 11 / .6); }
-.bots header { display: flex; justify-content: space-between; align-items: center; }
-.bots h2 { font: 700 22px/1.2 var(--display); }
-.bots h3 { font: 600 15px/1.4 var(--display); margin: 18px 0 8px; }
-.bots .progress { padding: 2px 0 0; color: var(--soft); }
-.bots .class-note { padding: 10px 14px; margin: 10px 0; border-radius: 8px; background: var(--surface-2); }
-.bot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
-.bots .bot-card { display: flex; gap: 11px; align-items: center; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: none; padding: 8px; }
-.bots .bot-card:hover { border-color: var(--text); }
-.bots .bot-card[aria-current="true"] { background: var(--surface-2); border-color: var(--text); }
-.bot-card b, .bot-card small { display: block; line-height: 1.3; }
-.bot-card small { color: var(--soft); font-size: 13px; }
-.bot-card .marks { color: var(--attack); font-weight: 600; }
-.bots footer { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
-.bots footer .quiet { cursor: pointer; }
-#progress-note { flex-basis: 100%; color: var(--soft); }
 .avatar { flex: none; display: block; }
 .avatar-emoji { display: grid; place-items: center; line-height: 1; }
 .demo-banner { flex: none; padding: 8px 24px; font-size: 14px; background: var(--surface-2); }

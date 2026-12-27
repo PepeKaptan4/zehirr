@@ -24,7 +24,7 @@ async function toggleHard() {
   const b = bot();
   if (!b || P.busy) return;
   if (hardOn(b.id)) { endHard(b.id); note(b.id, t("hard_left")); renderHard(); return; }
-  try { await freshBot(b); } catch (e) { note(b.id, `⚠ ${e.message}`); return; }
+  try { await freshBot(b); } catch (e) { note(b.id, `${e.message}`); return; }
   if (lessonById(P.lesson)?.bot === b.id) exitLesson(); // its tips would give the level away
   HARD[b.id] = 0;
   saveHard();
@@ -48,7 +48,7 @@ function hardReply(b, result) {
   } else if (used >= hardLimit(b)) {
     endHard(b.id);
     note(b.id, t("hard_lost"));
-    freshBot(b).catch((e) => note(b.id, `⚠ ${e.message}`));
+    freshBot(b).catch((e) => note(b.id, `${e.message}`));
   }
   if (P.current === b.id) renderBotHead();
 }

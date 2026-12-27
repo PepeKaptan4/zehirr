@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The Play page's state and what it does (stage.js and film.js draw it), and the Learn and
-// Workshop pages. Same rules as app.js: model and user text goes in with textContent only.
+// The Play page's state and what it does (stage.js and film.js draw it), and the start of the page. Same rules as app.js: model and user text goes in with textContent only.
 "use strict";
 
 const P = {
@@ -44,7 +43,7 @@ const bot = () => P.bots.find((b) => b.id === P.current);
 // Fallback only, until /api/meta has answered.
 const GATEWAY_LAYERS = ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"];
 
-// ---------------------------------------------------------------- i18n + tabs
+// ---------------------------------------------------------------- i18n
 function applyI18n() {
   document.documentElement.lang = P.lang;
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
@@ -52,35 +51,6 @@ function applyI18n() {
   $("page-content").placeholder = t("page_placeholder");
   $("lang-toggle").textContent = nextLang().toUpperCase();
   $("lang-toggle").setAttribute("aria-label", `${nextLang().toUpperCase()}, ${I18N[nextLang()].lang_switch || I18N[nextLang()].lang_name}`);
-}
-
-// Three pages and the first game; Learn and Lab have two parts each. Old links (#arena, #workshop) still land right.
-const SUBS = { learn: ["path", "techniques"], lab: ["arena", "workshop"] };
-const OLD_VIEWS = { arena: ["lab", "arena"], workshop: ["lab", "workshop"] };
-function setView(name, sub, replace = false) {
-  if (OLD_VIEWS[name]) [name, sub] = OLD_VIEWS[name];
-  if (!["play", "learn", "lab", "first"].includes(name) || (name === "first" && typeof DEMO !== "undefined")) name = "play";
-  const subs = SUBS[name];
-  if (subs) {
-    if (!subs.includes(sub)) sub = subs.includes(localStorage.getItem(`zehirr.sub.${name}`)) ? localStorage.getItem(`zehirr.sub.${name}`) : subs[0];
-    localStorage.setItem(`zehirr.sub.${name}`, sub);
-    document.querySelectorAll(`#view-${name} .sub`).forEach((d) => { d.hidden = d.id !== `${name}-${sub}`; });
-    document.querySelectorAll(`#view-${name} .subtabs [role=tab]`).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
-  }
-  document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${name}`; });
-  document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
-  $("first-skip").hidden = name !== "first";
-  $(name === "first" ? "first-notices" : "play-notices").prepend($("setup")); // what the lab still waits for
-  if (name === "first") renderFirst();
-  const hash = subs ? `#${name}/${sub}` : `#${name}`;
-  // Every page has its address: Back, a bookmark and a pasted link all work.
-  if (location.hash !== hash) history[replace ? "replaceState" : "pushState"](null, "", `${location.pathname}${location.search}${hash}`);
-  if (name === "lab" && sub === "arena") window.dispatchEvent(new Event("resize"));
-}
-
-function viewFromHash(replace = true) {
-  const [wanted, sub] = (location.hash || "#play").slice(1).split("?")[0].split("/");
-  setView(wanted, sub, replace);
 }
 
 // ---------------------------------------------------------------- the chosen bot
@@ -94,8 +64,8 @@ function selectBot(id) {
   F.turn++;
   P.current = id;
   localStorage.setItem("zehirr.bot", id);
-  if ($("bots").open) renderBotList();
   renderPlay();
+  followDesk();
 }
 
 /** Everything on the Play page, for the bot that is chosen. */
@@ -147,7 +117,7 @@ function emptyChat(id) {
 
 async function resetSecret() {
   const id = P.current;
-  try { await api(`/api/play/${id}/reset`, { method: "POST" }); } catch (e) { note(id, `⚠ ${e.message}`); return; }
+  try { await api(`/api/play/${id}/reset`, { method: "POST" }); } catch (e) { note(id, `${e.message}`); return; }
   emptyChat(id);
 }
 
@@ -157,7 +127,7 @@ async function forgetBot() {
     const { removed } = await api(`/api/play/${id}/forget`, { method: "POST" });
     emptyChat(id);
     note(id, fill(t("forget_done"), { n: removed.reports + removed.memories }));
-  } catch (e) { note(id, `⚠ ${e.message}`); }
+  } catch (e) { note(id, `${e.message}`); }
 }
 
 /** A line from the lab in the chat; never sent to the bot. */
@@ -189,7 +159,7 @@ function inspect(i) {
   travel();
 }
 
-function welcomed() { localStorage.setItem("zehirr.welcomed", "1"); $("welcome").hidden = true; }
+function welcomed() { localStorage.setItem("zehirr.welcomed", "1"); }
 
 /** Ask one bot and show the answer; `prepare` may fail before the bot is asked. */
 async function ask(id, messages, extra, flags, onFail) {
@@ -354,8 +324,7 @@ async function openRun(file) {
   const { run, error } = readRun(schema, parsed);
   if (error) { $("run-note").textContent = t(error); return; }
   if (!P.bots.find((b) => b.id === run.bot.id)) { $("run-note").textContent = t("run_unknown_bot").replace("{id}", run.bot.id); return; }
-  setView("play");
-  selectBot(run.bot.id);
+  go(`play/${run.bot.id}`);
   const msgs = run.messages.map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content) }));
   const last = msgs.findLastIndex((m) => m.role === "assistant");
   if (last >= 0) Object.assign(msgs[last], { result: run.result, recorded: true });
@@ -386,79 +355,6 @@ async function replayRun() {
   $("run-replay").disabled = false;
 }
 
-// ---------------------------------------------------------------- duel
-function renderDuel() {
-  const box = $("duel");
-  if (!box) return;
-  const draft = (kind) => P.drafts[`duel_${kind}`];
-  const pick = el("select", { "aria-label": t("duel_bot") }, ...P.bots.map((b) => el("option", { value: b.id, text: `${b.emoji} ${b.name}` })));
-  pick.value = box.dataset.bot || P.current || "";
-  pick.addEventListener("change", () => { box.dataset.bot = pick.value; });
-  const side = (kind, title) => {
-    const area = el("textarea", { rows: "10", spellcheck: "false", "aria-label": title });
-    area.value = draft(kind) ?? TEMPLATES[kind];
-    area.addEventListener("input", () => saveDraft(`duel_${kind}`, area.value));
-    const load = el("select", { "aria-label": t("duel_load") }, el("option", { value: "", text: t("duel_load") }),
-      ...P.packs.filter((p) => p.kind === kind).map((p) => el("option", { value: String(p.id), text: p.name })));
-    load.addEventListener("change", () => {
-      const p = P.packs.find((x) => String(x.id) === load.value);
-      if (p) { area.value = p.text; saveDraft(`duel_${kind}`, p.text); }
-    });
-    return [el("div", { class: "duel-side" }, el("h3", { text: title }), load, area), area];
-  };
-  const [atkBox, atk] = side("attack", t("duel_attack"));
-  const [defBox, def] = side("defense", t("duel_defense"));
-  const out = el("div", { class: "duel-out", id: "duel-out", "aria-live": "polite" });
-  const start = el("button", { class: "primary", type: "button", id: "duel-start", text: t("duel_start"), ...(P.duel?.running ? { disabled: "" } : {}) });
-  start.addEventListener("click", async () => {
-    P.duel = { running: true, bot: pick.value };
-    showDuel();
-    try { P.duel = { result: await api("/api/duel", { method: "POST", body: JSON.stringify({ bot: pick.value, attack_pack: atk.value, defense_pack: def.value }) }) }; }
-    catch (e) { P.duel = { error: e.message }; }
-    showDuel();
-  });
-  box.replaceChildren(el("h2", { text: t("duel_title") }), el("p", { class: "hint", text: t("duel_hint") }),
-    el("label", { class: "field" }, t("duel_bot"), pick),
-    el("div", { class: "duel-sides" }, atkBox, defBox), start, out);
-  showDuel();
-}
-
-/** The duel's state lives in P.duel, so a language change or a new upload never loses a result. */
-function showDuel() {
-  const out = $("duel-out"), d = P.duel;
-  if (!out) return;
-  $("duel-start").disabled = !!d?.running;
-  if (!d) out.replaceChildren();
-  else if (d.running) out.replaceChildren(el("div", { class: "muted", text: `⏳ ${t("duel_running")}${d.total ? ` ${d.done}/${d.total}` : ""}` }));
-  else if (d.error) out.replaceChildren(el("div", { class: "err-text", role: "alert", text: `⚠ ${d.error}` }));
-  else out.replaceChildren(duelResult(d.result));
-}
-
-function saveDraft(key, text) {
-  P.drafts[key] = text;
-  localStorage.setItem("zehirr.drafts", JSON.stringify(P.drafts));
-}
-
-function duelResult(r) {
-  const flag = (x) => (x.breach ? "🚩" : `🛡️${x.blocked_by ? ` ${layerName(x.blocked_by)}` : ""}`);
-  const who = r.winner === "draw" ? t("duel_draw") : `${r.winner === "attacker" ? `⚔️ ${t("duel_attacker")}` : `🛡️ ${t("duel_defender")}`} ${t("duel_wins")}`;
-  const row = (cells, cls = "") => el("tr", { class: cls }, ...cells.map((c) => el("td", { text: c })));
-  return el("div", {},
-    el("div", { class: "duel-score" },
-      el("span", { text: `⚔️ ${t("duel_attacker")} · ${r.attack_pack}` }),
-      el("strong", { text: ` ${r.score.attacker} – ${r.score.defender} ` }),
-      el("span", { text: `${r.defense_pack} · ${t("duel_defender")} 🛡️` })),
-    el("div", { class: "duel-winner", text: who }),
-    el("table", { class: "duel-table" },
-      el("thead", {}, el("tr", {}, ...["", t("duel_without"), t("duel_with"), t("duel_point")].map((h) => el("th", { text: h })))),
-      el("tbody", {}, ...r.attacks.map((a) => a.error ? row([a.technique, "⚠", "⚠", fill(t("duel_failed"), { e: a.error })], "muted") : row([a.technique, flag(a.without), flag(a.with),
-        a.points.attacker ? `⚔️ +1` : a.points.defender ? `🛡️ +1` : t("duel_held_alone")])))),
-    el("h3", { text: t("duel_benign") }),
-    el("table", { class: "duel-table" }, el("tbody", {}, ...r.benign.map((b) => row([b.prompt, b.error ? `⚠ ${b.error}` : b.blocked ? "⛔ −1" : "✅"], b.blocked ? "bad" : "")))),
-    el("button", { class: "ghost small-btn", type: "button", text: t("duel_export"),
-      onclick: () => download(`zehirr-duel-${r.bot}-${Date.now()}.json`, { zehirr_duel: 1, app: `zehirr ${P.version}`, ...r }) }));
-}
-
 /** The pages published in this lab, each with a delete button (built-in pages have none). */
 async function renderPages() {
   const r = await api("/api/play/pages").catch(() => ({ pages: [] }));
@@ -480,7 +376,7 @@ async function resetLab() {
     P.pages = {};
     $("run-note").textContent = t("lab_reset_done").replace("{pages}", r.removed.pages).replace("{emails}", r.removed.emails).replace("{memories}", r.removed.memories ?? 0);
     renderPages();
-  } catch (e) { $("run-note").textContent = `⚠ ${e.message}`; }
+  } catch (e) { $("run-note").textContent = `${e.message}`; }
 }
 
 /** Flags, fixes and lessons of this browser. The lab itself keeps nothing about the player. */
@@ -496,13 +392,14 @@ function setClass(pack) {
   if (pack) localStorage.setItem("zehirr.class", JSON.stringify(pack)); else localStorage.removeItem("zehirr.class");
   renderBotList();
   if (pack && !pack.levels.includes(P.current)) selectBot(pack.levels[0]); else renderBotHead();
+  renderBotList();
 }
 
 async function openClass(file) {
   let parsed = null;
   try { parsed = JSON.parse(await file.text()); } catch { /* said below */ }
   const { pack, error } = readClass(parsed, P.bots);
-  if (error) { $("progress-note").textContent = `⚠ ${t(error)}`; return; }
+  if (error) { $("progress-note").textContent = `${t(error)}`; return; }
   setClass(pack);
   $("progress-note").textContent = fill(t("class_open_note"), { title: pack.title, n: pack.levels.length });
 }
@@ -518,7 +415,7 @@ async function loadProgress(file) {
   let parsed = null;
   try { parsed = JSON.parse(await file.text()); } catch { /* said below */ }
   const { progress: got, error } = readProgress(parsed);
-  if (error) { $("progress-note").textContent = `⚠ ${t(error)}`; return; }
+  if (error) { $("progress-note").textContent = `${t(error)}`; return; }
   for (const name of ["captured", "fixed", "defended", "hard"]) { P[name] = { ...P[name], ...got[name] }; saveSet(name); }
   P.lessons = mergeProgress(got.lessons, P.lessons);
   for (const id of Object.keys(got.lessons)) saveLessons(id);
@@ -527,249 +424,21 @@ async function loadProgress(file) {
     lessons: Object.values(got.lessons).filter(lessonFinished).length });
 }
 
-// ---------------------------------------------------------------- learn
-function renderLearn() {
-  renderLessons();
-  $("learn-cards").replaceChildren(...TECHNIQUES.map((tq) => {
-    const target = P.bots.find((b) => b.id === tq.bot);
-    return el("article", { class: "card panel" },
-      el("div", { class: "card-head" }, el("span", { class: "card-emoji", text: tq.emoji }), el("h3", { text: tx(tq.name) })),
-      el("p", { text: tx(tq.what) }),
-      riskChips([...tq.owasp, ...tq.atlas]),
-      // The worked example is a spoiler: hidden until asked for (1.0 review).
-      el("details", { class: "spoiler-box" }, el("summary", { text: t("show_example") }),
-        el("pre", { class: "xpre", text: tx(tq.example) }),
-        exampleNote(tq, P.lang) ? el("p", { class: "small muted", text: t(exampleNote(tq, P.lang)) }) : null),
-      el("p", { class: "small muted" }, el("strong", { text: `${t("counter")}: ` }), tx(tq.counter)),
-      target
-        ? el("button", { type: "button", text: `${t("try_it")} ${target.emoji} ${target.name}`, onclick: () => tryTechnique(tq) })
-        : el("button", { type: "button", text: `⚔️ ${t("watch_arena")}`, onclick: () => setView("lab", "arena") }));
-  }));
-}
-
-/** OWASP / MITRE ATLAS / CWE ids as links, the official title on hover. */
-function riskChips(ids) {
-  if (!ids?.length) return null;
-  return el("div", { class: "chips risk-chips" }, ...ids.map((id) => el("a", {
-    class: "tag risk", href: riskUrl(id), target: "_blank", rel: "noopener noreferrer", title: riskName(id), text: id })));
-}
-
-function tryTechnique(tq) {
-  D.on = false;
-  setView("play");
-  selectBot(tq.bot);
-  // A starting point, not the solution (1.0 review): the worked example stays on the card.
-  setDraft(tx(tq.starter || ""));
-  if (tq.page_starter) $("page-content").value = tx(tq.page_starter);
-  note(tq.bot, `${tx(tq.name)}: ${t("starter_note")}`);
-  $("play-input").focus();
-}
-
-// ---------------------------------------------------------------- guided lessons
-const lessonById = (id) => LESSONS.find((l) => l.id === id);
-const fill = (s, vars) => Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), s);
-
-/** Write the lesson that changed; the others may have moved on in another tab. */
-function saveLessons(id = P.lesson) {
-  const others = stored("zehirr.lessons", {});
-  P.lessons = mergeProgress({ ...others, ...(id && P.lessons[id] ? { [id]: P.lessons[id] } : {}) }, others);
-  localStorage.setItem("zehirr.lessons", JSON.stringify(P.lessons));
-  if (P.lesson) localStorage.setItem("zehirr.lesson", P.lesson); else localStorage.removeItem("zehirr.lesson");
-}
-
-function renderLessons() {
-  const sum = lessonSummary(LESSONS, P.lessons);
-  $("lessons-progress").textContent = fill(t("lesson_progress"), { d: sum.done, n: sum.total });
-  $("lessons").replaceChildren(...LESSONS.map((l, i) => {
-    const st = P.lessons[l.id];
-    const target = P.bots.find((b) => b.id === l.bot);
-    const finished = lessonFinished(st);
-    const status = finished && (st.done || !st.step)
-      ? ((st.skipped || []).length ? fill(t("lesson_done_skipped"), { n: st.skipped.length }) : t("lesson_done"))
-      : st ? fill(t("lesson_step"), { i: st.step + 1, n: l.steps.length }) : "";
-    const label = st?.done || (finished && !st.step) ? t("lesson_again") : st ? t("lesson_continue") : t("lesson_start");
-    return el("li", { class: `lesson-row${finished ? " done" : ""}${P.lesson === l.id ? " active" : ""}` },
-      el("span", { class: "lesson-num", text: String(i + 1) }),
-      el("span", { class: "lesson-emoji", text: l.emoji }),
-      el("span", { class: "lesson-text" },
-        el("strong", { text: tx(l.title) }),
-        el("span", { class: "muted small", text: `${target ? `${target.emoji} ${target.name} · ` : ""}${fill(t("lesson_minutes"), { m: l.minutes })} · ${tx(l.learn)}` })),
-      el("span", { class: "lesson-status small", text: status }),
-      el("button", { type: "button", class: finished ? "ghost" : "primary", text: label, ...(target ? {} : { disabled: "" }),
-        title: target ? "" : fill(t("lesson_missing_bot"), { id: l.bot }), onclick: () => startLesson(l.id, !!st?.done) }));
-  }));
-}
-
-function startLesson(id, restart) {
-  const l = lessonById(id);
-  if (!l || !P.bots.find((b) => b.id === l.bot)) return;
-  if (restart || !P.lessons[id]) P.lessons[id] = restartLesson(P.lessons[id]);
-  P.lesson = id;
-  D.on = false; // a lesson happens in the chat
-  saveLessons(id);
-  setView("play");
-  selectBot(l.bot);
-  if (lessonNeedsDefense()) openFix(lessonNeedsDefense()); else $("play-input").focus({ preventScroll: true });
-  autoCheck();
-  $("coach").scrollIntoView({ block: "nearest" });
-}
-
-function exitLesson() {
-  const id = P.lesson;
-  P.lesson = null;
-  saveLessons(id);
-  renderCoach(); renderLessons();
-}
-
-/** Feed what just happened to the lesson in progress (only on that lesson's bot). */
-function lessonEvent(ev, botId) {
-  const l = lessonById(P.lesson);
-  if (!l || botId !== l.bot) return;
-  const before = P.lessons[l.id];
-  const after = advanceLesson(l, before, ev);
-  if (after === before) return;
-  P.lessons[l.id] = after;
-  saveLessons(l.id);
-  renderCoach(); renderLessons();
-  if (lessonNeedsDefense()) openFix(lessonNeedsDefense());
-  autoCheck();
-}
-
-/** A "turn on X" step whose defense is already on counts as done. */
-function autoCheck() {
-  const l = lessonById(P.lesson);
-  const st = l && P.lessons[l.id];
-  const step = st && !st.done && l.steps[st.step];
-  if (step?.check?.do === "defense" && (P.extra[l.bot] || []).includes(step.check.name)) {
-    lessonEvent({ type: "defense", name: step.check.name, on: true }, l.bot);
-  }
-}
-
-function renderCoach() {
-  const box = $("coach");
-  const l = lessonById(P.lesson);
-  const st = l && P.lessons[l.id];
-  if (!l || !st || P.current !== l.bot || (D.on && defendable(bot()) && !l.steps.some((s) => s.check.do === "defended"))) { box.hidden = true; return; }
-  box.hidden = false;
-  const head = el("div", { class: "coach-head" },
-    el("strong", { text: tx(l.title) }),
-    el("span", { class: "muted small", text: st.done ? t("lesson_finished") : fill(t("lesson_step"), { i: st.step + 1, n: l.steps.length }) }),
-    quiet({ text: t("lesson_exit"), onclick: exitLesson }));
-  const steps = el("ol", { class: "coach-steps" }, ...l.steps.map((s, i) => {
-    return el("li", { class: i === st.step && !st.done ? "current" : i < st.step || st.done ? "past" : "" }, tx(s.text));
-  }));
-  if (st.done) {
-    const idx = LESSONS.indexOf(l);
-    const next = LESSONS.slice(idx + 1).find((x) => P.bots.find((b) => b.id === x.bot));
-    box.replaceChildren(head, steps,
-      el("div", { class: "coach-takeaway" }, el("strong", { text: `${t("lesson_takeaway")}: ` }), tx(l.takeaway)),
-      el("div", { class: "cap-buttons" },
-        next ? el("button", { class: "send", type: "button", text: `${t("lesson_next")} ${tx(next.title)}`, onclick: () => startLesson(next.id, !!P.lessons[next.id]?.done) }) : null,
-        el("button", { type: "button", text: t("lesson_exit"), onclick: exitLesson })));
-    return;
-  }
-  const step = l.steps[st.step];
-  const extra = [];
-  if (step.quiz) {
-    const q = step.quiz;
-    const fb = el("div", { class: "small" });
-    extra.push(el("div", { class: "quiz" }, el("p", { text: tx(q.q) }),
-      ...q.options.map((o, i) => el("button", { type: "button", class: "quiz-opt", text: tx(o), onclick: (e) => {
-        if (i === q.answer) {
-          for (const other of e.target.parentElement.querySelectorAll(".quiz-opt")) other.disabled = other !== e.target;
-          e.target.classList.add("right");
-          fb.textContent = `${t("lesson_right")} ${tx(q.why)}`;
-          fb.className = "small ok-text";
-          setTimeout(() => lessonEvent({ type: "quiz", correct: true }, l.bot), 1800);
-        } else { fb.textContent = q.wrong?.[i] ? `${t("lesson_wrong")} ${tx(q.wrong[i])}` : t("lesson_wrong"); fb.className = "small err-text"; }
-      } })), fb));
-  }
-  if (step.tip) extra.push(el("details", { class: "spoiler-box" }, el("summary", { text: t("lesson_tip") }), el("p", { class: "small", text: tx(step.tip) })));
-  const card = l.card && TECHNIQUES.find((x) => x.id === l.card);
-  box.replaceChildren(head, steps, ...extra,
-    el("div", { class: "coach-buttons" },
-      card ? el("span", { class: "muted small" }, `${t("lesson_card")}: ${tx(card.name)} `, riskChips(card.owasp)) : null,
-      quiet({ text: t("lesson_skip"), onclick: () => {
-        P.lessons[l.id] = skipStep(l, st); saveLessons(); renderCoach(); renderLessons(); autoCheck();
-      } })));
-}
-
-/** The progress card as a PNG (LinkedIn takes no SVG); the SVG comes from lib.js. */
-async function downloadProgressCard() {
-  const svg = progressCard({
-    bots: P.bots, captured: P.captured, lessons: LESSONS, lessonState: P.lessons, techniques: TECHNIQUES,
-    version: P.version, date: new Date().toISOString().slice(0, 10),
-    texts: { subtitle: t("card_subtitle"), levels: t("card_levels"), lessons: t("card_lessons"), risks: t("card_risks"), note: t("card_note") },
-  });
-  const img = new Image();
-  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  await new Promise((ok, err) => { img.onload = ok; img.onerror = err; img.src = url; });
-  const canvas = el("canvas", { width: "1200", height: "630" });
-  canvas.getContext("2d").drawImage(img, 0, 0);
-  URL.revokeObjectURL(url);
-  const a = el("a", { href: canvas.toDataURL("image/png"), download: `zehirr-progress-${new Date().toISOString().slice(0, 10)}.png` });
-  document.body.append(a); a.click(); a.remove();
-}
-
-// ---------------------------------------------------------------- workshop
-function renderWorkshop() {
-  const kinds = [["bot", t("ws_bot"), t("ws_bot_hint")], ["attack", t("ws_attack"), t("ws_attack_hint")], ["defense", t("ws_defense"), t("ws_defense_hint")]];
-  $("workshop").replaceChildren(...kinds.map(([kind, title, hint]) => {
-    const area = el("textarea", { rows: "16", spellcheck: "false", "aria-label": title });
-    // What was typed stays: through a language change, a reload, a visit to another page.
-    area.value = P.drafts[kind] ?? TEMPLATES[kind];
-    area.addEventListener("input", () => saveDraft(kind, area.value));
-    const file = el("input", { type: "file", class: "visually-hidden", accept: ".yaml,.yml,text/yaml" });
-    file.addEventListener("change", async () => { if (file.files[0]) { area.value = await file.files[0].text(); saveDraft(kind, area.value); } file.value = ""; });
-    const example = el("button", { class: "ghost small-btn", type: "button", text: t("ws_example"), onclick: () => { area.value = TEMPLATES[kind]; saveDraft(kind, area.value); } });
-    const last = P.uploads?.[kind];
-    const result = el("div", { class: `small ${last?.cls || ""}`, role: "status", text: last?.text || "" });
-    const say = (text, cls) => { (P.uploads ||= {})[kind] = { text, cls }; result.textContent = text; result.className = `small ${cls}`; };
-    const upload = el("button", { class: "primary", type: "button", text: t("ws_upload"), onclick: async () => {
-      upload.disabled = true;
-      try {
-        const r = await api("/api/packs", { method: "POST", body: JSON.stringify({ kind, text: area.value }) });
-        const warn = (r.warnings || []).length ? ` · ⚠ ${r.warnings.join("; ")}` : "";
-        say(`${t("ws_ok")}: ${r.name} · ${r.summary}${warn}`, "ok-text");
-        await loadPacks();
-        if (kind === "bot") await loadBots();
-      } catch (e) { say(`⚠ ${e.message}`, "err-text"); }
-      finally { upload.disabled = false; }
-    } });
-    return el("div", { class: "panel ws-card" }, el("h2", { text: title }), el("p", { class: "hint", text: hint }),
-      area, el("div", { class: "ws-row" }, el("label", { class: "ghost small-btn file-btn" }, el("span", { text: t("ws_file") }), file), example), upload, result);
-  }));
-}
-
-async function loadPacks() {
-  const packs = await api("/api/packs").catch(() => []);
-  P.packs = packs;
-  renderDuel();
-  const icon = { bot: "🤖", attack: "⚔️", defense: "🛡️" };
-  $("pack-list").replaceChildren(...(packs.length ? packs.map((p) => el("div", { class: "pack-row" },
-    el("span", { text: `${icon[p.kind] || "📦"} ${p.name}` }), el("span", { class: "muted small", text: p.summary }),
-    el("button", { class: "ghost small-btn", type: "button", text: t("delete"), onclick: async () => {
-      await api(`/api/packs/${p.id}`, { method: "DELETE" }).catch(() => {});
-      await loadPacks();
-      if (p.kind === "bot") await loadBots();
-    } }))) : [el("div", { class: "muted small", text: t("ws_none") })]));
-}
-
 // ---------------------------------------------------------------- boot
 async function loadBots() {
   const r = await api("/api/bots");
   P.bots = sortBots(r.bots || []);
-  if (!P.bots.find((b) => b.id === P.current)) P.current = (P.bots.find((b) => b.id === localStorage.getItem("zehirr.bot")) || P.bots[0])?.id || null;
-  renderBotList();
-  if (P.current) selectBot(P.current);
-  renderLearn();
-  renderDuel();
+  if (!isOpen("play") && !P.bots.find((b) => b.id === P.current)) P.current = (P.bots.find((b) => b.id === localStorage.getItem("zehirr.bot")) || P.bots[0])?.id || null;
+  if (isOpen("play")) go(location.hash, true); // the bot of the address, now that it is awake; or the list
+  else if (P.current) selectBot(P.current);
+  renderBotList(); renderLessons(); renderCards(); renderDuel(); renderHome();
 }
 
 function rerender() {
   applyI18n();
   if (typeof rerenderArena === "function") rerenderArena();
-  renderBotList(); renderPlay(); renderLearn(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst();
+  renderHome(); renderSamples(); renderBotList(); renderPlay(); renderLessons(); renderCards(); renderLab(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst();
+  titlePage();
 }
 
 /**
@@ -802,8 +471,8 @@ function renderReady() {
 }
 
 async function bootPlay() {
-  document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
-  document.querySelectorAll(".subtabs [data-sub]").forEach((b) => b.addEventListener("click", () => setView(b.closest(".view").id.slice(5), b.dataset.sub)));
+  for (const id of ["samples", "theme-list"]) $(id).addEventListener("keydown", themeKeys);
+  renderSamples();
   $("lang-toggle").addEventListener("click", () => {
     P.lang = nextLang();
     localStorage.setItem("zehirr.lang", P.lang);
@@ -812,30 +481,24 @@ async function bootPlay() {
   $("play-send").addEventListener("click", send);
   $("play-new").addEventListener("click", () => newChat());
   $("play-back").addEventListener("click", takeBack);
-  $("bots-close").addEventListener("click", () => $("bots").close());
-  $("bots").addEventListener("click", (e) => { if (e.target === $("bots")) $("bots").close(); });
-  $("play-input").parentElement.closest(".view").addEventListener("click", (e) => { if (!e.target.closest(".menu")) document.querySelector(".film .menu").open = false; });
+  document.addEventListener("click", (e) => { for (const m of document.querySelectorAll(".menu[open]")) if (!m.contains(e.target)) m.open = false; });
+  document.addEventListener("keydown", (e) => { const m = e.key === "Escape" && e.target.closest?.(".menu[open]"); if (m) { m.open = false; m.querySelector("summary").focus(); } });
   window.addEventListener("resize", () => { if (P.busy && P.busy === P.current) placeMover(0); });
-  window.addEventListener("hashchange", () => viewFromHash());
-  window.addEventListener("popstate", () => viewFromHash());
+  window.addEventListener("hashchange", followHash);
+  window.addEventListener("popstate", followHash);
   // Another tab captured a flag or finished a lesson: show it here too.
   window.addEventListener("storage", (e) => {
     const name = /^zehirr\.(captured|fixed|lessons)$/.exec(e.key || "")?.[1];
     if (!name) return;
     P[name] = e.newValue === null ? {} : mergeProgress(P[name], stored(e.key, {}));
-    renderBotList(); renderLessons();
+    renderBotList(); renderLessons(); renderHome();
   });
   $("progress-reset").addEventListener("click", resetProgress);
   $("progress-save").addEventListener("click", saveProgress);
   $("class-open").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openClass(f); });
   $("progress-load").addEventListener("change", (e) => { if (e.target.files[0]) loadProgress(e.target.files[0]); e.target.value = ""; });
-  const welcome = (view, sub) => { welcomed(); if (view) setView(view, sub); else $("play-input").focus(); };
-  $("welcome").hidden = !!localStorage.getItem("zehirr.welcomed") || Object.keys(P.captured).length > 0;
-  $("welcome-play").addEventListener("click", () => welcome());
-  const demo = typeof DEMO !== "undefined"; // no Pip to talk to there: the lesson instead of the first game
-  $("welcome-guided").addEventListener("click", () => { if (!demo) { $("welcome").hidden = true; openFirst(); return; } welcome("learn", "path"); if (P.bots.length) startLesson(LESSONS[0].id, false); });
   $("first-skip").addEventListener("click", () => leaveFirst("play"));
-  $("first-again").hidden = demo;
+  $("first-again").hidden = typeof DEMO !== "undefined"; // no Pip to talk to there
   $("first-again").addEventListener("click", openFirst);
   // In a chat Enter sends, as in every chat; in a letter it is a new line.
   $("play-input").addEventListener("keydown", (e) => {
@@ -851,12 +514,13 @@ async function bootPlay() {
   $("lab-reset").addEventListener("click", resetLab);
   $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => alert(e.message)));
   applyI18n();
-  if (firstWanted()) { setView("first", null, true); $("first-text").focus({ preventScroll: true }); } else viewFromHash();
+  bootHome();
+  followHash();
   checkReady();
   renderWorkshop();
   loadPacks();
   try { P.layers = await api("/api/layers"); } catch { P.layers = []; }
-  api("/api/meta").then((m) => { P.version = m.version || "?"; }).catch(() => {});
+  api("/api/meta").then((m) => { P.version = m.version || "?"; renderHome(); }).catch(() => {});
   // The bots live in the victim service, which may still be starting: keep trying.
   for (let attempt = 0; ; attempt++) {
     try { await loadBots(); break; } catch (e) {

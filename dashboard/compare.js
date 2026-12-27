@@ -61,8 +61,8 @@ function renderCompare() {
     sel.value = real.some((m) => m.id === C[side]) ? C[side] : "";
   }
   const r = C.result;
-  if (C.error) { box.replaceChildren(el("p", { class: "small err-text", role: "alert", text: `⚠ ${C.error}` })); return; }
-  if (C.quick) { box.replaceChildren(el("p", { class: "muted", text: `⏳ ${ta("cmp_running")}` })); return; }
+  if (C.error) { box.replaceChildren(el("p", { class: "small err-text", role: "alert", text: C.error })); return; }
+  if (C.quick) { box.replaceChildren(el("p", { class: "muted", text: ta("cmp_running") })); return; }
   if (!r) { box.replaceChildren(); return; }
   const value = (v) => (Array.isArray(v) ? v.map((x) => LAYER_INFO[x]?.[0] || x).join(", ") || ta("cmp_none") : String(v ?? "?"));
   // The seed alone changes nothing a reader needs to weigh.

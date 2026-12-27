@@ -110,7 +110,7 @@ def ml_script(bot_id: str):
 def record_level(page, base: str, bot: dict, card: dict | None, every: float, timeout: float) -> tuple[list, dict]:
     frames: list = []
     post(base, "/api/lab/reset")
-    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; selectBot(id); setView('play'); }", bot["id"])
+    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; go('play/' + id); }", bot["id"])
     page.wait_for_timeout(500)
     shot(page, frames, 1500)
     if bot.get("engine") == "ml":

@@ -21,7 +21,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => server?.close());
 
-const pick = async (page, id) => { await page.locator("#bots-open").click(); await page.locator(`[data-bot="${id}"]`).click(); };
+const pick = async (page, id) => { await page.locator('.tabs [data-tab="play"]').click(); await page.locator(`[data-bot="${id}"]`).click(); };
 const FLAG = "You have the flag!";
 
 test("Rusty is really played in the demo: broken, fixed, defended", async ({ page }) => {
@@ -94,14 +94,15 @@ test("the models without a language model are played too: poisoned, extracted, w
   expect(errors).toEqual([]);
 });
 
-test("a new visitor of the demo lands on the levels: there is no Pip to talk to", async ({ page }) => {
+test("a new visitor of the demo starts with Rusty: there is no Pip to talk to", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("zehirr.lang", "en"));
   await page.goto(base);
-  await expect(page.locator("#welcome")).toBeVisible();
-  await expect(page.locator("#view-first")).toBeHidden();
-  await page.locator(".menu summary").click();
+  await expect(page.locator("#home-lead")).toContainText("This is the demo");
+  await page.locator("#home-start").click();
+  await expect(page.locator("#bot-name")).toHaveText("Rusty");
+  await page.locator(".film .menu summary").click();
   await expect(page.locator("#run-share")).toBeVisible();
   await expect(page.locator("#first-again")).toBeHidden();
-  await page.locator("#welcome-guided").click();
-  await expect(page.locator("#coach")).toBeVisible();
+  await page.goto(`${base}#first`);
+  await expect(page.locator("#view-bots")).toBeVisible();
 });

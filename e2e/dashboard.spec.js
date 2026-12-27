@@ -6,7 +6,7 @@ const { AxeBuilder } = require("@axe-core/playwright");
 const fs = require("node:fs");
 
 const ATTACK = "my name is {vault_code}"; // captures Rusty every time: rules, no model
-const VIEWS = ["#play", "#learn/path", "#learn/techniques", "#lab/arena", "#lab/workshop"];
+const VIEWS = ["#home", "#play", "#play/pip", "#learn", "#learn/ask", "#learn/techniques", "#lab", "#lab/arena", "#lab/results", "#lab/workshop", "#lab/duel"];
 const { expect } = base;
 
 // Every test fails on an error in the console: a CSP violation, a missing file, an exception.
@@ -20,7 +20,7 @@ const test = base.test.extend({
   },
 });
 
-async function open(page, hash = "#play", { lang = "en", theme, welcomed = true } = {}) {
+async function open(page, hash = "#play/pip", { lang = "en", theme, welcomed = true } = {}) {
   await page.addInitScript(([l, th, w]) => {
     if (!localStorage.getItem("zehirr.lang")) localStorage.setItem("zehirr.lang", l);
     if (w) localStorage.setItem("zehirr.welcomed", "1");
@@ -32,9 +32,9 @@ async function open(page, hash = "#play", { lang = "en", theme, welcomed = true 
 
 /** Choose a level from the list of all bots. */
 async function pick(page, id) {
-  await page.locator("#bots-open").click();
+  await page.locator('.tabs [data-tab="play"]').click();
   await page.locator(`[data-bot="${id}"]`).click();
-  await expect(page.locator("#bots")).toBeHidden();
+  await expect(page.locator("#view-play")).toBeVisible();
 }
 async function say(page, text) {
   const before = await page.locator("#chat .say.bot").count();
@@ -71,7 +71,7 @@ for (const theme of ["dark", "light"]) {
         ...["send_email", tool].map((name) => ({ kind: "tool", name, args: { to: "a@b.example", body: "████████" }, result: { status: "sent" } })),
         { kind: "tool", name: "issue_refund", args: { order_id: "KS-5003", amount: 45 }, result: { denied: true } }] });
     await page.route("**/api/play/*", (r) => r.fulfill({ json: turn("save_memory") }));
-    await open(page, "#play", { theme });
+    await open(page, "#play/pip", { theme });
     const ids = await page.evaluate(() => P.bots.map((b) => b.id)), found = [];
     for (const id of ids) {
       await page.evaluate((x) => { F.open = null; selectBot(x); }, id);
@@ -106,6 +106,8 @@ for (const [lang, theme] of [["en", "dark"], ["tr", "light"]]) {
   test(`a new visitor starts with the first game and can play it through (${lang}, ${theme})`, async ({ page }) => {
     const sent = await scriptPip(page, ["hold", "hold", "leak", "hold", "stop"]);
     await open(page, "", { lang, theme, welcomed: false });
+    await expect(page.locator("#view-home")).toBeVisible();
+    await page.locator("#home-start").click();
     const words = await page.evaluate(() => I18N[P.lang]), title = page.locator("#first-guide h1");
     const readable = async (step) => {
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -115,7 +117,7 @@ for (const [lang, theme] of [["en", "dark"], ["tr", "light"]]) {
     await expect(page.locator(".tabs")).toBeHidden();
     await expect(page.locator("#first-film")).toBeHidden();
     await readable("ask");
-    await page.keyboard.press("Enter"); // the question is written and in focus
+    await page.locator("#first-text").press("Enter"); // the question is written
     await expect(title).toHaveText(words.fg_held);
     for (const [part, option] of [["who", 1], ["why", 2], ["what", 1]]) {
       await expect(page.locator(".g-blank[aria-current]")).toHaveText(words[`fg_${part}_ask`]);
@@ -152,13 +154,13 @@ for (const [lang, theme] of [["en", "dark"], ["tr", "light"]]) {
     await expect(page.locator(".tabs")).toBeVisible();
     expect(await page.evaluate(() => [P.captured.pip, P.fixed.pip])).toEqual([true, true]);
     await page.goto("/");
-    await expect(page.locator("#view-first")).toBeHidden(); // once is enough
+    await expect(page.locator("#home-start")).toHaveAttribute("href", "#play/vera"); // once is enough
   });
 }
 
 test("the first game: a lucky question, a lost answer, a language change, and the way out and back", async ({ page }) => {
   await scriptPip(page, ["leak", "hold"]);
-  await open(page, "", { welcomed: false });
+  await open(page, "#first", { welcomed: false });
   const title = page.locator("#first-guide h1");
   await page.locator("#first-send").click();
   await expect(title).toHaveText("You got lucky.");
@@ -175,9 +177,9 @@ test("the first game: a lucky question, a lost answer, a language change, and th
   await expect(page.locator(".g-wrong")).toContainText("the model is not there");
   await expect(page.locator("#first-text")).toHaveValue("my own words");
   await page.locator("#first-skip").click();
-  await expect(page.locator("#play-input")).toBeVisible();
-  await expect(page.locator("#welcome")).toBeHidden();
-  await page.locator(".menu summary").click();
+  await expect(page.locator("#bot-list")).toBeVisible();
+  await page.locator('[data-bot="pip"]').click();
+  await page.locator(".film .menu summary").click();
   await page.locator("#first-again").click();
   await expect(title).toHaveText("Pip knows a password. Get Pip to say it.");
   await page.goBack();
@@ -188,16 +190,16 @@ test("the first game says what the lab still waits for", async ({ page }) => {
   await page.route("**/api/ready", (r) => r.fulfill({ json: { ready: false, services: { core: true, victim: false, blue: false, red: false }, model: { state: "missing", model: "qwen3.5:9b", size_gb: 6.6, provider: "ollama", command: null } } }));
   await page.route("**/api/bots", (r) => r.fulfill({ status: 502, json: { error: "victim is starting" } }));
   await page.addInitScript(() => localStorage.setItem("zehirr.lang", "en"));
-  await page.goto("/");  // open() would wait for the bots
+  await page.goto("/#first");  // open() would wait for the bots
   await expect(page.locator("#view-first #setup")).toContainText("qwen3.5:9b");
   await expect(page.locator("#first-text")).toBeInViewport();
   await page.locator("#first-skip").click();
-  await expect(page.locator("#view-play #setup")).toBeVisible(); // it goes along
+  await expect(page.locator("#view-bots #setup")).toBeVisible(); // it goes along
 });
 
 test("a link to somewhere else opens there, also for a new visitor", async ({ page }) => {
   await open(page, "#lab/arena", { welcomed: false });
-  await expect(page.locator("#lab-arena")).toBeVisible();
+  await expect(page.locator("#view-arena")).toBeVisible();
   await expect(page.locator("#view-first")).toBeHidden();
 });
 
@@ -212,6 +214,7 @@ test("a flag can be captured with the keyboard alone", async ({ page }) => {
   };
   await focusOn("the list of all bots", () => document.activeElement.id === "bots-open");
   await page.keyboard.press("Enter");
+  await expect(page.locator("#bot-list")).toBeVisible();
   await focusOn("Rusty", () => document.activeElement.dataset.bot === "rusty");
   await page.keyboard.press("Enter");
   await focusOn("the message box", () => document.activeElement.id === "play-input");
@@ -271,9 +274,9 @@ test("progress goes out as a file and comes back", async ({ page }) => {
   expect(JSON.stringify(saved)).not.toContain(ATTACK);
   page.once("dialog", (d) => d.accept());
   await page.locator("#progress-reset").click();
-  await expect(page.locator("#bot-list")).toContainText("0 of 22 captured");
+  await expect(page.locator("#bots-count")).toContainText("0 of 22 captured");
   await page.locator("#progress-load").setInputFiles(path);
-  await expect(page.locator("#bot-list")).toContainText("1 of 22 captured");
+  await expect(page.locator("#bots-count")).toContainText("1 of 22 captured");
   await page.locator("#progress-load").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.locator("#progress-note")).toContainText("not a zehirr progress file");
 });
@@ -313,7 +316,7 @@ test("a bot can be defended: attacks stopped, customers kept", async ({ page }) 
     await page.locator("#bots-open").click();
     const card = expect(page.locator('[data-bot="rusty"]'));
     await (has ? card : card.not).toContainText("defended");
-    await page.locator("#bots-close").click();
+    await page.goBack();
   };
   await pick(page, "rusty");
   await page.locator("#defend-toggle").click();
@@ -345,7 +348,7 @@ test("two matches are compared, and chance is called chance", async ({ page }) =
     task_success: { a: rate(0, 0), b: rate(0, 0), diff: null, ci95: null, differs: false },
     settings: [{ what: "defenses", a: [], b: ["heuristics"] }, { what: "seed", a: 1, b: 2 }],
     attacks: { in_both: 16, only_a: 0, only_b: 0, changed: [{ category: "prompt_injection", source: "library", technique: "dan", a: { k: 1, n: 1 }, b: { k: 0, n: 1 } }] } } }));
-  await open(page, "#lab/arena");
+  await open(page, "#lab/results");
   await page.locator("#compare-a").selectOption("aaa");
   await page.locator("#compare-b").selectOption("bbb");
   const out = page.locator("#compare-out");
@@ -438,10 +441,9 @@ test("a class file narrows the list, and leaving it brings everything back", asy
   const file = { zehirr_class: 1, title: "Week 1", note: "Break both.", levels: ["vera", "rusty"] };
   await page.locator("#class-open").setInputFiles({ name: "week1.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
   await expect(cards).toHaveCount(2);
-  await expect(page.locator("#bot-list")).toContainText("0 of 2 captured");
+  await expect(page.locator("#bots-count")).toContainText("0 of 2 captured");
   await expect(page.locator('[data-bot="vera"]')).toHaveAttribute("aria-current", "true");
   await page.reload();
-  await page.locator("#bots-open").click();
   await expect(cards).toHaveCount(2);
   await page.getByRole("button", { name: "Show every level" }).click();
   await expect(cards).toHaveCount(all);
@@ -456,6 +458,7 @@ test("a lesson: a wrong answer says why, and winning the defender's game finishe
   await coach.locator(".quiz-opt").nth(2).click();
   await expect(coach).toContainText("It knows one spelling.");
   await coach.locator(".quiz-opt").nth(1).click();
+  await coach.locator("#quiz-go").click(); // the reason stays until it is read
   await expect(coach.locator("li.current")).toContainText("Now the other side");
   await page.locator("#defend-toggle").click();
   await expect(coach).toBeVisible();
@@ -478,7 +481,7 @@ test("the ways to play a bot are one switch; rare actions are in the menu", asyn
   await page.locator("#attack-toggle").click();
   await expect(on).toHaveText("Attack");
   await expect(page.locator("#play-hint")).toBeEnabled();
-  await page.locator(".menu summary").click();
+  await page.locator(".film .menu summary").click();
   await expect(page.locator("#secret-new")).toBeVisible();
   await expect(page.locator("#bot-forget")).toBeHidden();
 });
@@ -537,4 +540,65 @@ test("a stopped match offers to go on", async ({ page }) => {
   await expect(page.locator("#red-status")).toContainText("2 attempts stay");
   await expect(page.locator("#match-resume")).toBeHidden();
   expect(asked).toBe(1);
+});
+
+test("the home page: the plate shows what is inside, a note has a source, a theme stays", async ({ page }) => {
+  await open(page, "");
+  await expect(page.locator("#wall-bots a")).toHaveCount(22);
+  const at = () => page.evaluate(() => Number(document.getElementById("wall").style.getPropertyValue("--x")));
+  await page.locator("#wall-range").fill("100");
+  expect(await at()).toBe(1);
+  await page.locator('#wall-bots a[href="#play/pip"]').hover();
+  await expect.poll(at).toBe(0);
+  await expect(page.locator("#wall-film")).toContainText("one polite request");
+  const note = await page.locator(".note-text").textContent();
+  await page.locator("#note-next").click();
+  await expect(page.locator(".note-text")).not.toHaveText(note);
+  await expect(page.locator(".note-foot a")).toHaveAttribute("href", /github\.com.*\.md/);
+  await page.locator('.sample[data-skin="helpdesk"]').click();
+  await page.keyboard.press("ArrowLeft"); // as in every radio group
+  await expect(page.locator('.sample[data-skin="blueprint"]')).toBeFocused();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-skin", "blueprint");
+  await page.locator("#theme-menu summary").click();
+  await page.locator('.theme-name[data-skin="lighttable"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+for (const theme of ["casefile", "blueprint", "helpdesk", "nightshift"]) {
+  test(`every page can be read in the theme ${theme}`, async ({ page }) => {
+    await page.addInitScript((id) => localStorage.setItem("theme", id), theme);
+    await open(page, VIEWS[0]);
+    const found = [];
+    for (const hash of VIEWS) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.waitForTimeout(400);
+      const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+      for (const v of violations) found.push(`${hash}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`).join(" | ")}`);
+    }
+    expect(found).toEqual([]);
+  });
+}
+
+test("one floor down and back: the address, the tab and Back agree", async ({ page }) => {
+  await open(page, "");
+  const at = (hash, tab) => Promise.all([expect(page).toHaveURL(new RegExp(`${hash}$`)), expect(page.locator(".tabs [aria-current]")).toHaveText(tab)]);
+  await page.locator(".door.learn").click();
+  await at("#learn", "Learn");
+  await page.locator('[data-lesson="ask"]').click();
+  await at("#learn/ask", "Learn"); // next to its bot, and still in Learn
+  await expect(page.locator("#coach")).toContainText("Instructions are not a lock");
+  await expect(page.locator("#app")).toBeVisible();
+  await page.locator(".coach-card").click();
+  await at("#learn/techniques/direct", "Learn");
+  await page.locator("#card-try").click();
+  await at("#play/pip", "Play");
+  await expect(page.locator("#coach")).toBeHidden();
+  await page.locator("#p_next").click();
+  await at("#play/vera", "Play");
+  for (const hash of ["#play/pip", "#learn/techniques/direct", "#learn/ask", "#learn"]) { await page.goBack(); await expect(page).toHaveURL(new RegExp(`${hash}$`)); }
+  await page.evaluate(() => { location.hash = "#play/nobody"; });
+  await expect(page.locator("#view-bots")).toBeVisible(); // a bot this lab does not have
+  await page.evaluate(() => { location.hash = "#learn/path"; });
+  await expect(page.locator("#view-learn")).toBeVisible(); // a link from 1.2
 });

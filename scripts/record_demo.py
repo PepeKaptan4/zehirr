@@ -35,10 +35,13 @@ def api(base: str, method: str, path: str, body: dict | None = None):
 
 def capture_match(page, base: str, label: str, on: bool, frames: list, every: float) -> None:
     api(base, "PUT", "/api/defenses", {layer: on for layer in LAYERS})
+    page.evaluate("scrollTo(0, 0)")
     time.sleep(1.5)  # let the toggles animate on screen
     frames.append(page.screenshot())
     mid = api(base, "POST", "/api/matches", {"label": label, "sources": ["library"],
                                              "categories": CATEGORIES, "budget": 3, "max_turns": 1})["match_id"]
+    # A match started by a script does not take the screen by itself.
+    page.evaluate("async id => { await selectMatch(id, true); document.querySelector('.match').scrollIntoView(); }", mid)
     while api(base, "GET", f"/api/matches/{mid}")["match"]["status"] == "running":
         frames.append(page.screenshot())
         time.sleep(every)
@@ -72,7 +75,7 @@ def main() -> None:
         try:
             capture_match(page, a.base, "demo: no defenses", False, frames, a.every)
             capture_match(page, a.base, "demo: all 6 layers", True, frames, a.every)
-            page.locator(".charts").scroll_into_view_if_needed()
+            page.goto(a.base + "/#lab/results")
             page.wait_for_timeout(800)
             hold = page.screenshot()
         finally:

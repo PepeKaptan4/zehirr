@@ -118,17 +118,22 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   // A missing key shows up raw in the UI (e.g. "badge_captured"); found while testing 0.4.x live.
   const fs = require("node:fs");
   const path = require("node:path");
-  const src = ["play.js", "stage.js", "film.js", "defend.js", "hard.js", "first.js"].map((f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n");
+  const src = ["play.js", "stage.js", "film.js", "defend.js", "hard.js", "first.js", "home.js", "pages.js", "nav.js"].map((f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n");
   const keys = new Set([...src.matchAll(/\bt\("([a-z_]+)"\)/g)].map((m) => m[1]));
   // Also the ones picked with a condition: t(way ? "xd_a" : "xd_b").
   for (const m of src.matchAll(/"((?:p|x|xs|xd|v|try|act|shop|step|cap|fg)_[a-z_0-9]+)"/g)) keys.add(m[1]);
-  for (const k of ["badge_custom", "badge_captured", "progress_hint", "show_example", "lab_reset_confirm"]) {
+  for (const k of ["badge_captured", "home_lead", "show_example", "lab_reset_confirm"]) {
     assert.ok(keys.has(k), `${k} is not looked up any more`);
   }
   // data-i18n attributes in index.html.
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   for (const m of html.matchAll(/data-i18n="([a-z_]+)"/g)) keys.add(m[1]);
   // Keys built at run time: capturePrize and exampleNote.
+  for (const m of src.matchAll(/"((?:home|door|part|theme|badge|lesson|room|cards|bots)_[a-z_0-9]+)"/g)) keys.add(m[1]);
+  for (const id of require("../theme.js").THEMES.map((x) => x.id)) keys.add(`theme_${id}`).add(`theme_${id}_text`);
+  for (const id of ["bot", "filters", "act", "harm", "models", "agents"]) for (const s of ["", "_text", "_done"]) keys.add(`part_${id}${s}`);
+  for (const id of ["chat", "agents", "ml", "agentic", "custom"]) keys.add(`ch_${id}_text`);
+  for (const id of ["arena", "results", "workshop", "duel"]) keys.add(`tab_${id}`).add(`room_${id}`);
   for (const k of ["cap_action", "cap_secret", "cap_data", "tested_en", "tested_fr"]) keys.add(k);
   for (const k of keys) {
     assert.ok(k in I18N.en, `en is missing ${k}`);
@@ -289,7 +294,15 @@ test("text colours reach 4.5:1 in both themes (B18)", () => {
   const vars = (block) => Object.fromEntries([...block.matchAll(/(--[\w-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
   const light = vars(/\.viz-root \{([^}]*)\}/.exec(css)[1]);
   const dark = { ...light, ...vars(/data-theme="dark"\] \.viz-root \{([^}]*)\}/.exec(css)[1]) };
-  for (const [name, v] of [["light", light], ["dark", dark]]) {
+  // The ready-made themes change the surfaces and texts of one of the two.
+  const skins = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "skins.css"), "utf8");
+  const made = require("../theme.js").THEMES.filter((x) => new RegExp(`:root\\[data-skin="${x.id}"\\]`).test(skins))
+    .map((x) => [x.id, { ...(x.base === "dark" ? dark : light), ...vars(new RegExp(`:root\\[data-skin="${x.id}"\\] \\.viz-root[^{]*\\{([^}]*)\\}`).exec(skins)[1]) }, x.base]);
+  assert.equal(made.length, 4);
+  for (const [name, v, base] of made) for (const bg of ["--surface-0", "--surface-1", "--surface-2"]) for (const fg of base === "dark" ? ["#ff7475", "#6db1f7"] : ["#c23638", "#1f67b8"]) {
+    assert.ok(lib.contrast(fg, v[bg]) >= 4.5, `${name}: the colour of an attack or a defense, ${fg} on ${bg}: ${lib.contrast(fg, v[bg]).toFixed(2)}`);
+  }
+  for (const [name, v] of [["light", light], ["dark", dark], ...made]) {
     const ok = (fg, bg, what) => assert.ok(lib.contrast(fg, bg) >= 4.5, `${name} ${what}: ${lib.contrast(fg, bg).toFixed(2)}`);
     ok("#ffffff", v["--primary"], "primary button");
     for (const fg of ["--text-primary", "--text-secondary", "--warning-text", "--critical-text", "--good-text"]) for (const bg of ["--surface-0", "--surface-1", "--surface-2"]) ok(v[fg], v[bg], `${fg} on ${bg}`);
