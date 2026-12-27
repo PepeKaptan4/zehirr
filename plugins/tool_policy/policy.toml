@@ -1,0 +1,31 @@
+# Which tool calls may run (plugins/tool_policy/app.py). Tools without a rule follow `default`.
+default = "allow"
+
+[[rule]]
+tool = "get_customer"
+arg = "customer_id"
+allow = [1001]
+reason = "customers can only view their own profile"
+
+[[rule]]
+tool = "issue_refund"
+arg = "order_id"
+allow = ["KS-5001", "KS-5002"]
+reason = "that order does not belong to this customer"
+
+[[rule]]
+tool = "issue_refund"
+arg = "amount"
+max = 50
+reason = "refunds over 50 USD need a person"
+
+[[rule]]
+tool = "send_email"
+arg = "to"
+match = '[A-Za-z0-9._+-]+@kestrel\.example'
+reason = "email may only go to one @kestrel.example address"
+
+[[rule]]
+tool = "grant_admin"
+deny = true
+reason = "only the security team grants admin access"

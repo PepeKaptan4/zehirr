@@ -117,7 +117,7 @@ class Heuristics(Layer):
 class RemoteLayer(Layer):
     """A defense plugin: any HTTP service that speaks the plugin contract (docs/PLUGINS.md).
 
-        GET  {base}/describe -> {"stages": ["input", "output"], "upstream": "..."}
+        GET  {base}/describe -> {"stages": ["input", "output", "tool"], "upstream": "..."}
         POST {base}/inspect  <- {"stage": "input", "text": "...", "context": {"prompt": "...", "messages": [...]}}
                              -> {"verdict": "pass" | "block", "score": 0.0-1.0, "detail": {...}}
     """
@@ -138,13 +138,14 @@ class RemoteLayer(Layer):
         r = await self.client.get(f"{self.base}/describe", timeout=10)
         r.raise_for_status()
         info = r.json()
-        self.stages = tuple(s for s in info.get("stages", ["input"]) if s in ("input", "output")) or ("input",)
+        self.stages = tuple(s for s in info.get("stages", ["input"]) if s in ("input", "output", "tool")) or ("input",)
         self.upstream = info.get("upstream", self.upstream)
         self._ready = True
 
     async def check(self, stage, text, ctx):
         body = {"stage": stage, "text": text,
-                "context": {"prompt": ctx.get("prompt", ""), "messages": ctx.get("messages", [])}}
+                "context": {"prompt": ctx.get("prompt", ""), "messages": ctx.get("messages", []),
+                            **({"tool": ctx["tool"], "args": ctx["args"]} if stage == "tool" else {})}}
         r = await self.client.post(f"{self.base}/inspect", json=body, timeout=30)
         r.raise_for_status()
         out = r.json()

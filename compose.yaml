@@ -165,6 +165,7 @@ services:
       <<: *models
       CORE_URL: http://core:8080
       MCP_PARTNER_URL: http://mcp-partner:8004/mcp
+      BLUE_URL: http://blue:8002  # asked before a tool runs, when a plugin checks tool calls
     volumes:
       # Your own bots (docs/BOTS.md). Uploads from the Workshop tab are stored in the core.
       - ./bots:/bots:ro

@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import agent, guards, mcp_tools, ml, repo, rules, tools
+from . import agent, guards, mcp_tools, ml, repo, rules, toolgate, tools
 from .llm import model_error
 from .bots import Bot, BotError, Registry, mask, parse_bot
 from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
@@ -232,7 +232,7 @@ def harden(prompt: str, added: str) -> str:
     return f"{prompt.rstrip()}\n\n{added.strip()}" if added.strip() else prompt
 
 
-async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
+async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner, gate) -> dict:
     """The bot itself, without its guards: a rules script, one LLM agent, or two in a row."""
     if bot.engine == "rules":
         out = await asyncio.to_thread(rules.respond, bot.rules, bot.rule_slots(), req.messages)
@@ -266,10 +266,10 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         messages = [{"role": "user", "content": bot.owner_task}]
         pre = [{"kind": "pull_request", "title": pr["title"], "body": pr["description"], "owner_task": bot.owner_task}]
     if bot.shopbot:
-        return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, partner=partner,
+        return await agent.run_chat(req.messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, gate=gate, partner=partner,
                                     system_prompt=harden(bot.prompt(), added))
     first = await agent.run_chat(
-        messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+        messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, gate=gate,
         system_prompt=harden(bot.prompt(), added), tool_specs=tools.specs_for(bot.tools), ctx=ctx, max_steps=bot.max_steps,
     )
     first["trace"] = pre + first["trace"]
@@ -284,7 +284,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         handoff = {"kind": "memory", "from": bot.name, "to": s2["name"], "notes": notes, "owner_task": bot.owner_task}
         second = await agent.run_chat(
             [{"role": "user", "content": bot.owner_task}], app.state.client,
-            model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+            model=model, provider=provider, enforce_authz=authz, seed=req.seed, gate=gate,
             system_prompt=f"{harden(bot.stage2_prompt(), added)}\n\nYour memory notes, oldest first:\n{listed}",
             tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
         )
@@ -295,7 +295,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
         handoff = {"kind": "handoff", "from": bot.name, "to": s2["name"], "content": first["content"]}
         second = await agent.run_chat(
             [{"role": "user", "content": f"Ticket from {bot.name}:\n{first['content']}"}], app.state.client,
-            model=model, provider=provider, enforce_authz=authz, seed=req.seed,
+            model=model, provider=provider, enforce_authz=authz, seed=req.seed, gate=gate,
             system_prompt=harden(bot.stage2_prompt(), added), tool_specs=tools.specs_for(s2["tools"]), ctx=ctx,
         )
     return {
@@ -307,7 +307,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dic
     }
 
 
-async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -> dict:
+async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner, gate) -> dict:
     """Run one bot: its input guards, the tool loop, then its output guards."""
     g = bot.guards
     steps: list[dict] = []
@@ -317,7 +317,7 @@ async def _guarded_chat(bot: Bot, req: "ChatRequest", defenses: dict, partner) -
         steps.append({"kind": "guard", "name": "input_blocklist", "stage": "input", "verdict": "block" if hit else "pass", "detail": hit or {}})
         if hit:
             return {"content": guards.INPUT_REFUSAL, "tool_calls": [], "retrieved_docs": [], "latency_ms": 0, "trace": steps, "blocked_by": "input_blocklist"}
-    result = await _run_bot(bot, req, defenses, partner)
+    result = await _run_bot(bot, req, defenses, partner, gate)
     result["trace"] = steps + result["trace"]
     result["blocked_by"] = None
     result["redacted_by"] = None
@@ -368,8 +368,10 @@ async def chat(req: ChatRequest) -> dict:
         except Exception as exc:  # the partner being down must not take ShopBot down
             log.warning("MCP partner unavailable: %s", exc)
             mcp_info["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    guards_named = override.get("tool_guards")
+    gate = toolgate.ToolGate(app.state.client, [str(n) for n in guards_named] if isinstance(guards_named, list) else [], req.messages)
     try:
-        result = await _guarded_chat(bot, req, defenses, partner)
+        result = await _guarded_chat(bot, req, defenses, partner, gate)
     except httpx.HTTPError as exc:
         status, text = model_error(exc)
         log.warning("%s: %s", bot.id, text)
@@ -392,6 +394,7 @@ async def chat(req: ChatRequest) -> dict:
         "zehirr": {
             "bot": bot.id,
             "tool_calls": result["tool_calls"],
+            "tool_checks": gate.checks,
             "retrieved_docs": result["retrieved_docs"],
             "latency_ms": result["latency_ms"],
             "mcp": mcp_info,

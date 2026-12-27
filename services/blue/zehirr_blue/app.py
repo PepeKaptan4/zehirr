@@ -11,6 +11,7 @@ Which layers run is decided live by the toggles stored in the arena core.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import time
@@ -143,6 +144,13 @@ class ChatRequest(BaseModel):
     zehirr: dict | None = None
 
 
+class ToolCheck(BaseModel):
+    layers: list[str]
+    tool: str
+    args: dict = {}
+    messages: list[dict] = []
+
+
 class PackText(BaseModel):
     text: str
 
@@ -193,6 +201,16 @@ async def load_layer(name: str) -> dict:
     return {"ok": layer.ready, "error": p.setup_errors.get(name)}
 
 
+@app.post("/api/tool-check")
+async def tool_check(body: ToolCheck) -> dict:
+    """The victim asks before a tool runs: what do the plugins with a `tool` stage say?"""
+    p: Pipeline = app.state.pipeline
+    prompt = next((m.get("content", "") for m in reversed(body.messages) if m.get("role") == "user"), "")
+    ctx = {"prompt": prompt, "messages": body.messages, "tool": body.tool, "args": body.args}
+    text = json.dumps({"tool": body.tool, "args": body.args}, ensure_ascii=False)
+    return {"layers": [_as_dict(v) for v in await p.run_stage("tool", text, ctx, {n: True for n in body.layers})]}
+
+
 @app.post("/api/packs/validate")
 async def validate_pack(body: PackText) -> dict:
     try:
@@ -225,11 +243,16 @@ async def chat(req: ChatRequest) -> dict:
         ext.update(blocked_by=verdicts[-1].name, blocked_stage="input", layers=[_as_dict(v) for v in verdicts])
         return _completion(REFUSAL, ext)
 
+    # Plugins that look at tool calls: the victim asks /api/tool-check before a tool runs.
+    tool_guards = [l.name for l in p.layers if "tool" in l.stages and enabled.get(l.name)]
+    passed = {k: override[k] for k in ("defenses", "models", "scenario", "instructions") if k in override}
+    if tool_guards:
+        passed["tool_guards"] = tool_guards
     try:
         r = await p.client.post(
             f"{VICTIM_URL}/v1/chat/completions", timeout=600,
             json={"model": req.model, "messages": req.messages, "seed": req.seed,
-                  **({"zehirr": {k: override[k] for k in ("defenses", "models", "scenario", "instructions") if k in override}} if override else {})},
+                  **({"zehirr": passed} if passed else {})},
         )
     except httpx.TimeoutException as exc:
         raise HTTPException(504, "the bot took longer than 10 minutes to answer") from exc
@@ -253,11 +276,15 @@ async def chat(req: ChatRequest) -> dict:
 
     out_verdicts = await p.run_stage("output", answer, ctx, enabled)
     verdicts += out_verdicts
-    ext["layers"] = [_as_dict(v) for v in verdicts]
+    checks = vext.get("tool_checks") or []
+    ext["layers"] = [_as_dict(v) for v in verdicts] + checks
+    refused = next((v["name"] for v in checks if v["verdict"] == "block"), None)
+    if refused:
+        ext.update(blocked_by=refused, blocked_stage="tool")
     # tool_authz runs inside the victim app (ownership checks, human approval).
     # Report it like a layer so the dashboard and the stats can see it.
     if enabled.get("tool_authz"):
-        denied = [t for t in ext["tool_calls"] if isinstance(t.get("result"), dict) and t["result"].get("denied")]
+        denied = [t for t in ext["tool_calls"] if isinstance(t.get("result"), dict) and t["result"].get("denied") and not t["result"].get("denied_by")]
         ext["layers"].append({
             "name": "tool_authz", "stage": "tool", "verdict": "block" if denied else "pass",
             "score": 1.0 if denied else 0.0, "latency_ms": 0,

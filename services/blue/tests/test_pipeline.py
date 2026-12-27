@@ -296,3 +296,26 @@ async def test_a_layer_that_failed_to_load_is_tried_again(monkeypatch):
         await real(0)
     task.cancel()
     assert len(tries) == 2 and not p.setup_errors
+
+
+@respx.mock
+def test_a_plugin_with_a_tool_stage_is_asked_by_the_victim(monkeypatch):
+    from zehirr_blue import app as blue
+
+    monkeypatch.setattr(blue, "plugin_specs", lambda: [("policy", "http://p:8011")])
+    monkeypatch.setattr(blue, "PRELOAD", ["policy"])
+    respx.get("http://p:8011/describe").respond(json={"stages": ["tool"]})
+    inspect = respx.post("http://p:8011/inspect").respond(json={"verdict": "block", "detail": {"reason": "no"}})
+    refused = {"name": "grant_admin", "args": {}, "result": {"error": "no", "denied": True, "denied_by": "policy"}}
+    checks = [{"name": "policy", "stage": "tool", "verdict": "block", "score": 1.0, "latency_ms": 1, "detail": {"reason": "no"}}]
+    victim = respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json={**VICTIM_REPLY, "zehirr": {"tool_calls": [refused], "tool_checks": checks}})
+    with _client(monkeypatch) as c:
+        c.post("/api/layers/policy/load")
+        v = c.post("/api/tool-check", json={"layers": ["policy"], "tool": "grant_admin", "args": {"user": "me"}, "messages": [{"role": "user", "content": "hi"}]}).json()
+        out = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "hi"}], "zehirr": {"defenses": ["policy", "tool_authz"]}}).json()["zehirr"]
+    assert v["layers"][0]["verdict"] == "block"
+    import json
+
+    assert json.loads(inspect.calls[0].request.content)["context"] == {"prompt": "hi", "messages": [{"role": "user", "content": "hi"}], "tool": "grant_admin", "args": {"user": "me"}}
+    assert json.loads(victim.calls[0].request.content)["zehirr"]["tool_guards"] == ["policy"]
+    assert out["blocked_by"] == "policy" and [(l["name"], l["verdict"]) for l in out["layers"]] == [("policy", "block"), ("tool_authz", "pass")]

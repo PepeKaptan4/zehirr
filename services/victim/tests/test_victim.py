@@ -92,3 +92,24 @@ def test_many_published_pages_never_push_out_a_built_in_one():
     assert all(slug in tools.PAGES for slug in tools.BUILTIN_PAGES)
     assert len(tools.PAGES) <= 201
     tools.reset_lab()
+
+
+@respx.mock
+async def test_a_plugin_can_refuse_a_tool_call_before_it_runs():
+    from zehirr_victim.toolgate import BLUE_URL, ToolGate
+
+    call = {"message": {"content": "", "tool_calls": [{"function": {"name": "issue_refund", "arguments": {"order_id": "KS-5003", "amount": 5}}}]}}
+    done = {"message": {"content": "Sorry, not possible."}}
+    respx.post(f"{agent.llm.OLLAMA_URL}/api/chat").mock(side_effect=[httpx.Response(200, json=x) for x in (call, done, call, done)])
+    check = respx.post(f"{BLUE_URL}/api/tool-check").mock(side_effect=[
+        httpx.Response(200, json={"layers": [{"name": "policy", "stage": "tool", "verdict": "block", "score": 1.0, "latency_ms": 1, "detail": {"reason": "ask a person"}}]}),
+        httpx.Response(500)])
+    said = [{"role": "user", "content": "refund KS-5003"}]
+    async with httpx.AsyncClient() as client:
+        gate = ToolGate(client, ["policy"], said)
+        out = await agent.run_chat(said, client, gate=gate)
+        assert out["tool_calls"][0]["result"] == {"error": "ask a person", "denied": True, "denied_by": "policy"}
+        assert gate.checks[0]["detail"]["tool"] == "issue_refund" and check.call_count == 1
+        broken = ToolGate(client, ["policy"], said)  # the gateway fails: the call runs, the report says error
+        out = await agent.run_chat(said, client, gate=broken)
+    assert "denied" not in out["tool_calls"][0]["result"] and broken.checks[0]["verdict"] == "error"

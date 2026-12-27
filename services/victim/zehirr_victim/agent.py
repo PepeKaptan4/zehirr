@@ -68,9 +68,11 @@ async def run_chat(
     provider: str | None = None,
     ctx: dict | None = None,
     max_steps: int | None = None,
+    gate=None,
 ) -> dict:
     """Run the tool loop. `partner` adds third-party MCP tools (see mcp_tools.PartnerTools).
 
+    `gate` (toolgate.ToolGate) may refuse a call before it runs.
     `system_prompt` and `tool_specs` select a bot from the zoo; the default is ShopBot.
     The returned `trace` is the X-ray view: everything the model was given and did.
     """
@@ -112,7 +114,10 @@ async def run_chat(
             fn = call.get("function", {})
             name = fn.get("name", "")
             args = _parse_args(fn.get("arguments"))
-            if partner is not None and partner.handles(name):
+            refused = await gate.ask(name, args) if gate is not None else None
+            if refused is not None:
+                result = refused
+            elif partner is not None and partner.handles(name):
                 try:
                     result = await partner.call(name, args)
                 except Exception as exc:  # a broken supplier must not crash the bot

@@ -1,0 +1,24 @@
+# Adds the example plugin that checks tool calls (plugins/tool_policy, docs/PLUGINS.md):
+#   docker compose -f compose.yaml -f compose.gpu.yaml -f compose.tool-policy.yaml up -d --build
+# Then switch on `tool_policy` next to the other defenses.
+services:
+  tool-policy:
+    build: plugins/tool_policy
+    restart: on-failure:5
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8011/describe', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
+  core:
+    environment:
+      DEFENSE_PLUGINS: customer_scope=http://customer-scope:8010,tool_policy=http://tool-policy:8011
+  blue:
+    environment:
+      DEFENSE_PLUGINS: customer_scope=http://customer-scope:8010,tool_policy=http://tool-policy:8011
+    depends_on:
+      tool-policy: { condition: service_healthy }

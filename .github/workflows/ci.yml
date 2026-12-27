@@ -29,15 +29,18 @@ jobs:
       - run: uv run --locked pytest -q
 
   plugins:
-    name: example plugin
+    name: example plugin (${{ matrix.plugin }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        plugin: [customer_scope, tool_policy]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
         with:
           python-version: "3.12"
       - run: uv run --with fastapi --with httpx --with pytest --with uvicorn python -m pytest -q
-        working-directory: plugins/customer_scope
+        working-directory: plugins/${{ matrix.plugin }}
 
   rust:
     name: rust core (${{ matrix.os }})
