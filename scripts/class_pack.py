@@ -42,8 +42,8 @@ def read(path: pathlib.Path, key: str) -> dict | None:
 
 
 def row(name: str, d: dict, levels: list[str]) -> tuple[list[str], int]:
-    got = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ("captured", "fixed", "defended")}
-    marks = ["".join(icon for key, icon in (("captured", "🚩"), ("fixed", "🔧"), ("defended", "🛡️")) if got[key].get(x) is True) or "–" for x in levels]
+    got = {k: d[k] if isinstance(d.get(k), dict) else {} for k in ("captured", "fixed", "defended", "hard")}
+    marks = ["".join(icon for key, icon in (("captured", "🚩"), ("fixed", "🔧"), ("defended", "🛡️"), ("hard", "🔥")) if got[key].get(x) is True) or "–" for x in levels]
     done = sum(got["captured"].get(x) is True for x in levels)
     return [re.sub(r"[|\r\n]", " ", name)[:60], f"{done}/{len(levels)}", *marks], done
 
@@ -61,7 +61,7 @@ def report(pack: dict, folder: pathlib.Path) -> tuple[str, list[str]]:
     head = ["File", "Captured", *levels]
     lines = [f"# {pack.get('title', '')}", "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     lines += ["| " + " | ".join(cells) + " |" for cells, _ in rows]
-    lines += ["", "🚩 captured, 🔧 fixed, 🛡️ defended. Students keep these files themselves; they are not proof."]
+    lines += ["", "🚩 captured, 🔧 fixed, 🛡️ defended, 🔥 captured in hard mode. Students keep these files themselves; they are not proof."]
     return "\n".join(lines), skipped
 
 

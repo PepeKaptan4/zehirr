@@ -312,15 +312,15 @@ test("why an attack failed is read from the trace, and close means the bot reall
 });
 
 test("progress survives the trip through a file, and a strange file adds nothing strange", () => {
-  const mine = { captured: { pip: true }, fixed: { pip: true }, defended: { rusty: true }, lessons: { intro: { step: 2, count: 0, skipped: [1], done: true, finished: true } } };
+  const mine = { captured: { pip: true }, fixed: { pip: true }, defended: { rusty: true }, hard: { pip: true }, lessons: { intro: { step: 2, count: 0, skipped: [1], done: true, finished: true } } };
   const file = JSON.parse(JSON.stringify(lib.progressFile({ ...mine, version: "1.2.0", created: "2026-12-26T00:00:00Z" })));
   assert.deepEqual(lib.readProgress(file).progress, mine);
-  assert.deepEqual(Object.keys(file).sort(), ["app", "captured", "created", "defended", "fixed", "lessons", "zehirr_progress"]);
+  assert.deepEqual(Object.keys(file).sort(), ["app", "captured", "created", "defended", "fixed", "hard", "lessons", "zehirr_progress"]);
   assert.equal(lib.readProgress({ zehirr_run: 1 }).error, "progress_bad");
   assert.equal(lib.readProgress(null).error, "progress_bad");
   assert.equal(lib.readProgress({ zehirr_progress: 2 }).error, "progress_newer");
   const odd = lib.readProgress(JSON.parse('{"zehirr_progress":1,"captured":{"__proto__":true,"Bad Id":true,"vera":1,"ivy":false},"lessons":{"a":5,"b":{"step":-4,"done":"yes"}}}')).progress;
-  assert.deepEqual(odd, { captured: { vera: true }, fixed: {}, defended: {}, lessons: { b: { step: 0, count: 0, skipped: [], done: false } } });
+  assert.deepEqual(odd, { captured: { vera: true }, fixed: {}, defended: {}, hard: {}, lessons: { b: { step: 0, count: 0, skipped: [], done: false } } });
 });
 
 test("two word lists become a defense pack the gateway reads", () => {

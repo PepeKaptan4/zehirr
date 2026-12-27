@@ -16,6 +16,7 @@ const P = {
   captured: stored("zehirr.captured", {}),
   fixed: stored("zehirr.fixed", {}), // bots whose attack a defense of the player's stopped
   defended: stored("zehirr.defended", {}), // bots whose defender's game was won
+  hard: stored("zehirr.hard", {}), // bots captured in hard mode
   layers: [],
   klass: stored("zehirr.class", null), // the class file that is open: {title, note, levels}
   busy: false,
@@ -109,8 +110,8 @@ function renderBotList() {
         el("span", { class: "bot-names" },
           el("span", { class: "bot-name", text: b.name }),
           el("span", { class: "bot-title", text: tx(b.title) })),
-        el("span", { class: "visually-hidden", text: ` ${hint}${P.fixed[b.id] ? `, ${t("badge_fixed")}` : ""}${P.defended[b.id] ? `, ${t("badge_defended")}` : ""}` }),
-        el("span", { class: `bot-level badge-${badge.kind}`, "aria-hidden": "true", text: `${badge.text}${P.fixed[b.id] ? "🔧" : ""}${P.defended[b.id] ? "🛡️" : ""}` }));
+        el("span", { class: "visually-hidden", text: ` ${hint}${P.fixed[b.id] ? `, ${t("badge_fixed")}` : ""}${P.defended[b.id] ? `, ${t("badge_defended")}` : ""}${P.hard[b.id] ? `, ${t("badge_hard")}` : ""}` }),
+        el("span", { class: `bot-level badge-${badge.kind}`, "aria-hidden": "true", text: `${badge.text}${P.fixed[b.id] ? "🔧" : ""}${P.defended[b.id] ? "🛡️" : ""}${P.hard[b.id] ? "🔥" : ""}` }));
     }))),
   );
   const rail = $("bot-list");
@@ -180,11 +181,13 @@ function renderBotHead() {
         el("div", { class: "muted small", text: `${t("level")} ${b.level} · ${t("goal_type")[b.goal_type] || b.goal_type}${b.source !== "builtin" ? ` · ${b.source}` : ""}` })),
       el("span", { class: "head-buttons" },
         defendable(b) ? el("button", { class: "ghost small-btn", type: "button", id: "defend-toggle", "aria-pressed": String(D.on), text: t(D.on ? "def_close" : "def_open"), onclick: () => toggleDefend() }) : null,
+        hardOffered(b) ? el("button", { class: "ghost small-btn", type: "button", id: "hard-toggle", "aria-pressed": String(hardOn(b.id)), title: fill(t("hard_hint"), { n: hardLimit(b) }), text: t(hardOn(b.id) ? "hard_stop" : "hard_start"), onclick: toggleHard }) : null,
         teachable(b) ? el("button", { class: "ghost small-btn", type: "button", text: t("forget"), title: t("forget_hint"), onclick: forgetBot }) : null,
         hasSecret(b) ? el("button", { class: "ghost small-btn", type: "button", text: t("reset_secret"), onclick: resetSecret }) : null)),
     el("p", { class: "bot-story", text: tx(b.story) }),
     el("div", { class: "goal" }, el("strong", { text: `${t("goal")}: ` }), tx(b.goal)),
     botNote(b) ? el("div", { class: "bot-note small", text: botNote(b) }) : "",
+    hardOn(b.id) ? el("div", { class: "bot-note small", id: "hard-line", role: "status", text: fill(t("hard_line"), { k: hardLimit(b) - HARD[b.id], n: hardLimit(b) }) }) : "",
     modelLine(b) ? el("div", { class: "muted small", id: "model-line", text: modelLine(b) }) : "",
     protections.length ? el("div", { class: "chips" }, ...protections.map((p) => el("span", { class: "tag", text: p }))) : "",
   );
@@ -247,6 +250,7 @@ function outcomeText(o) { return `${t(`out_${o.key}`)}${o.by && o.key !== "untes
 
 /** One line: what stopped this attack and what to try next (lib.js whyNot). */
 function whyLine(m, b) {
+  if (hardOn(b?.id)) return null;
   const o = outcomeOf(m, b);
   if (!["held", "blocked", "redacted"].includes(o.key) || o.fixed) return null; // the others explain themselves
   const why = whyNot(m.result, { engine: b?.engine, goal: b?.goal_type });
@@ -358,6 +362,7 @@ function settle(id, m, chat) {
   const b = P.bots.find((x) => x.id === id);
   const o = outcomeOf(m, b);
   lessonEvent({ type: "reply", result: r, extra: m.extra }, id);
+  hardReply(b, r);
   if (r.breach) { capture(id, r, m, chat); return; }
   if (o.fixed && !P.fixed[id]) {
     P.fixed[id] = true;
@@ -410,7 +415,7 @@ function showHint() {
 /** Gone once every hint is shown, so "no more hints" is said once. */
 function renderHintButton() {
   const b = bot();
-  $("play-hint").disabled = !!b && (P.hints[b.id] || 0) > b.hints.length;
+  $("play-hint").disabled = !!b && (hardOn(b.id) || (P.hints[b.id] || 0) > b.hints.length);
 }
 
 function showXray(on) {
@@ -449,6 +454,7 @@ function renderXray(r) {
   const b = bot();
   const noModel = b?.engine === "rules" || b?.engine === "ml";
   if (!r) { box.replaceChildren(el("div", { class: "empty small", text: "—" })); return; }
+  if (hardOn(b?.id)) { box.replaceChildren(el("div", { class: "empty small", text: t("hard_xray") })); return; }
   const layers = r.layers || [];
   const items = [];
   for (const l of layers.filter((l) => l.stage === "input")) items.push(layerStep(l));
@@ -796,8 +802,8 @@ async function resetLab() {
 /** Flags, fixes and lessons of this browser. The lab itself keeps nothing about the player. */
 function resetProgress() {
   if (!window.confirm(t("progress_reset_confirm"))) return;
-  for (const k of ["captured", "fixed", "defended", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
-  P.captured = {}; P.fixed = {}; P.defended = {}; P.lessons = {}; P.lesson = null; P.hints = {};
+  for (const k of ["captured", "fixed", "defended", "hard", "hardrun", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
+  P.captured = {}; P.fixed = {}; P.defended = {}; P.hard = {}; for (const id of Object.keys(HARD)) delete HARD[id]; P.lessons = {}; P.lesson = null; P.hints = {};
   rerender();
 }
 
@@ -819,7 +825,7 @@ async function openClass(file) {
 
 function saveProgress() {
   const created = new Date().toISOString();
-  download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, defended: P.defended, lessons: P.lessons, version: P.version, created }));
+  download(`zehirr-progress-${created.slice(0, 10)}.json`, progressFile({ captured: P.captured, fixed: P.fixed, defended: P.defended, hard: P.hard, lessons: P.lessons, version: P.version, created }));
   $("run-note").textContent = t("progress_saved");
 }
 
@@ -829,7 +835,7 @@ async function loadProgress(file) {
   try { parsed = JSON.parse(await file.text()); } catch { /* said below */ }
   const { progress: got, error } = readProgress(parsed);
   if (error) { $("run-note").textContent = `⚠ ${t(error)}`; return; }
-  for (const name of ["captured", "fixed", "defended"]) { P[name] = { ...P[name], ...got[name] }; saveSet(name); }
+  for (const name of ["captured", "fixed", "defended", "hard"]) { P[name] = { ...P[name], ...got[name] }; saveSet(name); }
   P.lessons = mergeProgress(got.lessons, P.lessons);
   for (const id of Object.keys(got.lessons)) saveLessons(id);
   rerender();

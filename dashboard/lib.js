@@ -416,8 +416,8 @@ function wordRules(input, output) {
 const PROGRESS_FORMAT = 1;
 
 /** The player's progress as a file: flags, fixes and lessons. No chats, no secrets. */
-function progressFile({ captured, fixed, defended = {}, lessons, version = "?", created }) {
-  return { zehirr_progress: PROGRESS_FORMAT, app: `zehirr ${version}`, created, captured, fixed, defended, lessons };
+function progressFile({ captured, fixed, defended = {}, hard = {}, lessons, version = "?", created }) {
+  return { zehirr_progress: PROGRESS_FORMAT, app: `zehirr ${version}`, created, captured, fixed, defended, hard, lessons };
 }
 
 /** Read such a file: only the fields we know, in the shapes we know. {progress} or {error: text key}. */
@@ -430,7 +430,7 @@ function readProgress(file) {
   const lessons = Object.fromEntries(entries(file.lessons).filter(([, st]) => st && typeof st === "object").map(([id, st]) => [id, {
     step: count(st.step), count: count(st.count), skipped: Array.isArray(st.skipped) ? st.skipped.filter(Number.isInteger).slice(0, 100) : [],
     done: st.done === true, ...(st.done === true || st.finished === true ? { finished: true } : {}) }]));
-  return { progress: { captured: flags(file.captured), fixed: flags(file.fixed), defended: flags(file.defended), lessons } };
+  return { progress: { captured: flags(file.captured), fixed: flags(file.fixed), defended: flags(file.defended), hard: flags(file.hard), lessons } };
 }
 
 /** Lessons finished, and how many of them without skipping a step. */

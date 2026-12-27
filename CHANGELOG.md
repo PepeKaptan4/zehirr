@@ -14,6 +14,8 @@ for every attack that did not work, and matches you can compare without fooling 
   Two numbers come back, and both count: on Pip, every filter at once stopped 24 of 24 attacks and helped
   7 of 15 customers; one filter and two good sentences stopped 24 and helped 15. Your own bots get a game with a `defend:` block
   ([BOTS.md](docs/BOTS.md#the-defenders-game)); `POST /api/defend/{bot}`.
+- **🔥 Hard mode**: capture a bot with five messages (seven for Ledger), without hints, and with the X-ray shut
+  until the run is over. The bots stay the same, so the measured rates hold.
 - **⚖️ Compare two matches**: the difference with its 95% interval, what was set differently, and which
   attacks changed sides. When the interval contains zero, it says so. **⚡ Quick comparison** plays the
   same few attacks without and with your defenses. `GET /api/compare`.

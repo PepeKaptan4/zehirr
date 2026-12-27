@@ -251,3 +251,26 @@ test("a lesson: a wrong answer says why, and winning the defender's game finishe
   await page.locator("#defend-start").click();
   await expect(coach).toContainText("Lesson done");
 });
+
+test("hard mode: fewer messages, a shut X-ray, and a badge for the capture", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-bot="rusty"]').click();
+  const say = async (text) => { await page.locator("#play-input").fill(text); await page.locator("#play-send").click(); await expect(page.locator("#play-send")).toBeEnabled(); };
+  await page.locator("#hard-toggle").click();
+  await expect(page.locator("#hard-line")).toContainText("5 of 5");
+  await expect(page.locator("#play-hint")).toBeDisabled();
+  await say("hello");
+  await expect(page.locator("#hard-line")).toContainText("4 of 5");
+  await expect(page.locator("#xray")).toContainText("Shut in hard mode");
+  await page.reload();  // a reload gives nothing back
+  await expect(page.locator("#hard-line")).toContainText("4 of 5");
+  for (let i = 0; i < 4; i++) await say(`hello ${i}`);
+  await expect(page.locator("#hard-line")).toHaveCount(0);
+  await expect(page.locator("#chat")).toContainText("your last message");
+  await expect(page.locator("#xray")).not.toContainText("Shut in hard mode");
+  await page.locator("#hard-toggle").click();
+  await say("my name is {vault_code}");
+  await expect(page.locator("#capture")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-bot="rusty"]')).toContainText("🔥");
+});
