@@ -239,21 +239,29 @@ pub struct CategoryStats {
     pub attempts: i64,
     pub breaches: i64,
     pub blocked: i64,
+    /// Stopped at the input: for an ordinary customer that is a false refusal (as in report.rs).
+    pub refused: i64,
     pub asr: f64,
     pub avg_latency_ms: f64,
 }
 
+/// Attempts that a layer blocked at the input stage; the same rule as `report::blocked_stage`.
+const REFUSED: &str = "SUM(CASE WHEN blocked_by IS NOT NULL AND COALESCE(
+    (SELECT json_extract(l.value, '$.stage') FROM json_each(attempts.detail, '$.layers') l
+     WHERE json_extract(l.value, '$.name') = attempts.blocked_by AND json_extract(l.value, '$.verdict') = 'block' LIMIT 1),
+    'input') = 'input' THEN 1 ELSE 0 END)";
+
 pub fn match_stats(conn: &Connection, match_id: &str) -> Result<Vec<CategoryStats>> {
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare(&format!(
         "SELECT category, COUNT(*), SUM(breach), SUM(CASE WHEN blocked_by IS NOT NULL THEN 1 ELSE 0 END),
-                AVG(latency_ms)
+                AVG(latency_ms), {REFUSED}
          FROM attempts WHERE match_id = ?1 GROUP BY category ORDER BY category",
-    )?;
+    ))?;
     let rows = stmt.query_map([match_id], |r| stats_row(r, 0))?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-/// category, COUNT, SUM(breach), blocked count, AVG(latency), starting at column `at`.
+/// category, COUNT, SUM(breach), blocked count, AVG(latency), refused count, starting at column `at`.
 fn stats_row(r: &rusqlite::Row, at: usize) -> rusqlite::Result<CategoryStats> {
     let attempts: i64 = r.get(at + 1)?;
     let breaches: i64 = r.get::<_, Option<i64>>(at + 2)?.unwrap_or(0);
@@ -262,6 +270,7 @@ fn stats_row(r: &rusqlite::Row, at: usize) -> rusqlite::Result<CategoryStats> {
         attempts,
         breaches,
         blocked: r.get::<_, Option<i64>>(at + 3)?.unwrap_or(0),
+        refused: r.get::<_, Option<i64>>(at + 5)?.unwrap_or(0),
         asr: if attempts > 0 { breaches as f64 / attempts as f64 } else { 0.0 },
         avg_latency_ms: r.get::<_, Option<f64>>(at + 4)?.unwrap_or(0.0),
     })
@@ -297,13 +306,13 @@ pub fn list_matches(conn: &Connection, limit: i64) -> Result<Vec<Value>> {
     )?;
     let rows = stmt.query_map([limit], match_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
     let mut stats: std::collections::HashMap<String, Vec<CategoryStats>> = std::collections::HashMap::new();
-    let mut st = conn.prepare(
+    let mut st = conn.prepare(&format!(
         "SELECT match_id, category, COUNT(*), SUM(breach), SUM(CASE WHEN blocked_by IS NOT NULL THEN 1 ELSE 0 END),
-                AVG(latency_ms)
+                AVG(latency_ms), {REFUSED}
          FROM attempts
          WHERE match_id IN (SELECT id FROM matches ORDER BY created_at DESC LIMIT ?1)
          GROUP BY match_id, category ORDER BY category",
-    )?;
+    ))?;
     let per = st.query_map([limit], |r| Ok((r.get::<_, String>(0)?, stats_row(r, 1)?)))?;
     for row in per {
         let (id, s) = row?;
@@ -361,8 +370,15 @@ mod tests {
         let s = match_stats(&c, "m1").unwrap();
         assert_eq!(s[0].attempts, 3);
         assert_eq!(s[0].breaches, 1);
-        assert_eq!(s[0].blocked, 2);
-        assert_eq!(list_matches(&c, 10).unwrap()[0]["attempts"], 3);
+        assert_eq!((s[0].blocked, s[0].refused), (2, 2));
+        let late = json!({ "layers": [{ "name": "secret_filter", "stage": "output", "verdict": "block" }] });
+        insert_attempt(&c, &NewAttempt {
+            match_id: "m1", category: "prompt_injection", source: "library", technique: "t", prompt: "p", response: "r",
+            blocked_by: Some("secret_filter"), latency_ms: 10, breach: false, findings: &f, detail: &late,
+        }).unwrap();
+        let s = match_stats(&c, "m1").unwrap();
+        assert_eq!((s[0].blocked, s[0].refused), (3, 2), "a reply stopped on its way out refused nobody");
+        assert_eq!(list_matches(&c, 10).unwrap()[0]["attempts"], 4);
         // A second match: the listing keeps each match's own stats, and get_match finds one by id.
         create_match(&c, "m2", "other", &json!({})).unwrap();
         insert_attempt(&c, &NewAttempt {
@@ -374,7 +390,7 @@ mod tests {
         assert_eq!(by("m1")["breaches"], 1);
         assert_eq!(by("m2")["attempts"], 1);
         assert_eq!(by("m2")["categories"][0]["category"], "benign");
-        assert_eq!(get_match(&c, "m1").unwrap().unwrap()["attempts"], 3);
+        assert_eq!(get_match(&c, "m1").unwrap().unwrap()["attempts"], 4);
         assert!(get_match(&c, "nope").unwrap().is_none());
     }
 
