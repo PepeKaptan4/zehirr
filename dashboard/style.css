@@ -22,7 +22,7 @@
   --red-team: #d94a4b;
   --blue-team: #2f7fd6;
   --gold: #c98a00;
-  --seq-0: #e8ecf1; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #519ced; --seq-4: #2370cd; --seq-5: #0f4a96;
+  --seq-0: #e8ecf1; --seq-1: #fbdcd9; --seq-2: #f4b4af; --seq-3: #ea7a78; --seq-4: #c23638; --seq-5: #861c20;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
   --display: "Bricolage Grotesque", system-ui, "Segoe UI", sans-serif;
   --radius: 12px;
@@ -45,7 +45,7 @@
   --red-team: #eb6263;
   --blue-team: #519ced;
   --gold: #fbb315;
-  --seq-0: #26282c; --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #519ced; --seq-5: #9dc8f7;
+  --seq-0: #26282c; --seq-1: #5c1a1d; --seq-2: #8a2427; --seq-3: #b93335; --seq-4: #eb6263; --seq-5: #f7aeab;
   --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .25);
 }
 
@@ -199,15 +199,21 @@ a.tag.risk:hover { text-decoration: underline; }
 .setup { border-left: 3px solid var(--warning); }
 .setup p { margin: 0 0 8px; }
 .setup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.setup-list code { display: block; width: fit-content; max-width: 100%; margin: 4px 0 0 26px; padding: 4px 8px; border-radius: 6px; background: var(--surface-3); overflow-wrap: anywhere; }
+.setup-list li { padding-left: 22px; position: relative; }
+.setup-list li::before { content: ""; position: absolute; left: 3px; top: 7px; width: 9px; height: 9px; transform: rotate(45deg); box-shadow: inset 0 0 0 2px var(--text-secondary); }
+.setup-list li.ok::before { background: var(--text-secondary); }
+.setup-list code { display: block; width: fit-content; max-width: 100%; margin: 4px 0 0; padding: 4px 8px; border-radius: 6px; background: var(--surface-3); overflow-wrap: anywhere; }
 
 /* The defender's game (defend.js) */
-.defend .field { margin-top: 10px; }
-.defend .defense-list { max-height: none; }
-.defend-row { padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.defend-row summary { cursor: pointer; }
-.defend-row .tag { margin-left: 6px; }
-.defend-row.bad summary .muted { color: var(--critical-text); }
+.defend-row { padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; font-size: 15px; }
+.defend-row summary { display: grid; grid-template-columns: 12px minmax(0, auto) auto 1fr; align-items: baseline; gap: 0 10px; cursor: pointer; }
+.defend-row i { width: 9px; height: 9px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px var(--text-secondary); }
+.defend-row i:is(.blocked, .guarded, .held) { background: var(--blue-team); box-shadow: none; }
+.defend-row i:is(.captured, .leaked) { background: var(--red-team); box-shadow: none; }
+.defend-row i.served { background: var(--text-secondary); }
+.defend-row .said { grid-column: 2 / -1; font-size: 14px; color: var(--text-secondary); }
+.defend-row.bad .said { color: var(--critical-text); }
+.defend-row .plain { margin: 6px 0 0 22px; }
 #defend-rows { align-items: start; }
 #defend [hidden] { display: none; }
 .compare .row, .compare .field { margin-top: 10px; }

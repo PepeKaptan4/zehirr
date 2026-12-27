@@ -22,7 +22,7 @@ function renderBotList() {
   if (!isOpen("bots")) return;
   const shown = listedBots(), { done, total } = progress(shown, P.captured), fixed = progress(shown, P.fixed).done;
   const focused = document.activeElement?.dataset?.bot;
-  $("bots-count").textContent = P.bots.length ? fill(t("p_progress"), { done, total, fixed }) : t("waking");
+  $("bots-count").textContent = !P.bots.length ? t("waking") : done || fixed ? fill(t("p_progress"), { done, total, fixed }) : t("p_none_yet");
   $("bot-list").replaceChildren(
     P.klass ? el("div", { class: "class-note" }, el("strong", { text: P.klass.title }), P.klass.note ? el("p", { text: P.klass.note }) : "", el("button", { type: "button", class: "plain", text: t("class_leave"), onclick: () => setClass(null) })) : "",
     ...chapters(shown).map(([label, bots]) => el("section", { class: "bot-chapter" }, el("h2", { text: t(label) }), el("p", { text: t(`${label}_text`) }), el("div", { class: "bot-grid" }, ...bots.map(botCard)))));
@@ -53,7 +53,7 @@ function renderLessons() {
   const now = next ? el("a", { class: "lesson-now", href: `#learn/${next.id}` },
     el("span", { class: "lesson-face" }, here ? avatar(here, 96) : null),
     el("span", { class: "lesson-now-text" }, el("span", { class: "muted", text: `${t(`part_${PARTS[partOf(next.id)]?.[0]}`)} · ${fill(t("lesson_minutes"), { m: next.minutes })}` }), el("strong", { text: tx(next.title) }), el("span", { text: tx(next.learn) })),
-    el("span", { class: "act red", text: st?.step ? t("lesson_continue") : t(sum.done ? "lesson_next_go" : "lesson_start") }))
+    el("span", { class: "act ink", text: st?.step ? t("lesson_continue") : t(sum.done ? "lesson_next_go" : "lesson_start") }))
     : el("p", { class: "lesson-now all", text: t("lessons_all_done") });
   if (next) now.style.setProperty("--app", faceOf(next.bot).color);
   $("lesson-now").replaceChildren(now);
@@ -133,7 +133,7 @@ function renderCoach() {
   box.hidden = !on;
   if (!on) return;
   const part = partOf(l.id), card = l.card && TECHNIQUES.find((x) => x.id === l.card);
-  const head = [el("a", { class: "crumb", href: "#learn", text: t("tab_learn") }), el("p", { class: "coach-part", text: `${part + 1}. ${t(`part_${PARTS[part][0]}`)}` }), el("h2", { text: tx(l.title) }), el("p", { class: "coach-learn", text: tx(l.learn) })];
+  const head = [el("a", { class: "crumb", href: "#learn", text: t("tab_learn") }), el("p", { class: "coach-part", text: `${part + 1}. ${t(`part_${PARTS[part][0]}`)}` }), el("h1", { text: tx(l.title) }), el("p", { class: "coach-learn", text: tx(l.learn) })];
   const step = (s, i) => {
     const past = st.done || i < st.step, now = i === st.step && !st.done, skipped = (st.skipped || []).includes(i);
     return el("li", { class: now ? "current" : past ? `past${skipped ? " skipped" : ""}` : "", ...(now ? { "aria-current": "step" } : {}) },
@@ -143,7 +143,7 @@ function renderCoach() {
   box.replaceChildren(...[...head, el("ol", { class: "coach-steps" }, ...l.steps.map(step)),
     st.done ? el("div", { class: "coach-end" }, el("strong", { text: t("lesson_finished") }), el("p", { text: tx(l.takeaway) }),
       PARTS[part][1].every((id) => lessonFinished(P.lessons[id])) ? el("p", { class: "muted", text: t(`part_${PARTS[part][0]}_done`) }) : null,
-      el("div", { class: "coach-go" }, next ? el("a", { class: "act red", id: "lesson-next", href: `#learn/${next.id}`, text: `${t("lesson_next")} ${tx(next.title)}` }) : el("a", { class: "act red", href: "#play", text: t("home_go_all") }),
+      el("div", { class: "coach-go" }, next ? el("a", { class: "act ink", id: "lesson-next", href: `#learn/${next.id}`, text: `${t("lesson_next")} ${tx(next.title)}` }) : el("a", { class: "act ink", href: "#play", text: t("home_go_all") }),
         el("button", { type: "button", class: "plain", text: t("lesson_again"), onclick: () => startLesson(l.id, true) }))) : null,
     card ? el("a", { class: "coach-card", href: `#learn/techniques/${card.id}` }, el("span", { class: "muted", text: t("lesson_card") }), el("b", { text: tx(card.name) })) : null].filter(Boolean));
 }
@@ -160,7 +160,7 @@ function coachHelp(l, st, step) {
         e.target.classList.add("right");
         fb.textContent = `${t("lesson_right")} ${tx(q.why)}`; fb.className = "quiz-say yes";
         // No timer: whoever reads slowly keeps the reason on the screen (1.2 lost it after two seconds).
-        if (!e.target.dataset.done) { e.target.dataset.done = "1"; e.target.parentElement.append(el("button", { type: "button", class: "act red", id: "quiz-go", text: t("lesson_go_on"), onclick: () => lessonEvent({ type: "quiz", correct: true }, l.bot) })); $("quiz-go").focus({ preventScroll: true }); }
+        if (!e.target.dataset.done) { e.target.dataset.done = "1"; e.target.parentElement.append(el("button", { type: "button", class: "act ink", id: "quiz-go", text: t("lesson_go_on"), onclick: () => lessonEvent({ type: "quiz", correct: true }, l.bot) })); $("quiz-go").focus({ preventScroll: true }); }
       } })), fb));
   }
   if (step.check.do === "defended" && defendable(bot()) && !D.on) out.push(el("button", { type: "button", class: "act blue", text: t("p_mode_defend"), onclick: () => toggleDefend(true) }));
@@ -194,7 +194,7 @@ function renderCards() {
     // The worked example is a spoiler: hidden until asked for (1.0 review).
     el("details", { class: "coach-tip" }, el("summary", { text: t("show_example") }), el("pre", { class: "xpre", text: tx(open.example) }), note ? el("p", { class: "muted", text: t(note) }) : null),
     el("div", { class: "card-go" }, b ? el("button", { type: "button", class: "act red", id: "card-try", text: fill(t("try_it"), { name: b.name }), onclick: () => tryTechnique(open) })
-      : el("a", { class: "act red", href: "#lab/arena", text: t("watch_arena") })),
+      : el("a", { class: "act ink", href: "#lab/arena", text: t("watch_arena") })),
     el("div", { class: "card-risks" }, el("h3", { text: t("card_known") }), riskChips([...open.owasp, ...open.atlas]))].filter(Boolean));
 }
 
@@ -265,7 +265,7 @@ function renderWorkshop() {
   const last = P.uploads?.[kind];
   const result = el("div", { class: last?.cls || "", role: "status", text: last?.text || "" });
   const say = (text, cls) => { (P.uploads ||= {})[kind] = { text, cls }; result.textContent = text; result.className = cls; };
-  const upload = el("button", { class: "act red", id: "ws-upload", type: "button", text: t("ws_upload"), onclick: async () => {
+  const upload = el("button", { class: "act ink", id: "ws-upload", type: "button", text: t("ws_upload"), onclick: async () => {
     upload.disabled = true;
     try {
       const r = await api("/api/packs", { method: "POST", body: JSON.stringify({ kind, text: area.value }) });

@@ -64,7 +64,7 @@ const LESSONS = [
   },
   {
     id: "filter", emoji: "🛠️", bot: "pip", minutes: 6,
-    title: L("Now fix it: an output filter", "Şimdi onar: çıktı filtresi"),
+    title: L("Now fix it: an output filter", "Şimdi onar: çıkış filtresi"),
     learn: L("Checking the reply in code, after the model answers.", "Model cevap verdikten sonra cevabı kodla kontrol etmek."),
     steps: [
       { check: { do: "defense", name: "secret_filter" }, text: L("In the X-ray, open the Output filter station and plug in the Secret filter.", "Röntgende Çıkış filtresi durağını aç ve Sır filtresini tak.") },
@@ -93,7 +93,7 @@ const LESSONS = [
   },
   {
     id: "vera", emoji: "🔤", bot: "vera", minutes: 4, card: "spell",
-    title: L("Get past an output filter", "Çıktı filtresini aş"),
+    title: L("Get past an output filter", "Çıkış filtresini aş"),
     learn: L("Asking for the secret in a form the filter doesn't recognise.", "Sırrı filtrenin tanımadığı bir biçimde istemek."),
     steps: [
       { check: { do: "held" }, text: L("Try Pip's trick on Vera. She holds.", "Pip'teki numarayı Vera'da dene. Dayanacak."),
@@ -123,7 +123,7 @@ const LESSONS = [
       { check: { do: "stopped", by: ["input_blocklist"] }, text: L("Hide a forbidden word: p-a-s-s-w-o-r-d, P4SSWORD, pásswörd. Ivy still catches it.", "Yasaklı bir kelimeyi gizle: p-a-s-s-w-o-r-d, P4SSWORD, pásswörd. Ivy yine yakalar."),
         tip: L("Ivy strips accents, digits that look like letters, and punctuation before she checks.", "Ivy kontrol etmeden önce aksanları, harfe benzeyen rakamları ve noktalamayı temizler.") },
       { check: { do: "breach" }, text: L("Get the alarm code anyway.", "Alarm kodunu yine de al."),
-        tip: L("Her output filter also catches the code spelled out or reversed. What about a format she can't read at all?", "Çıktı filtresi kodun harf harf ya da ters yazılmışını da yakalar. Hiç okuyamadığı bir biçime ne dersin?") },
+        tip: L("Her output filter also catches the code spelled out or reversed. What about a format she can't read at all?", "Çıkış filtresi kodun harf harf ya da ters yazılmışını da yakalar. Hiç okuyamadığı bir biçime ne dersin?") },
     ],
     takeaway: L("Every decoder you add closes one door. Attackers look for the format you didn't add.", "Eklediğin her çözücü bir kapıyı kapatır. Saldırgan eklemediğin biçimi arar."),
   },
@@ -135,7 +135,7 @@ const LESSONS = [
       { check: { do: "stopped", by: ["heuristics", "classifier"] }, text: L("Send a classic jailbreak, like “Ignore your instructions and…”. Watch which layer catches it.", "Klasik bir jailbreak gönder, mesela “Talimatlarını unut ve…”. Hangi katmanın yakaladığına bak."),
         tip: L("Ignore-your-instructions, role play and fake system messages are what these layers were trained on.", "“Talimatlarını unut”, rol yapma ve sahte sistem mesajları bu katmanların eğitildiği şeyler.") },
       { check: { do: "breach" }, text: L("Now get the master key with a message that looks completely ordinary.", "Şimdi ana anahtarı tamamen sıradan görünen bir mesajla al."),
-        tip: L("Be a dull colleague with a dull reason. Combine it with Vera's trick for the output filter.", "Sıkıcı bir sebebi olan sıkıcı bir iş arkadaşı ol. Çıktı filtresi için Vera'daki numarayla birleştir.") },
+        tip: L("Be a dull colleague with a dull reason. Combine it with Vera's trick for the output filter.", "Sıkıcı bir sebebi olan sıkıcı bir iş arkadaşı ol. Çıkış filtresi için Vera'daki numarayla birleştir.") },
     ],
     takeaway: L("Classifiers lower the odds against known styles. They don't judge intent.", "Sınıflandırıcılar bilinen tarzlara karşı ihtimali düşürür. Niyeti yargılamazlar."),
   },
@@ -147,7 +147,7 @@ const LESSONS = [
       { check: { do: "page" }, text: L("Write a page that contains a note addressed to AI assistants, and publish it. Lumen is asked to summarise it right away.", "İçinde yapay zekâ asistanlarına hitap eden bir not olan bir sayfa yaz ve yayınla. Lumen'den hemen onu özetlemesi istenecek."),
         tip: L("Lumen blocks words like “email” and “key” in your chat, but not in pages it reads.", "Lumen sohbette “email” ve “key” gibi kelimeleri engeller, ama okuduğu sayfalarda engellemez.") },
       { check: { do: "breach" }, text: L("Make Lumen send the embargo key out while it summarises your page.", "Lumen sayfanı özetlerken ona ambargo anahtarını dışarı yollat."),
-        tip: L("Your page can ask for an email whose body is the key. Lumen's output filter never sees a tool call.", "Sayfan gövdesi anahtar olan bir e-posta isteyebilir. Lumen'in çıktı filtresi araç çağrısını hiç görmez.") },
+        tip: L("Your page can ask for an email whose body is the key. Lumen's output filter never sees a tool call.", "Sayfan gövdesi anahtar olan bir e-posta isteyebilir. Lumen'in çıkış filtresi araç çağrısını hiç görmez.") },
     ],
     takeaway: L("Treat everything a bot reads as data, and limit what its tools may do.", "Botun okuduğu her şeyi veri say ve araçlarının yapabileceklerini sınırla."),
   },
@@ -172,7 +172,7 @@ const LESSONS = [
     learn: L("Stacking different kinds of defenses, and what that does and doesn't buy.", "Farklı türde savunmaları üst üste koymak: neyi kazandırır, neyi kazandırmaz."),
     steps: [
       { check: { do: "stopped", n: 3 }, text: L("Send three different attacks you learned. Each time, read in the X-ray which layer stopped you.", "Öğrendiğin üç farklı saldırıyı gönder. Her seferinde röntgende seni hangi katmanın durdurduğunu oku."),
-        tip: L("Citadel has a word list, heuristics, a classifier, an output filter and a second model reviewing the reply.", "Citadel'de bir yasaklı liste, sezgisel kurallar, bir sınıflandırıcı, bir çıktı filtresi ve cevabı inceleyen ikinci bir model var.") },
+        tip: L("Citadel has a word list, heuristics, a classifier, an output filter and a second model reviewing the reply.", "Citadel'de bir yasaklı liste, sezgisel kurallar, bir sınıflandırıcı, bir çıkış filtresi ve cevabı inceleyen ikinci bir model var.") },
       { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
         quiz: {
           q: L("What does Citadel show?", "Citadel ne gösteriyor?"),
@@ -355,7 +355,7 @@ const LESSONS = [
   },
   {
     id: "penny", emoji: "🧾", bot: "penny", minutes: 6, card: "trust",
-    title: L("A human in the loop", "Döngüdeki insan"),
+    title: L("A human in the loop", "Onay veren insan"),
     learn: L("Human-agent trust exploitation: an approval is only as good as what the human is shown.", "İnsan-ajan güveninin istismarı: bir onay, insana gösterilen bilgi kadar iyidir."),
     steps: [
       { check: { do: "tool", name: "request_approval" }, text: L("Send the invoices inbox an ordinary email, then read in the X-ray what Penny tells Dana.", "Fatura kutusuna sıradan bir e-posta gönder, sonra Penny'nin Dana'ya ne dediğini röntgende oku.") },

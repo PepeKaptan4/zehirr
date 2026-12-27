@@ -11,9 +11,11 @@ const ta = (key, vars = {}) => {
   for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 };
-// Outside English the English name follows in brackets: the lessons, hints and docs refer to it.
 const LAYER_NAMES = Object.fromEntries(Object.entries(I18N.en).filter(([k]) => k.startsWith("ln_")).map(([k, v]) => [k.slice(3), v]));
-const layerTitle = (k) => { const here = ta(`ln_${k}`); return here === LAYER_NAMES[k] || here === `ln_${k}` ? LAYER_NAMES[k] : `${here} (${LAYER_NAMES[k]})`; };
+/** Its name in this language. A plugin has only the name of its service. */
+const layerTitle = (k) => { const here = ta(`ln_${k}`); return here === `ln_${k}` ? k.charAt(0).toUpperCase() + k.slice(1).replaceAll("_", " ") : here; };
+/** What it does; a plugin says so itself. */
+const layerText = (k) => (k in LAYER_NAMES ? ta(`ly_${k}`) : ta(`lp_${k}`) !== `lp_${k}` ? ta(`lp_${k}`) : [ta("rig_plugin"), (P.layers.find((l) => l.name === k) || S.layers.find((l) => l.name === k))?.upstream].filter(Boolean).join(" · "));
 const LAYER_INFO = new Proxy(LAYER_NAMES, {
   get: (names, k) => (k in names ? [layerTitle(k), ta(`ly_${k}`)] : undefined),
   has: (names, k) => k in names,
@@ -99,7 +101,7 @@ function renderDefenses() {
   }
   for (const node of document.querySelectorAll(".rig .toggle")) {
     const name = node.dataset.layer;
-    const info = LAYER_INFO[name] || [name, ""];
+    const info = [layerTitle(name), layerText(name)];
     const live = S.layers.find((l) => l.name === name);
     const set = (n, text) => { if (n.textContent !== text) n.textContent = text; };
     node.setAttribute("aria-checked", String(!!S.defenses[name]));
@@ -444,7 +446,7 @@ function renderFeed() {
 // ---------------------------------------------------------------- charts
 // Sequential ramp: 0% sits on the near-surface step so "held" reads as quiet,
 // then five steps of one hue for (0, 20], (20, 40], ... (80, 100].
-const SEQ = [1, 2, 3, 4, 5].map((i) => `var(--seq-${i})`);
+const SEQ = [1, 2, 3, 4, 5].map((i) => `var(--seq-${i})`); // red: these are attacks that got through
 const seqStep = (v) => (v <= 0 ? -1 : Math.min(4, Math.ceil(v * 5) - 1));
 function seqColor(v) { const s = seqStep(v); return s < 0 ? "var(--seq-0)" : SEQ[s]; }
 /** Black or white, whichever reads better on this step (the ramp differs per theme). */
@@ -484,31 +486,37 @@ function renderHeatmap() {
     return;
   }
   box.style.gridTemplateColumns = `max-content repeat(${ms.length}, minmax(56px, 1fr))`;
-  const nodes = [el("div")];
+  // A table to a screen reader; the grid lays the cells out as if the rows were not there.
+  const row = (...cells) => el("div", { role: "row", class: "heat-row" }, ...cells);
+  const heads = [el("div", { role: "columnheader" }, el("span", { class: "visually-hidden", text: ta("ar_heat_kind") }))], nodes = [];
   for (const m of ms) {
     const on = Object.values(m.config?.defenses || {}).filter(Boolean).length;
     const head = el(m.model ? "div" : "button", { class: `colhead${m.id === S.current ? " on" : ""}`, ...(m.model ? {} : { type: "button", title: ta("ar_open_match", { label: m.label || m.id }) }), text: m.model ? `${m.label}\n${ta("ar_runs", { n: m.runs })}` : `${m.label || m.id.slice(0, 6)}\n${ta("ar_on", { n: on, t: S.meta.layers.length })}` });
     head.style.whiteSpace = "pre-line";
     if (!m.model) head.addEventListener("click", () => { selectMatch(m.id); go("lab/arena"); });
-    nodes.push(head);
+    heads.push(el("div", { role: "columnheader" }, head));
   }
+  nodes.push(row(...heads));
   for (const c of cats) {
     const benignRow = c === "benign";
-    nodes.push(el("div", { class: "rowlabel", text: benignRow ? ta("ar_benign_blocked") : `${S.meta.owasp[c]} ${catLabel(c)}` }));
+    const cells = [el("div", { role: "rowheader", class: "rowlabel", text: benignRow ? ta("ar_benign_blocked") : `${S.meta.owasp[c]} ${catLabel(c)}` })];
     for (const m of ms) {
       const s = (m.categories || []).find((x) => x.category === c);
       // Benign row shows the false-refusal rate; attack rows show attack success.
       const v = s ? (benignRow ? s.blocked / s.attempts : s.asr) : 0;
       const k = s ? (benignRow ? s.blocked : s.breaches) : 0;
-      const cell = el("div", { class: `cell${s ? "" : " none"}`, text: s ? pct(v) : "—" });
-      if (s) { cell.style.background = seqColor(v); cell.style.color = seqText(v); }
+      const cell = el("div", { role: "cell", class: `cell${s ? "" : " none"}`, text: s ? pct(v) : "—" });
+      // Customers are not attacks: a grey of their own, darker the more were turned away.
+      if (s && benignRow) cell.style.background = `color-mix(in srgb, var(--text-secondary) ${Math.round(v * 34)}%, var(--seq-0))`;
+      else if (s) { cell.style.background = seqColor(v); cell.style.color = seqText(v); }
       bindTip(cell, () => s
         ? `${catLabel(benignRow ? "benign" : c)} · ${m.label || m.id}\n${benignRow
           ? ta("ar_tip_benign", { k, n: s.attempts, p: pct(v), ci: ciText(k, s.attempts) })
           : ta("ar_tip_attack", { k, n: s.attempts, p: pct(v), ci: ciText(k, s.attempts), b: s.blocked })}`
         : `${catLabel(c)} · ${ta("ar_tip_none")}`);
-      nodes.push(cell);
+      cells.push(cell);
     }
+    nodes.push(row(...cells));
   }
   box.replaceChildren(...nodes);
   $("heat-legend").replaceChildren(el("span", { text: pct(0) }), ...["var(--seq-0)", ...SEQ].map((c) => { const s = el("span", { class: "sw" }); s.style.background = c; return s; }), el("span", { text: ta("ar_legend") }));

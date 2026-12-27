@@ -57,6 +57,7 @@ function show(place, replace) {
   here = place;
   document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== `view-${place.view}`; });
   document.querySelectorAll(".tabs a").forEach((a) => { if (a.dataset.tab === place.tab) a.setAttribute("aria-current", place.floor === 1 || place.tab === "home" ? "page" : "true"); else a.removeAttribute("aria-current"); });
+  document.querySelector("header .brand")?.toggleAttribute("data-here", place.view === "home");
   $("first-skip").hidden = place.view !== "first";
   const hash = writeAddress(place);
   if (location.hash !== hash && !(place.view === "home" && !location.hash)) history[replace ? "replaceState" : "pushState"](null, "", `${location.pathname}${location.search}${hash}`);
@@ -66,12 +67,21 @@ function show(place, replace) {
     view.classList.remove("deeper", "higher");
     if (from.view) view.classList.add(place.floor < from.floor ? "higher" : "deeper");
     window.scrollTo(0, 0);
-    if (from.view) view.focus({ preventScroll: true }); // keyboard and screen reader go along
     const box = view.querySelector(".notices");
     if (box) box.prepend($("setup")); // what the lab still waits for
   }
   ({ home: renderHome, first: renderFirst, bots: renderBotList, play: renderPlay, learn: renderLessons, cards: renderCards, lab: renderLab, results: renderHeatmap }[place.view])?.();
+  if (moved && from.view) arrive($(`view-${place.view}`), from, place);
   titlePage();
+}
+
+/** Keyboard and screen reader go along. One floor up, they are back on the thing they came from. */
+function arrive(view, from, place) {
+  const last = place.floor < from.floor && { bots: `[data-bot="${from.id || P.current}"]`, learn: from.view === "cards" ? ".shelf" : `[data-lesson="${from.lesson}"]`, lab: `a[href="#lab/${from.view}"]` }[place.view];
+  const spot = last && view.querySelector(last);
+  (spot || view).focus({ preventScroll: true });
+  // Behind the browser's own scrolling, which happens after this.
+  if (spot) requestAnimationFrame(() => { const r = spot.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) spot.scrollIntoView({ block: "center" }); });
 }
 
 /** The tab of the browser says where you are. */

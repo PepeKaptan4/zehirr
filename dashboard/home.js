@@ -70,14 +70,19 @@ function renderWall() {
   const cell = (b, ...more) => [avatar(b, 64), ...more];
   $("wall-bots").replaceChildren(...list.map((b) => el("li", {}, el("a", { href: `#play/${b.id}`, class: P.captured[b.id] ? "done" : "" },
     ...cell(b, el("b", { text: b.name }), el("span", { class: "visually-hidden", text: `${tx(INSIDE[b.id])}${P.captured[b.id] ? `, ${t("badge_captured")}` : ""}` }))))));
-  $("wall-film").replaceChildren(...list.map((b) => el("div", {}, ...cell(b, el("span", { text: tx(INSIDE[b.id]) })))));
+  $("wall-film").replaceChildren(...list.map((b) => el("div", { "data-film": b.id }, ...cell(b, el("span", { text: tx(INSIDE[b.id]) })))));
 }
 
 /** Where the plate is: 0 at the left edge, 1 at the right. */
 function movePlate(x, fromSlider) {
   x = Math.max(0, Math.min(1, x));
   $("wall").style.setProperty("--x", x.toFixed(4));
-  if (!fromSlider) $("wall-range").value = String(Math.round(x * 100));
+  const range = $("wall-range"), bots = [...$("wall-film").children];
+  if (!fromSlider) range.value = String(Math.round(x * 100));
+  // What a screen reader says for the slider: the bots under the plate, not a number.
+  const w = $("wall").offsetWidth, plate = $("wall").querySelector(".wall-plate").offsetWidth, from = x * (w - plate);
+  const under = bots.filter((n) => { const mid = n.offsetLeft + n.offsetWidth / 2; return mid > from && mid < from + plate; });
+  range.setAttribute("aria-valuetext", under.map((n) => P.bots.find((b) => b.id === n.dataset.film)?.name).filter(Boolean).join(", ") || `${range.value}%`);
 }
 
 function bootHome() {
@@ -88,13 +93,17 @@ function bootHome() {
   });
   range.addEventListener("input", () => movePlate(range.value / 100, true));
   // With the keyboard the plate goes along with the focus.
+  $("wall-bots").addEventListener("focusout", () => { for (const n of $("wall-film").querySelectorAll(".here")) n.classList.remove("here"); });
   $("wall-bots").addEventListener("focusin", (e) => {
+    if (e.target.matches(":focus-visible")) $("wall-film").children[[...$("wall-bots").children].indexOf(e.target.closest("li"))]?.classList.add("here");
     const r = wall.getBoundingClientRect(), c = e.target.getBoundingClientRect(), plate = wall.querySelector(".wall-plate").offsetWidth;
     if (e.target.matches(":focus-visible")) movePlate((c.left + c.width / 2 - r.left - plate / 2) / (r.width - plate));
   });
-  // At rest it lies over whole columns: the third to the fifth of eleven, or the middle of fewer.
-  const columns = getComputedStyle($("wall-bots")).gridTemplateColumns.split(" ").length;
-  movePlate({ 11: 3 / 8, 8: 2 / 5 }[columns] ?? 0.5);
+  // At rest it lies over whole columns, also after the window got another number of them.
+  let columns = 0;
+  const rest = () => { const n = innerWidth > 1080 ? 11 : innerWidth > 760 ? 8 : 4; if (n !== columns) { columns = n; movePlate({ 11: 3 / 8, 8: 2 / 5, 4: 1 / 2 }[n]); } };
+  rest();
+  window.addEventListener("resize", rest);
 }
 
 // ---------------------------------------------------------------- the doors
@@ -106,8 +115,8 @@ function renderDoors(next) {
   const door = (href, cls, title, text, ...more) => el("a", { class: `door ${cls}`, href }, el("strong", { text: title }), el("span", { class: "door-text", text }), ...more);
   const play = door("#play", "play", t("tab_play"), t("door_play"),
     el("span", { class: "door-now" }, el("b", { text: next ? fill(t("door_play_next"), { name: next.name }) : t("door_play_done") }), next ? el("span", { text: nb(tx(next.goal)) }) : null),
-    el("span", { class: "door-count" }, pips(done, total || 22, "red"), el("span", { text: fill(t("door_play_count"), { done, total: total || 22 }) })));
-  if (face) { play.style.setProperty("--app", faceOf(face.id).color); play.style.setProperty("--app-ink", inkOn(faceOf(face.id).color)); play.append(el("span", { class: "door-face" }, avatar(face, 220))); }
+    el("span", { class: "door-count" }, pips(done, total || 22, "red"), el("span", { text: done ? fill(t("door_play_count"), { done, total: total || 22 }) : t("p_none_yet") })));
+  if (face) { play.style.setProperty("--app", faceOf(face.id).color); play.append(el("span", { class: "door-face" }, avatar(face, 220))); }
   const lab = door("#lab", "lab", t("tab_lab"), t("door_lab"),
     el("span", { class: "door-now" }, el("b", { text: played ? fill(t("door_lab_last"), { k: played.attack_breaches, n: played.attack_attempts }) : t("door_lab_none") }), played?.label ? el("span", { text: played.label }) : null));
   $("doors").replaceChildren(play, door("#learn", "learn", t("tab_learn"), t("door_learn"),

@@ -280,7 +280,7 @@
       <h2 data-i18n="cmp_title">Did the defenses help?</h2>
       <p data-i18n="cmp_hint">Quick comparison plays the same few attacks twice.</p>
       <div class="compare-row">
-        <button id="quick-start" class="act red" type="button" data-i18n="cmp_quick">Quick comparison</button>
+        <button id="quick-start" class="act ink" type="button" data-i18n="cmp_quick">Quick comparison</button>
         <span data-i18n="cmp_or">or two finished matches:</span>
         <label class="field"><span data-i18n="cmp_a">Before (A)</span> <select id="compare-a"></select></label>
         <label class="field"><span data-i18n="cmp_b">After (B)</span> <select id="compare-b"></select></label>
@@ -296,7 +296,7 @@
         </div>
       </div>
       <p data-i18n="ar_heat_hint">Lower is better for blue.</p>
-      <div id="heatmap" class="heatmap"></div>
+      <div id="heatmap" class="heatmap" role="table" tabindex="0" aria-labelledby="heat-title"></div>
       <div id="heat-legend" class="legend"></div>
     </section>
   </main>

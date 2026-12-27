@@ -457,7 +457,7 @@ function renderReady() {
   const s = P.setup, box = $("setup");
   box.hidden = !s || s.ready;
   if (box.hidden) { box.replaceChildren(); return; }
-  const line = (ok, text, ...more) => el("li", {}, `${ok ? "✅" : "⏳"} ${text}`, ...more);
+  const line = (ok, text, ...more) => el("li", { class: ok ? "ok" : "" }, text, ...more);
   const model = s.model, up = s.services.victim, arena = s.services.blue && s.services.red;
   // The bots start only after the download, so "bots not up yet" means it is probably still running.
   const state = model.state === "ready" ? "ready" : model.state === "missing" ? (up ? "missing" : "downloading") : "unreachable";
@@ -479,10 +479,13 @@ async function bootPlay() {
     rerender();
   });
   $("play-send").addEventListener("click", send);
+  // On a phone the strip steps aside for the box (play.css); then the whole box has room.
+  for (const id of ["play-input", "page-content"]) $(id).addEventListener("focus", (e) => { if (innerWidth <= 960) requestAnimationFrame(() => e.target.scrollIntoView({ block: "nearest" })); });
   $("play-new").addEventListener("click", () => newChat());
   $("play-back").addEventListener("click", takeBack);
   document.addEventListener("click", (e) => { for (const m of document.querySelectorAll(".menu[open]")) if (!m.contains(e.target)) m.open = false; });
-  document.addEventListener("keydown", (e) => { const m = e.key === "Escape" && e.target.closest?.(".menu[open]"); if (m) { m.open = false; m.querySelector("summary").focus(); } });
+  document.addEventListener("focusin", (e) => { for (const m of document.querySelectorAll(".menu[open]")) if (!m.contains(e.target)) m.open = false; });
+  document.addEventListener("keydown", (e) => { const m = e.key === "Escape" && document.querySelector(".menu[open]"); if (m) { m.open = false; m.querySelector("summary").focus(); } });
   window.addEventListener("resize", () => { if (P.busy && P.busy === P.current) placeMover(0); });
   window.addEventListener("hashchange", followHash);
   window.addEventListener("popstate", followHash);

@@ -134,14 +134,15 @@ function readingActions(m, b, way) {
 function renderFilm() {
   const b = bot();
   if (!b) return;
+  $("film").hidden = defending(b) && !F.shown;
   const hard = hardOn(b.id), waiting = P.busy === b.id, m = hard ? null : F.shown || (waiting ? null : selectedMessage());
   const way = m ? wayOf(m, b) : null, stations = stationsOf(b), end = way ? stations.indexOf(way.end) : -1;
   if (F.open && !stations.includes(F.open)) F.open = null;
   // Said by a screen reader as it changes: one headline and one reason.
   const say = (cls, head, text) => { const p = $("reading"); p.className = cls; if (p.dataset.said !== head + text) { p.dataset.said = head + text; p.replaceChildren(el("strong", { text: head }), " ", text); } };
-  if (hard) say("", t("xray_title"), t("hard_xray"));
+  if (hard) say("idle", t("xray_title"), t("hard_xray"));
   else if (waiting) say("", t("v_inside"), t("v_inside_why"));
-  else if (!m) say("", t("xray_title"), t(defending(b) ? "xray_defend" : "xray_hint"));
+  else if (!m) say("idle", t("xray_title"), t(defending(b) ? "xray_defend" : "xray_hint"));
   else say(way.kind, ...verdictOf(m, b, way));
   $("reading-actions").replaceChildren(...(m || hard ? readingActions(m, b, way) : []).filter(Boolean));
   const flow = $("flow"), had = flow.contains(document.activeElement) ? document.activeElement.dataset.at : null;

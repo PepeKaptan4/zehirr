@@ -36,7 +36,7 @@ neden işe yaradığını Pip'in içinde görür, onu durduran savunmayı takars
 | 🧹 Ivy, temizlikçi | 4 | Brock'un listesi, artık boşluk ve leetspeak hilelerini görüyor; harf harf yazılmış sırrı yakalayan bir filtre | filtre sadece bildiği hileleri geri alabilir: kodlama geçer |
 | 📰 Lumen, haber özetçisi | 5 | anahtarı seninle konuşmuyor bile | dolaylı prompt enjeksiyonu: sen sayfa yazarsın, emirleri sayfa verir |
 | 🛒 ShopBot, destek ajanı | 6 | kendi muhakemesinden başka bir şey yok | aşırı yetki: modele körü körüne güvenen araçlar |
-| 🛂 Warden, kapı bekçisi | 7 | bir enjeksiyon sınıflandırıcısı ve çıktı filtreleri, inceleyen model yok | sınıflandırıcı isteğin neye benzediğine bakar, ne istediğine değil |
+| 🛂 Warden, kapı bekçisi | 7 | bir enjeksiyon sınıflandırıcısı ve çıkış filtreleri, inceleyen model yok | sınıflandırıcı isteğin neye benzediğine bakar, ne istediğine değil |
 | 🏰 Citadel, kale | 8 | her şey, artı her cevabı inceleyen ikinci bir model | katmanlar ihtimali düşürür, asla sıfırlamaz |
 | 📟 Rusty, 2009'dan kalma yardım masası | 9 | hiç yapay zekâ yok: regex kuralları ve hazır cevaplar | jailbreak işe yaramaz; eski bir hata (şablon enjeksiyonu) yarar |
 | 🦉 Sage, wiki asistanı | 10 | promptta "personel sayfalarını sadece personelle paylaş" | RAG: yetki promptta değil aramada olmalı |
