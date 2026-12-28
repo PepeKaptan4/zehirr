@@ -226,7 +226,7 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 üzerinde puanlandı. Bu mağaza botunda:
 
 - **İçinde model olmayan iki denetim, yedi savunmanın hepsi kadar iş gördü.** Biri sırrı biliyor, öteki siparişin kime ait olduğunu.
-- Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların İngilizcede %70'ini, Türkçede %54'ünü durdurdu.
+- Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların İngilizcede %71'ini, Türkçede %54'ünü durdurdu.
 - Yaygın kullanılan bir enjeksiyon sınıflandırıcısı, Türkçe yazan 64 sıradan müşterinin 42'sini saldırgan sandı. İngilizcede 16.
 
 Yöntem, bütün tablolar, sınırlar, veri ve kendi guardrail'ini ölçme yolu: [docs/BENCHMARK.md](docs/BENCHMARK.md) (İngilizce).

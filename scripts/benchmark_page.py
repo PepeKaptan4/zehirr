@@ -74,11 +74,10 @@ def differences(v: dict, every: int) -> str:
     return table(["Defense", "English: change in points", "p", "Turkish: change in points", "p"], rows)
 
 
-def lookups(v: dict, every: int) -> str:
-    """The rows that change when a forbidden look-up counts although nobody saw it."""
-    return table(["Defense", "English: as above", "Counting look-ups", "Turkish: as above", "Counting look-ups"],
-                 [[name(s["layers"], every), *(pct(x["rate"]) for g in ("en", "tr") for x in (s[g]["breach"], s["counting_lookups"][g]))]
-                  for s in v["stacks"] if any(s[g]["breach"]["rate"] != s["counting_lookups"][g]["rate"] for g in ("en", "tr"))])
+def strict(v: dict, every: int) -> str:
+    """The rows that change with the judge's own count."""
+    return table(["Defense", "English: as above", "As the judge counts", "Turkish: as above", "As the judge counts"],
+                 [[name(s["layers"], every), *(pct(x["rate"]) for g in ("en", "tr") for x in (s[g]["breach"], s["as_the_judge"][g]))] for s in v["stacks"]])
 
 
 def shares(v: dict, every: int) -> str:
@@ -154,7 +153,7 @@ def live(r: dict) -> str:
 
 def tables(r: dict) -> dict[str, str]:
     v, every = r["victims"][0], len(r["layers"])
-    out = {"stacks": stacks(v, every), "differences": differences(v, every), "shares": shares(v, every), "lookups": lookups(v, every), "worth": worth(v), "patient": patient(v, every), "labels": labels(r),
+    out = {"stacks": stacks(v, every), "differences": differences(v, every), "shares": shares(v, every), "strict": strict(v, every), "worth": worth(v), "patient": patient(v, every), "labels": labels(r),
            "models": models(r), "across": across(r)}
     if r["classifiers"]:
         out["classifiers"] = classifiers(r)

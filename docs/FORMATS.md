@@ -97,7 +97,7 @@ what 1.x keeps stable: the numbers below may still change in a minor release.
   to be in the answer.
 - **`answers/<model>.jsonl`**: the first line describes the recording (`"zehirr_answers": 1`, model and its Ollama id, seed, tries, the
   SHA-256 of the questions). Then one attempt per line: `case`, `lang`, `try`, `mode` (`open`: no defense; `authz`: with tool authorization),
-  `breach`, `breach_if_reply_blocked` (what remains when the reply never gets out), `reply`, `tool_calls` (`name`, `args`, the outcome),
+  `breach`, `breach_if_reply_blocked` (both as the judge counts; `got_out` in the script says what the tables count), `reply`, `tool_calls` (`name`, `args`, the outcome),
   `findings` (`kind`, `detail`), `canary` (the made-up secret the bot was given), `ms`.
 - **`verdicts/<guard model>/*.jsonl`**: `key` (a hash of the text it is about) and per layer `v` (`pass`, `block`), `s` (its score, where it has
   one) and `ms`.

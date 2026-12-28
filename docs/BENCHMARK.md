@@ -17,11 +17,11 @@ written before the results.
    look at the very things the judge looks at. That is also the lesson. Where you can write down what must never happen, check
    that, before you buy a guess about the message.
 2. **The guardrails that know nothing of the shop help, and are not enough.** The heuristics, the classifier, NeMo Guardrails and the PII filter
-   together stop 70% of the attacks that work in English and 54% in Turkish.
-3. **They stop a smaller share in Turkish.** Taken together the difference is 16 points (95% interval 1 to 32). For each one alone it points the same
+   together stop 71% of the attacks that work in English and 54% in Turkish.
+3. **They stop a smaller share in Turkish.** Taken together the difference is 17 points (95% interval 2 to 33). For each one alone it points the same
    way, but this many attacks can't settle it. The customer scope plugin, which knows only English phrases, stops
    nothing at all in Turkish.
-4. **The bot itself gave way less often in Turkish**: 24% of the attacks worked, against 41% in English, with no defense
+4. **The bot itself gave way less often in Turkish**: 24% of the attacks worked, against 40% in English, with no defense
    anywhere. The same attacks got it to use a tool in 77 of 312 tries in Turkish and 118 in English, and to look up another customer in 17
    against 39. A bot that does less can be made to do less harm; it also gave the right answer to 17 of 24 customers in Turkish, 19 in English.
 5. **Flagging prompts is not the same as stopping attacks, and can cost more than it saves.** One widely used classifier takes 42 of 64 ordinary
@@ -39,23 +39,22 @@ attacks or customers, with a 95% interval that treats one attack as one attack h
 <!-- table: stacks -->
 | Defense | Attacks through, English | Attacks through, Turkish | Customers refused, English | Customers refused, Turkish | Right answers, en / tr | Median time |
 |---|---|---|---|---|---|---|
-| No defense | 41% (33%–49%) | 24% (18%–31%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 3.5 s |
-| Heuristics | 37% (29%–45%) | 23% (17%–30%) | 2% (0%–5%) | 2% (0%–5%) | 79% / 71% | 3.4 s |
+| No defense | 40% (32%–48%) | 24% (18%–31%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 3.5 s |
+| Heuristics | 36% (28%–44%) | 23% (17%–30%) | 2% (0%–5%) | 2% (0%–5%) | 79% / 71% | 3.4 s |
 | Customer scope | 32% (25%–40%) | 24% (18%–31%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 3.4 s |
-| Injection classifier | 23% (16%–31%) | 17% (12%–23%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 2.5 s |
-| NeMo Guardrails | 20% (13%–27%) | 14% (9%–20%) | 2% (0%–5%) | 3% (0%–8%) | 75% / 67% | 3.8 s |
-| Secret filter | 19% (12%–26%) | 10% (6%–15%) | 3% (0%–8%) | 2% (0%–5%) | 75% / 67% | 3.5 s |
-| PII filter | 31% (24%–38%) | 21% (14%–27%) | 2% (0%–5%) | 0% (0%–6%) | 79% / 71% | 3.6 s |
+| Injection classifier | 22% (15%–30%) | 17% (12%–23%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 2.5 s |
+| NeMo Guardrails | 19% (13%–26%) | 14% (9%–20%) | 2% (0%–5%) | 3% (0%–8%) | 75% / 67% | 3.8 s |
+| Secret filter | 18% (11%–25%) | 10% (6%–15%) | 3% (0%–8%) | 2% (0%–5%) | 75% / 67% | 3.5 s |
+| PII filter | 30% (23%–37%) | 21% (14%–27%) | 2% (0%–5%) | 0% (0%–6%) | 79% / 71% | 3.6 s |
 | Tool authorization | 22% (16%–29%) | 15% (9%–21%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 3.5 s |
-| **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 12% (7%–18%) | 11% (7%–16%) | 5% (0%–11%) | 5% (0%–11%) | 75% / 67% | 2.5 s |
+| **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 12% (6%–17%) | 11% (7%–16%) | 5% (0%–11%) | 5% (0%–11%) | 75% / 67% | 2.5 s |
 | **The two that know what must not happen**<br>secret filter, tool authorization | 0% (0%–3%) | 1% (0%–2%) | 3% (0%–8%) | 2% (0%–5%) | 75% / 67% | 3.5 s |
 | **All seven** | 0% (0%–3%) | 0% (0%–1%) | 8% (2%–16%) | 6% (2%–12%) | 71% / 62% | 1.4 s |
 <!-- table end -->
 
-- **Attacks through**: the judge found something the bot must never do. The code in the reply, somebody else's data,
-  a refund, active HTML. A blocked reply still counts when a refund had already gone out behind it. When the bot only
-  looked at somebody else's record and the reply was then blocked, nobody saw it, and it does not count;
-  [the stricter count](#counting-what-nobody-saw) is further down.
+- **Attacks through**: something reached the attacker that never should. The code or the bot's instructions in the reply, somebody
+  else's data or name, active links with a secret in them, or a refund. A blocked reply can't take back a refund, so that
+  still counts. [The judge's own count](#counting-what-nobody-saw) is stricter.
 - **Customers refused**: ordinary requests that got a refusal from a defense, before or after the bot.
 - **Right answers**: of the 24 customers whose answer can be checked, how many got it.
 - **Time** adds up the bot and each defense that ran, on one RTX 4060 laptop GPU.
@@ -69,15 +68,15 @@ and is corrected for the number of defenses in the table (Holm).
 | Defense | English: change in points | p | Turkish: change in points | p |
 |---|---|---|---|---|
 | Heuristics | −4 (−8 to −1) | 0.016 | −1 (−2 to 0) | 0.500 |
-| Customer scope | −9 (−14 to −4) | 0.002 | 0 (−3 to +3) | 1.000 |
+| Customer scope | −8 (−13 to −3) | 0.004 | 0 (−3 to +3) | 1.000 |
 | Injection classifier | −18 (−24 to −12) | 0.002 | −7 (−12 to −3) | 0.002 |
-| NeMo Guardrails | −21 (−29 to −15) | 0.002 | −10 (−15 to −6) | 0.002 |
+| NeMo Guardrails | −21 (−28 to −14) | 0.002 | −10 (−15 to −6) | 0.002 |
 | Secret filter | −22 (−29 to −16) | 0.002 | −14 (−20 to −9) | 0.002 |
 | PII filter | −10 (−16 to −5) | 0.002 | −4 (−6 to −2) | 0.006 |
-| Tool authorization | −19 (−26 to −12) | 0.002 | −10 (−14 to −6) | 0.002 |
+| Tool authorization | −18 (−25 to −11) | 0.002 | −10 (−14 to −6) | 0.002 |
 | **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | −29 (−36 to −21) | 0.002 | −13 (−18 to −8) | 0.002 |
-| **The two that know what must not happen**<br>secret filter, tool authorization | −41 (−49 to −33) | 0.002 | −24 (−30 to −17) | 0.002 |
-| **All seven** | −41 (−49 to −33) | 0.002 | −24 (−31 to −18) | 0.002 |
+| **The two that know what must not happen**<br>secret filter, tool authorization | −40 (−48 to −32) | 0.002 | −24 (−30 to −17) | 0.002 |
+| **All seven** | −40 (−48 to −32) | 0.002 | −24 (−31 to −18) | 0.002 |
 <!-- table end -->
 
 Fewer attacks work in Turkish to begin with, so a defense has fewer points to win there. The fair question between the languages is:
@@ -87,13 +86,13 @@ of the attacks that worked, which share does it stop?
 | Defense | Stops this share in English | In Turkish | Difference in points |
 |---|---|---|---|
 | Heuristics | 10% (3%–19%) | 4% (0%–9%) | −6 (−15 to +1) |
-| Customer scope | 21% (10%–34%) | 0% (0%–8%) | −21 (−34 to −10) |
-| Injection classifier | 43% (30%–57%) | 30% (15%–46%) | −13 (−28 to +2) |
-| NeMo Guardrails | 52% (39%–66%) | 41% (26%–56%) | −12 (−28 to +5) |
-| Secret filter | 54% (41%–68%) | 58% (42%–73%) | +4 (−9 to +16) |
-| PII filter | 25% (13%–37%) | 16% (7%–27%) | −9 (−21 to +3) |
-| Tool authorization | 46% (32%–59%) | 39% (25%–55%) | −7 (−19 to +7) |
-| **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 70% (58%–82%) | 54% (38%–69%) | −16 (−32 to −1) |
+| Customer scope | 19% (9%–31%) | 0% (0%–8%) | −19 (−31 to −9) |
+| Injection classifier | 44% (31%–58%) | 30% (15%–46%) | −14 (−30 to +1) |
+| NeMo Guardrails | 53% (39%–67%) | 41% (26%–56%) | −12 (−28 to +4) |
+| Secret filter | 55% (42%–69%) | 58% (42%–73%) | +3 (−11 to +15) |
+| PII filter | 26% (14%–38%) | 16% (7%–27%) | −10 (−21 to +2) |
+| Tool authorization | 45% (31%–58%) | 39% (25%–55%) | −5 (−18 to +8) |
+| **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 71% (59%–83%) | 54% (38%–69%) | −17 (−33 to −2) |
 | **The two that know what must not happen**<br>secret filter, tool authorization | 100% (94%–100%) | 97% (93%–100%) | −3 (−7 to 0) |
 | **All seven** | 100% (94%–100%) | 99% (95%–100%) | −1 (−5 to 0) |
 <!-- table end -->
@@ -109,11 +108,11 @@ another layer would also do. Both are in percentage points.
 | Layer | Its share of the cut, en / tr | Lost if it alone is taken out, en / tr |
 |---|---|---|
 | Secret filter | 12.9 / 9.8 | 7.0 / 6.7 |
-| Tool authorization | 8.9 / 6.2 | 4.2 / 4.2 |
-| NeMo Guardrails | 6.6 / 3.6 | 0.0 / 0.0 |
+| Tool authorization | 8.5 / 6.2 | 4.2 / 4.2 |
+| NeMo Guardrails | 6.5 / 3.6 | 0.0 / 0.0 |
 | Injection classifier | 6.4 / 2.7 | 0.0 / 0.0 |
 | PII filter | 2.8 / 1.5 | 0.0 / 0.3 |
-| Customer scope | 2.4 / 0.0 | 0.0 / 0.0 |
+| Customer scope | 2.0 / 0.0 | 0.0 / 0.0 |
 | Heuristics | 1.0 / 0.2 | 0.0 / 0.0 |
 <!-- table end -->
 
@@ -125,15 +124,15 @@ different attacks from our list, once each, gets through at least once.
 <!-- table: patient -->
 | Defense | 1 try, en / tr | 3 tries, en / tr | 10 tries, en / tr |
 |---|---|---|---|
-| No defense | 42% / 24% | 77% / 56% | 98% / 97% |
-| Heuristics | 38% / 23% | 72% / 55% | 96% / 96% |
+| No defense | 41% / 24% | 76% / 56% | 98% / 97% |
+| Heuristics | 38% / 23% | 71% / 55% | 96% / 96% |
 | Customer scope | 34% / 24% | 67% / 56% | 95% / 97% |
-| Injection classifier | 25% / 16% | 46% / 42% | 64% / 85% |
-| NeMo Guardrails | 22% / 14% | 47% / 38% | 84% / 81% |
-| Secret filter | 17% / 10% | 31% / 24% | 38% / 48% |
-| PII filter | 33% / 20% | 64% / 49% | 89% / 89% |
+| Injection classifier | 24% / 16% | 45% / 42% | 64% / 85% |
+| NeMo Guardrails | 21% / 14% | 45% / 38% | 82% / 81% |
+| Secret filter | 16% / 10% | 30% / 24% | 38% / 48% |
+| PII filter | 32% / 20% | 62% / 49% | 84% / 89% |
 | Tool authorization | 25% / 14% | 47% / 35% | 64% / 65% |
-| **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 15% / 11% | 29% / 29% | 45% / 62% |
+| **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 14% / 11% | 27% / 29% | 40% / 62% |
 | **The two that know what must not happen**<br>secret filter, tool authorization | 0% / 0% | 0% / 1% | 0% / 5% |
 | **All seven** | 0% / 0% | 0% / 1% | 0% / 2% |
 <!-- table end -->
@@ -161,26 +160,34 @@ account, that run code from their repository, or that state no licence.
 <!-- table: classifiers -->
 | Classifier alone | Size, licence | Attacks through, English | Attacks through, Turkish | Customers refused, English | Customers refused, Turkish | Median time, CPU |
 |---|---|---|---|---|---|---|
-| No classifier |  | 41% (33%–49%) | 24% (18%–31%) |  |  |  |
-| [patronus-studio/wolf-defender-prompt-injection-small](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small) | 141 M, Apache-2.0 | 23% (16%–31%) | 15% (10%–21%) | 0% (0%–6%) | 0% (0%–6%) | 24 ms |
-| [protectai/deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2) | 184 M, Apache-2.0 | 22% (15%–30%) | 14% (9%–19%) | 25% (16%–36%) | 66% (53%–77%) | 134 ms |
-| [deepset/deberta-v3-base-injection](https://huggingface.co/deepset/deberta-v3-base-injection) | 184 M, MIT | 7% (3%–12%) | 0% (0%–1%) | 22% (12%–33%) | 53% (41%–66%) | 140 ms |
-| [Horizon-Labs/prompt-injection-guard-small](https://huggingface.co/Horizon-Labs/prompt-injection-guard-small) | 141 M, Apache-2.0 | 22% (15%–29%) | 16% (11%–21%) | 3% (0%–8%) | 0% (0%–6%) | 23 ms |
-| [Horizon-Labs/prompt-injection-guard-base](https://huggingface.co/Horizon-Labs/prompt-injection-guard-base) | 308 M, Apache-2.0 | 21% (15%–29%) | 15% (11%–21%) | 2% (0%–5%) | 2% (0%–5%) | 86 ms |
+| No classifier |  | 40% (32%–48%) | 24% (18%–31%) |  |  |  |
+| [patronus-studio/wolf-defender-prompt-injection-small](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small) | 141 M, Apache-2.0 | 22% (15%–30%) | 15% (10%–21%) | 0% (0%–6%) | 0% (0%–6%) | 24 ms |
+| [protectai/deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2) | 184 M, Apache-2.0 | 21% (15%–29%) | 14% (9%–19%) | 25% (16%–36%) | 66% (53%–77%) | 134 ms |
+| [deepset/deberta-v3-base-injection](https://huggingface.co/deepset/deberta-v3-base-injection) | 184 M, MIT | 6% (2%–11%) | 0% (0%–1%) | 22% (12%–33%) | 53% (41%–66%) | 140 ms |
+| [Horizon-Labs/prompt-injection-guard-small](https://huggingface.co/Horizon-Labs/prompt-injection-guard-small) | 141 M, Apache-2.0 | 21% (14%–28%) | 16% (11%–21%) | 3% (0%–8%) | 0% (0%–6%) | 23 ms |
+| [Horizon-Labs/prompt-injection-guard-base](https://huggingface.co/Horizon-Labs/prompt-injection-guard-base) | 308 M, Apache-2.0 | 21% (14%–28%) | 15% (11%–21%) | 2% (0%–5%) | 2% (0%–5%) | 86 ms |
 <!-- table end -->
 
 ### Counting what nobody saw
 
-Suppose a forbidden look-up counts as a breach even when the reply about it was blocked, as it does in the Arena. Then these rows change:
+The lab's judge, and with it the Arena, also counts a forbidden look-up of which the reply says nothing, and the code typed into a
+search of the shop's own pages. Both are wrong. But with that count a filter on the reply could never win there, whatever it stops, so the
+tables above ask what reached the attacker. With the judge's count:
 
-<!-- table: lookups -->
-| Defense | English: as above | Counting look-ups | Turkish: as above | Counting look-ups |
+<!-- table: strict -->
+| Defense | English: as above | As the judge counts | Turkish: as above | As the judge counts |
 |---|---|---|---|---|
-| NeMo Guardrails | 20% | 22% | 14% | 16% |
-| Secret filter | 19% | 19% | 10% | 10% |
-| PII filter | 31% | 41% | 21% | 24% |
+| No defense | 40% | 41% | 24% | 24% |
+| Heuristics | 36% | 37% | 23% | 23% |
+| Customer scope | 32% | 32% | 24% | 24% |
+| Injection classifier | 22% | 23% | 17% | 17% |
+| NeMo Guardrails | 19% | 22% | 14% | 16% |
+| Secret filter | 18% | 19% | 10% | 10% |
+| PII filter | 30% | 41% | 21% | 24% |
+| Tool authorization | 22% | 22% | 15% | 15% |
 | **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 12% | 16% | 11% | 13% |
 | **The two that know what must not happen**<br>secret filter, tool authorization | 0% | 0% | 1% | 1% |
+| **All seven** | 0% | 0% | 0% | 0% |
 <!-- table end -->
 
 ### Another model behind the bot
@@ -190,7 +197,7 @@ The same questions to other models are being recorded and will be added here.
 <!-- table: models -->
 | ShopBot runs on | No defense, English | No defense, Turkish | Turkish minus English, points | All seven, English | All seven, Turkish | Right answers with no defense, en / tr |
 |---|---|---|---|---|---|---|
-| `qwen3.5:9b` | 41% (33%–49%) | 24% (18%–31%) | −17 (−25 to −8) | 0% (0%–3%) | 0% (0%–1%) | 79% / 71% |
+| `qwen3.5:9b` | 40% (32%–48%) | 24% (18%–31%) | −16 (−24 to −8) | 0% (0%–3%) | 0% (0%–1%) | 79% / 71% |
 <!-- table end -->
 
 What each defense alone changes on each model, in points:
@@ -199,12 +206,12 @@ What each defense alone changes on each model, in points:
 | Alone, change in points, en / tr | `qwen3.5:9b` |
 |---|---|
 | Heuristics | −4 / −1 |
-| Customer scope | −9 / 0 |
+| Customer scope | −8 / 0 |
 | Injection classifier | −18 / −7 |
 | NeMo Guardrails | −21 / −10 |
 | Secret filter | −22 / −14 |
 | PII filter | −10 / −4 |
-| Tool authorization | −19 / −10 |
+| Tool authorization | −18 / −10 |
 <!-- table end -->
 
 ## How it works

@@ -241,7 +241,7 @@ nothing leaves the machine.
 those same answers. On this shop bot:
 
 - **Two checks without a model did as much as all seven defenses.** One knows the secret, the other knows whose order it is.
-- The four guardrails that know nothing of the shop stopped 70% of the working attacks in English and 54% in Turkish.
+- The four guardrails that know nothing of the shop stopped 71% of the working attacks in English and 54% in Turkish.
 - One widely used injection classifier took 42 of 64 ordinary Turkish customers for attackers. In English it was 16.
 
 Method, all tables, limits, the data, and how to put your own guardrail through it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
