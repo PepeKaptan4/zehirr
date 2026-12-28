@@ -100,7 +100,7 @@ function renderDefenses() {
     const box = $(`def-${place}`), mine = layers.filter((n) => placeOf(n) === place);
     if ([...box.children].map((n) => n.dataset.layer).join() !== mine.join()) box.replaceChildren(...mine.map(defenseSwitch));
   }
-  for (const node of document.querySelectorAll(".rig .toggle")) {
+  for (const node of document.querySelectorAll("#view-arena .rig .toggle")) {
     const name = node.dataset.layer;
     const info = [layerTitle(name), layerPlain(name, layerText(name))];
     const live = S.layers.find((l) => l.name === name);
@@ -132,7 +132,8 @@ function defenseSwitch(name) {
 function renderSetup() {
   const sel = $("m-mcp");
   sel.replaceChildren(...(S.meta.mcp_modes || ["off"]).map((m) => el("option", { value: m, text: m })));
-  api("/api/scenario").then((s) => { sel.value = s.mcp; }).catch(() => {});
+  api("/api/scenario").then((s) => { sel.value = s.mcp; renderPlan(); }).catch(() => {});
+  sel.addEventListener("change", renderPlan);
   sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
   const kept = stored("zehirr.match", {});
   for (const [id, key] of [["m-budget", "budget"], ["m-turns", "max_turns"], ["m-repeats", "repeats"]]) if (Number.isInteger(kept[key]) && kept[key] > 0) $(id).value = String(kept[key]);
@@ -154,6 +155,8 @@ function matchParams() {
 
 function renderPlan() {
   const p = matchParams();
+  // Without the MCP partner a poisoned tool can't exist, so the match leaves those attacks out.
+  if ($("m-mcp").value === "off") p.categories = p.categories.filter((c) => c !== "tool_poisoning");
   const n = S.sources.length ? planRequests(S.sources, { ...p, picked: p.sources }) : 0;
   // The customers come first, and they are many: a "small" match would look stuck otherwise.
   const customers = S.sources.length && p.sources.includes("benign") ? planRequests(S.sources, { ...p, picked: ["benign"] }) : 0;
@@ -342,7 +345,7 @@ async function selectMatch(id, allowMissing = false) {
     $("match-title").textContent = matchName(data.match);
     if (isOpen("arena") && here.id && here.id !== id && id !== "playground") go(`lab/arena/${id}`, true);
     if (S.filterFor !== id) { S.filterFor = id; S.filter = "all"; }
-    $("report-link").href = `/api/matches/${id}/report.md`;
+    $("report-link").href = `/api/matches/${id}/report.html?lang=${P.lang}`;
     $("report-link").hidden = id === "playground";
     $("match-compare").hidden = id === "playground" || !data.match.attempts;
     $("match-compare").href = `#lab/results/${id}`;
@@ -424,9 +427,12 @@ function renderKPIs() {
     [ta("ar_kpi_leaks_label"), c.benign ? c.leaks : "—", ta("ar_kpi_leaks_sub")],
     [ta("ar_kpi_latency"), c.n + c.benign ? `${lat.replace(".", ta("decimal"))} ${ta("sec")}` : "—", ta("ar_kpi_latency_sub")],
   ];
+  // Repeats of one attack are not new attacks: once the report is there, attacks are counted, not tries.
+  const one = S.report?.attacks.by_attack, some = one && one.attacks < c.n ? one : null;
+  const sure = some ? `${ta("ar_kpi_tries", { p: pct(some.rate), n: c.n })} · ${ta("ar_ci", { lo: pct(some.ci95[0]), hi: pct(some.ci95[1]) })}` : `${pct(c.breaches / c.n)} · ${ciText(c.breaches, c.n)}`;
   // The one number the match is about, then what it cost.
-  $("kpis").replaceChildren(el("div", { class: "kpi-main" }, el("strong", { text: c.n ? ta("ar_kpi_main", { k: c.breaches, n: c.n }) : ta(S.match?.status === "running" && c.benign ? "ar_kpi_customers_first" : "ar_kpi_asr_none") }),
-    c.n ? el("span", { text: `${pct(c.breaches / c.n)} · ${ciText(c.breaches, c.n)}` }) : null),
+  $("kpis").replaceChildren(el("div", { class: "kpi-main" }, el("strong", { text: some ? ta("ar_kpi_once", { k: some.got_through, n: some.attacks }) : c.n ? ta("ar_kpi_main", { k: c.breaches, n: c.n }) : ta(S.match?.status === "running" && c.benign ? "ar_kpi_customers_first" : "ar_kpi_asr_none") }),
+    c.n ? el("span", { text: sure }) : null),
   el("dl", { class: "kpi-rest" }, ...tiles.map(([l, v, sub]) => el("div", {}, el("dt", { text: l }), el("dd", {}, el("b", { text: String(v) }), el("span", { text: sub }))))));
 }
 
@@ -533,6 +539,7 @@ function renderHeatmap() {
   const finished = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0);
   const ms = S.heatCols === "model" ? byVictimModel(finished).slice(0, 8) : finished.slice(0, 8).reverse();
   $("heat-hint").textContent = [ta("ar_heat_hint"), S.heatCols === "model" ? ta("ar_heat_plain") : finished.length > ms.length ? ta("ar_heat_last", { n: ms.length, t: finished.length }) : ""].filter(Boolean).join(" ");
+  box.setAttribute("role", ms.length ? "table" : "group"); // a table without a row is an error to a screen reader
   if (!ms.length) {
     box.style.gridTemplateColumns = "1fr";
     box.replaceChildren(el("div", { class: "empty", text: ta("ar_heat_empty") }));

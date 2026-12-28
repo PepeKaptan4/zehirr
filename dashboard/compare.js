@@ -56,7 +56,10 @@ function showPair(a, b = "") {
 function compareLine(key, d) {
   if (d.diff === null) return ta("cmp_missing", { what: ta(`cmp_${key}`) });
   const vars = { what: ta(`cmp_${key}`), a: `${d.a.k}/${d.a.n}`, b: `${d.b.k}/${d.b.n}`, d: signed(d.diff), lo: signed(d.ci95[0]), hi: signed(d.ci95[1]) };
-  return `${ta("cmp_line", vars)} ${ta(d.diff === 0 ? "cmp_equal" : !d.differs ? "cmp_unclear" : d.diff < 0 ? "cmp_lower" : "cmp_higher")}`;
+  // The same attacks on both sides: compared one by one, which sees more than two separate rates do.
+  const one = key === "attack_success" && C.result?.paired, d2 = one || d;
+  const pair = one ? ` ${ta("cmp_paired", { n: one.attacks, c: one.changed, d: signed(one.diff), lo: signed(one.ci95[0]), hi: signed(one.ci95[1]) })}` : "";
+  return `${ta("cmp_line", vars)}${pair} ${ta(d2.diff === 0 ? "cmp_equal" : !d2.differs ? "cmp_unclear" : d2.diff < 0 ? "cmp_lower" : "cmp_higher")}`;
 }
 
 function renderCompare() {

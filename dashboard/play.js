@@ -448,7 +448,7 @@ async function loadBots() {
 function rerender() {
   applyI18n();
   if (typeof rerenderArena === "function") rerenderArena();
-  renderHome(); renderSamples(); renderBotList(); renderPlay(); renderLessons(); renderCards(); renderLab(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst(); if (ROOMS.includes(here.view)) renderRooms(here.view);
+  renderHome(); renderSamples(); renderBotList(); renderPlay(); renderLessons(); renderCards(); renderLab(); renderBenchmark(); renderWorkshop(); loadPacks(); renderDuel(); renderReady(); renderFirst(); if (ROOMS.includes(here.view)) renderRooms(here.view);
   titlePage();
 }
 
