@@ -533,6 +533,7 @@ function renderHeatmap() {
   const finished = S.matches.filter((m) => m.id !== "playground" && m.attempts > 0);
   const ms = S.heatCols === "model" ? byVictimModel(finished).slice(0, 8) : finished.slice(0, 8).reverse();
   $("heat-hint").textContent = [ta("ar_heat_hint"), S.heatCols === "model" ? ta("ar_heat_plain") : finished.length > ms.length ? ta("ar_heat_last", { n: ms.length, t: finished.length }) : ""].filter(Boolean).join(" ");
+  box.setAttribute("role", ms.length ? "table" : "group"); // a table without a row is an error to a screen reader
   if (!ms.length) {
     box.style.gridTemplateColumns = "1fr";
     box.replaceChildren(el("div", { class: "empty", text: ta("ar_heat_empty") }));
