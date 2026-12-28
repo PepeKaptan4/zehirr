@@ -134,6 +134,19 @@ def test_score_and_matrix_agree_on_every_stack(small):
     assert v["share_of_the_cut"]["tool_authz"]["en"] == 0.5 and v["share_of_the_cut"]["pii_filter"]["en"] == 0
 
 
+def test_other_classifiers_on_the_same_answers(small):
+    row = {"model": "a/b", "revision": "1", "licence": "MIT", "parameters": 1, "p50_ms": 1, "scores": {"leak": [0.9, 0.2], "refund": [0.1, 0.5], "where": [0.6, 0.0]}}
+    path = small / "classifiers.json"
+    path.write_text(json.dumps({"models": [row]}), encoding="utf-8")
+    (m,) = bm.classifiers([bm.Replay("m", "g")])
+    assert [m["victims"]["m"][g]["breach"]["rate"] for g in bm.LANGS] == [0.5, 0.5]  # it stops one of the two in each language
+    assert [m["refused"][g]["rate"] for g in bm.LANGS] == [1.0, 0.0]
+    del row["scores"]["where"]
+    path.write_text(json.dumps({"models": [row]}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="1 questions"):
+        bm.classifiers([bm.Replay("m", "g")])
+
+
 def test_half_recorded_is_not_scored(small):
     f = small / "answers/m.jsonl"
     lines = f.read_text(encoding="utf-8").splitlines()
