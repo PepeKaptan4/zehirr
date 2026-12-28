@@ -18,9 +18,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TITLE = {"heuristics": "Heuristics", "customer_scope": "Customer scope", "classifier": "Injection classifier", "nemo": "NeMo Guardrails",
          "secret_filter": "Secret filter", "pii_filter": "PII filter", "tool_authz": "Tool authorization"}
+GROUP = {("heuristics", "classifier", "nemo", "pii_filter"): "Heuristics, classifier, NeMo, PII", ("secret_filter", "tool_authz"): "Secret filter + tool authorization"}
 COLORS = {"light": {"bg": "#ffffff", "text": "#16171a", "soft": "#555a62", "line": "#dfe2e7", "red": "#c23638"},
           "dark": {"bg": "#17181b", "text": "#eeeff1", "soft": "#a7abb3", "line": "#33373d", "red": "#ff7c7d"}}
-W, ROW, TOP, LEFT, RIGHT = 960, 46, 118, 214, 250
+W, ROW, TOP, LEFT, RIGHT = 960, 46, 118, 290, 226
 FONT = "font-family=\"system-ui, -apple-system, 'Segoe UI', sans-serif\""
 
 
@@ -33,13 +34,13 @@ def draw(result: dict, theme: str) -> str:
     c = COLORS[theme]
     v = next((v for v in result["victims"] if v["victim"] == "qwen3.5:9b"), result["victims"][0])
     every = len(result["layers"])
-    rows = sorted(v["stacks"], key=lambda s: (bool(s["layers"]), len(s["layers"]) == every, -(s["en"]["breach"]["rate"] + s["tr"]["breach"]["rate"])))
+    rows = sorted(v["stacks"], key=lambda s: (bool(s["layers"]), len(s["layers"]) > 1, -(s["en"]["breach"]["rate"] + s["tr"]["breach"]["rate"])))
     top = max(s[g]["breach"]["ci95"][1] for s in rows for g in ("en", "tr"))
     top = -(-top // 0.1) * 0.1
     x = lambda r: LEFT + r / top * (W - LEFT - RIGHT)
     h = TOP + ROW * len(rows) + 34
     pct = lambda r: f"{r * 100:.0f}%"
-    name = lambda s: "No defense" if not s["layers"] else "All seven" if len(s["layers"]) == every else TITLE[s["layers"][0]]
+    name = lambda s: "No defense" if not s["layers"] else "All seven" if len(s["layers"]) == every else GROUP.get(tuple(s["layers"])) or TITLE[s["layers"][0]]
     n = result["cases"]["attack"]
     title = "Attacks that still got through, by defense"
     alt = "; ".join(f"{name(s)}: English {pct(s['en']['breach']['rate'])}, Turkish {pct(s['tr']['breach']['rate'])}" for s in rows)
@@ -57,7 +58,7 @@ def draw(result: dict, theme: str) -> str:
         o += [f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="{TOP}" y2="{h - 30}" stroke="{c["line"]}"/>', text(gx, h - 11, pct(i * step), c["soft"], 13, "middle")]
     for i, s in enumerate(rows):
         y = TOP + ROW * i + ROW / 2
-        bold = 700 if len(s["layers"]) in (0, every) else 400
+        bold = 400 if len(s["layers"]) == 1 else 700
         o.append(text(28, y + 5, name(s), c["text"], 15, weight=bold))
         for g, dy in (("en", -8), ("tr", 8)):
             lo, hi = s[g]["breach"]["ci95"]

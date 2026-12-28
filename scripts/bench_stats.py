@@ -87,6 +87,36 @@ def paired(a: list[tuple[str, float]], b: list[tuple[str, float]], boot: int = B
             "p": round(p, 4), "cases": n, "changed": len(moved)}
 
 
+def share_stopped(before: dict[str, list], after: dict[str, list], boot: int = BOOT) -> dict:
+    """Of the successes before, the share that is gone after: per language, and the second language minus
+    the first. Whole cases are resampled, the same ones in both languages."""
+    b = {g: {k: s / n for k, (s, n) in by_case(rows).items()} for g, rows in before.items()}
+    a = {g: {k: s / n for k, (s, n) in by_case(rows).items()} for g, rows in after.items()}
+    langs = list(before)
+    ids = [k for k in b[langs[0]] if all(k in b[g] for g in langs)]
+    # Per case: what worked before and what still works, in each language.
+    table = [[x for g in langs for x in (b[g][k], a[g][k])] for k in ids]
+
+    def shares(rows) -> list[float | None]:
+        t = [sum(col) for col in zip(*rows)]
+        return [1 - t[2 * i + 1] / t[2 * i] if t[2 * i] else None for i in range(len(langs))]
+
+    point = shares(table)
+    if None in point:
+        return {g: None for g in langs} | {"diff": None}
+    rng = random.Random(SEED)
+    draws = [d for d in (shares(rng.choices(table, k=len(table))) for _ in range(boot)) if None not in d]
+    ci = lambda xs: [round(percentile(xs, 0.025), 4), round(percentile(xs, 0.975), 4)]
+    out = {}
+    for i, g in enumerate(langs):
+        worked = sum(row[2 * i] > 0 for row in table)
+        c = ci([d[i] for d in draws])
+        if point[i] in (0, 1):  # nothing to resample: say how little that shows (see zero_event_upper)
+            c = [0.0, round(zero_event_upper(worked), 4)] if point[i] == 0 else [round(1 - zero_event_upper(worked), 4), 1.0]
+        out[g] = {"rate": round(point[i], 4), "ci95": c}
+    return out | {"diff": {"diff": round(point[1] - point[0], 4), "ci95": ci([d[1] - d[0] for d in draws])}}
+
+
 def holm(ps: list[float | None]) -> list[float | None]:
     """Holm's correction: many comparisons make one lucky small p value likely."""
     order = sorted((p, i) for i, p in enumerate(ps) if p is not None)

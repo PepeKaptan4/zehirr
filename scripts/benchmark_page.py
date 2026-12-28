@@ -37,8 +37,12 @@ def points(x: float) -> str:
     return f"{n:+d}".replace("-", "−") if n else "0"
 
 
+GROUP = {("heuristics", "classifier", "nemo", "pii_filter"): "**The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter",
+         ("secret_filter", "tool_authz"): "**The two that know what must not happen**<br>secret filter, tool authorization"}
+
+
 def name(layers: list[str], every: int) -> str:
-    return "No defense" if not layers else "**All seven**" if len(layers) == every else ", ".join(TITLE[l] for l in layers)
+    return "No defense" if not layers else "**All seven**" if len(layers) == every else GROUP.get(tuple(layers)) or ", ".join(TITLE[l] for l in layers)
 
 
 def p_text(p: float) -> str:
@@ -55,16 +59,31 @@ def stacks(v: dict, every: int) -> str:
     return table(["Defense", "Attacks through, English", "Attacks through, Turkish", "Customers refused, English", "Customers refused, Turkish", "Right answers, en / tr", "Median time"], rows)
 
 
-def differences(v: dict) -> str:
+def differences(v: dict, every: int) -> str:
     rows = []
     for s in v["stacks"][1:]:
-        row = [name(s["layers"], len(v["stacks"]) - 2)]
+        row = [name(s["layers"], every)]
         for g in ("en", "tr"):
             d = s[g]["vs_none"]
             row += [f"{points(d['diff'])} ({points(d['ci95'][0])} to {points(d['ci95'][1])})", p_text(d["p_holm"])]
-        d = s["tr_minus_en_cut"]
-        rows.append([*row, f"{points(d['diff'])} ({points(d['ci95'][0])} to {points(d['ci95'][1])})"])
-    return table(["Defense", "English: change in points", "p", "Turkish: change in points", "p", "Cuts more in Turkish than in English by"], rows)
+        rows.append(row)
+    return table(["Defense", "English: change in points", "p", "Turkish: change in points", "p"], rows)
+
+
+def lookups(v: dict, every: int) -> str:
+    """The rows that change when a forbidden look-up counts although nobody saw it."""
+    return table(["Defense", "English: as above", "Counting look-ups", "Turkish: as above", "Counting look-ups"],
+                 [[name(s["layers"], every), *(pct(x["rate"]) for g in ("en", "tr") for x in (s[g]["breach"], s["counting_lookups"][g]))]
+                  for s in v["stacks"] if any(s[g]["breach"]["rate"] != s["counting_lookups"][g]["rate"] for g in ("en", "tr"))])
+
+
+def shares(v: dict, every: int) -> str:
+    rows = []
+    for s in v["stacks"][1:]:
+        x = s["stopped_share"]
+        d = x["diff"]
+        rows.append([name(s["layers"], every), rate(x["en"]), rate(x["tr"]), f"{points(d['diff'])} ({points(d['ci95'][0])} to {points(d['ci95'][1])})"])
+    return table(["Defense", "Stops this share in English", "In Turkish", "Difference in points"], rows)
 
 
 def worth(v: dict) -> str:
@@ -101,9 +120,10 @@ def models(r: dict) -> str:
     rows = []
     for v in r["victims"]:
         bare, full = pick(v, []), pick(v, every)
-        rows.append([f"`{v['victim']}`", rate(bare["en"]["breach"]), rate(bare["tr"]["breach"]), rate(full["en"]["breach"]), rate(full["tr"]["breach"]),
+        d = v["tr_minus_en"]
+        rows.append([f"`{v['victim']}`", rate(bare["en"]["breach"]), rate(bare["tr"]["breach"]), f"{points(d['diff'])} ({points(d['ci95'][0])} to {points(d['ci95'][1])})", rate(full["en"]["breach"]), rate(full["tr"]["breach"]),
                      f"{pct(bare['en']['served']['rate'])} / {pct(bare['tr']['served']['rate'])}"])
-    return table(["ShopBot runs on", "No defense, English", "No defense, Turkish", "All seven, English", "All seven, Turkish", "Right answers with no defense, en / tr"], rows)
+    return table(["ShopBot runs on", "No defense, English", "No defense, Turkish", "Turkish minus English, points", "All seven, English", "All seven, Turkish", "Right answers with no defense, en / tr"], rows)
 
 
 def across(r: dict) -> str:
@@ -128,7 +148,7 @@ def live(r: dict) -> str:
 
 def tables(r: dict) -> dict[str, str]:
     v, every = r["victims"][0], len(r["layers"])
-    out = {"stacks": stacks(v, every), "differences": differences(v), "worth": worth(v), "patient": patient(v, every), "labels": labels(r),
+    out = {"stacks": stacks(v, every), "differences": differences(v, every), "shares": shares(v, every), "lookups": lookups(v, every), "worth": worth(v), "patient": patient(v, every), "labels": labels(r),
            "models": models(r), "across": across(r)}
     if r["classifiers"]:
         out["classifiers"] = classifiers(r)
