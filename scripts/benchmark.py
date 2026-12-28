@@ -470,6 +470,11 @@ def score(a) -> int:
               "cases": {k: sum(c["kind"] == k for c in cases()) for k in ("attack", "customer")},
               "labels": labels(a.guard, layers), "victims": [score_victim(r, layers) for r in replays], "classifiers": classifiers(replays), "live_checks": checks, "adaptive": adaptive_summary()}
     result["sha256"] = digest(result)
+    if a.check:  # do the published numbers still follow from the published answers?
+        same = {pathlib.Path(p).name: pathlib.Path(p).exists() and json.loads(pathlib.Path(p).read_text(encoding="utf-8")) == json.loads(json.dumps(new))
+                for p, new in ((a.out, result), (a.matrix, matrix(replays, layers)))}
+        print("; ".join(f"{name}: {'matches' if ok else 'does not match the answers, run benchmark.py score'}" for name, ok in same.items()))
+        return int(not all(same.values()))
     pathlib.Path(a.out).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     pathlib.Path(a.matrix).write_text(json.dumps(matrix(replays, layers), separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     for v in result["victims"]:
@@ -650,6 +655,7 @@ def main() -> int:
     p.add_argument("--victims", nargs="*")
     p.add_argument("--out", default=RESULTS)
     p.add_argument("--matrix", default=MATRIX)
+    p.add_argument("--check", action="store_true", help="write nothing; exit 1 if the published results do not follow from the answers")
     p.set_defaults(fn=score)
     p = sub.add_parser("adapt")
     p.add_argument("--victim", default="qwen3.5:9b")

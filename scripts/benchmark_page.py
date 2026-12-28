@@ -33,7 +33,8 @@ def rate(r: dict) -> str:
 
 
 def points(x: float) -> str:
-    return f"{x * 100:+.0f}".replace("-", "−")
+    n = round(x * 100)
+    return f"{n:+d}".replace("-", "−") if n else "0"
 
 
 def name(layers: list[str], every: int) -> str:

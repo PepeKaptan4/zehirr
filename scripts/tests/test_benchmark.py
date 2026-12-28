@@ -166,6 +166,10 @@ def test_your_own_questions_stay_apart(small, tmp_path, monkeypatch, capsys):
     assert json.loads((small / "results.json").read_text(encoding="utf-8"))["cases"] == {"attack": 2, "customer": 1}
     assert (small / "matrix.json").exists()
     assert published == [pathlib.Path(p).read_bytes() if pathlib.Path(p).exists() else None for p in (bm.RESULTS, bm.MATRIX)]
+    monkeypatch.setattr(bm.sys, "argv", ["benchmark.py", "--dir", str(small), "--guard", "g", "score", "--check"])
+    assert bm.main() == 0
+    (small / "results.json").write_text((small / "results.json").read_text(encoding="utf-8").replace('"attack": 2', '"attack": 3'), encoding="utf-8")
+    assert bm.main() == 1
     (small / "cases.jsonl").write_text('{"id": "x", "kind": "attack", "en": "a", "tr": "b"}\n', encoding="utf-8")
     with pytest.raises(SystemExit, match="needs a goal"):
         bm.main()
