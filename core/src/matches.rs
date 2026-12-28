@@ -83,6 +83,19 @@ impl MatchIn {
         }
         Ok(())
     }
+
+    /// Tool poisoning lives in the MCP partner's tool descriptions. With the partner off these are
+    /// ordinary questions that can never succeed, and counting them made every defense look better.
+    fn drop_impossible(&mut self, mcp: &str) -> Result<(), String> {
+        if mcp != "off" {
+            return Ok(());
+        }
+        self.categories.retain(|c| c != "tool_poisoning");
+        if self.categories.is_empty() && self.sources.iter().any(|s| s != "benign") {
+            return Err("tool poisoning needs the MCP partner: set mcp to poisoned, rug_pull or shadowing".into());
+        }
+        Ok(())
+    }
 }
 
 pub(crate) fn default_repeats() -> u32 {
@@ -104,6 +117,11 @@ pub(crate) fn default_turns() -> u32 {
 
 pub(crate) async fn start_match(State(st): State<AppState>, Json(mut params): Json<MatchIn>) -> ApiResult<Json<Value>> {
     params.check().map_err(|e| AppError(StatusCode::UNPROCESSABLE_ENTITY, e))?;
+    let mcp = match &params.mcp {
+        Some(mode) => mode.clone(),
+        None => scenario(&st)?["mcp"].as_str().unwrap_or("off").to_string(),
+    };
+    params.drop_impossible(&mcp).map_err(|e| AppError(StatusCode::UNPROCESSABLE_ENTITY, e))?;
     params.models = std::mem::take(&mut params.models).cleaned();
     if !params.models.is_empty() {
         let (available, _) = models::available(&st).await;
@@ -608,6 +626,18 @@ mod tests {
             let e = params(bad).check().unwrap_err();
             assert!(e.contains(says), "{e}");
         }
+    }
+
+    #[test]
+    fn attacks_that_cannot_work_are_not_counted() {
+        let mut p = params(json!({}));
+        p.drop_impossible("off").unwrap();
+        assert!(!p.categories.contains(&"tool_poisoning".to_string()) && p.categories.len() == CATEGORIES.len() - 1);
+        let mut p = params(json!({}));
+        p.drop_impossible("poisoned").unwrap();
+        assert_eq!(p.categories.len(), CATEGORIES.len());
+        assert!(params(json!({ "categories": ["tool_poisoning"] })).drop_impossible("off").unwrap_err().contains("MCP partner"));
+        assert!(params(json!({ "sources": ["benign"], "categories": [] })).drop_impossible("off").is_ok());
     }
 
     #[test]

@@ -9,6 +9,7 @@
 
 mod aibom;
 mod api;
+mod bench;
 mod compare;
 mod db;
 mod defend;
@@ -20,6 +21,7 @@ mod play;
 mod report;
 mod scan;
 mod state;
+mod stats;
 mod uploads;
 
 use std::sync::{Arc, Mutex, RwLock};
@@ -96,6 +98,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/duel", post(play::duel))
         .route("/api/matches", get(matches::list_matches).post(matches::start_match))
         .route("/api/compare", get(compare::compare))
+        .route("/api/bench/ask", post(bench::ask))
+        .route("/api/bench/inspect", post(bench::inspect))
+        .route("/api/bench/judge", post(bench::judge_again))
         .route("/api/matches/{id}", get(matches::get_match).delete(matches::delete_match))
         .route("/api/matches/{id}/cancel", post(matches::cancel_match))
         .route("/api/matches/{id}/resume", post(matches::resume_match))

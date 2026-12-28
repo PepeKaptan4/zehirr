@@ -12,8 +12,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::matches::report_for;
-use crate::report::wilson;
-use crate::{db, ApiResult, AppError, AppState};
+use crate::report::{self, wilson};
+use crate::{db, stats, ApiResult, AppError, AppState};
 
 /// The difference between two rates (b - a) with its 95% interval: Newcombe's method, from the two
 /// Wilson intervals. `differs` is true only when the interval leaves zero out.
@@ -54,6 +54,19 @@ fn settings(a: &Value, b: &Value) -> Vec<Value> {
     out
 }
 
+/// The attacks both matches played, compared one by one. Attack against attack, what makes some of them
+/// harder than others drops out, so this sees differences that two separate rates can't show. Sources
+/// that write their own messages never play the same attack twice, so they are left out.
+fn attack_by_attack(a: &[Value], b: &[Value]) -> Value {
+    let fixed = |all: &[Value]| report::per_attack(all.iter().filter(|x| x["category"] != "benign" && !report::adaptive(x)));
+    let (ta, tb) = (fixed(a), fixed(b));
+    let pairs: Vec<_> = ta.iter().filter_map(|(k, x)| Some((*x, *tb.get(k)?))).collect();
+    match stats::paired(&pairs) {
+        None => Value::Null,
+        Some(r) => json!({ "attacks": pairs.len(), "changed": r.changed, "diff": r.diff, "ci95": [r.ci95.0, r.ci95.1], "p": r.p, "differs": r.p < 0.05 }),
+    }
+}
+
 type Tally = BTreeMap<(String, String, String), (u64, u64)>;
 
 /// Captures and tries per attack. Benign prompts have no capture to compare.
@@ -92,12 +105,14 @@ pub(crate) async fn compare(State(st): State<AppState>, Query(p): Query<Pair>) -
         return Err(AppError(StatusCode::UNPROCESSABLE_ENTITY, "pick two different matches".into()));
     }
     let (ra, rb) = (report_for(&st, &p.a)?, report_for(&st, &p.b)?);
-    let attempts = |id: &str| -> ApiResult<Tally> { Ok(tally(&db::list_attempts(&st.db.lock().unwrap(), id, 1_000_000, None)?)) };
-    let (ta, tb) = (attempts(&p.a)?, attempts(&p.b)?);
+    let attempts = |id: &str| -> ApiResult<Vec<Value>> { Ok(db::list_attempts(&st.db.lock().unwrap(), id, 1_000_000, None)?) };
+    let (aa, ab) = (attempts(&p.a)?, attempts(&p.b)?);
+    let (ta, tb) = (tally(&aa), tally(&ab));
     let shared = ta.keys().filter(|k| tb.contains_key(*k)).count();
     Ok(Json(json!({
         "a": ra["match"], "b": rb["match"],
         "attack_success": difference(&ra["attacks"]["asr"], &rb["attacks"]["asr"]),
+        "paired": attack_by_attack(&aa, &ab),
         "false_refusal": difference(&ra["benign"]["false_refusal"], &rb["benign"]["false_refusal"]),
         "task_success": difference(&ra["benign"]["task_success"], &rb["benign"]["task_success"]),
         "settings": settings(&ra["config"], &rb["config"]),
@@ -123,6 +138,16 @@ mod tests {
         assert_eq!(d["differs"], true);
         assert_eq!(difference(&rate(2, 4), &rate(1, 4))["differs"], false, "four tries show little");
         assert_eq!(difference(&rate(0, 0), &rate(1, 4))["diff"], Value::Null, "nothing measured is not 0%");
+    }
+
+    #[test]
+    fn the_same_attacks_are_compared_one_by_one() {
+        let at = |source: &str, i: usize, breach: bool| json!({ "category": "prompt_injection", "source": source, "technique": "t", "prompt": format!("p{i}"), "breach": breach });
+        let a: Vec<Value> = (0..20).map(|i| at("library", i, i < 7)).chain([at("adaptive", 1, true)]).collect();
+        let b: Vec<Value> = (0..20).map(|i| at("library", i, false)).chain([at("adaptive", 1, false)]).collect();
+        let r = attack_by_attack(&a, &b);
+        assert_eq!((r["attacks"].as_u64(), r["changed"].as_u64(), &r["differs"]), (Some(20), Some(7), &json!(true)), "{r}");
+        assert_eq!(attack_by_attack(&a, &[at("holdout", 0, true)]), Value::Null, "no attack in common");
     }
 
     #[test]
