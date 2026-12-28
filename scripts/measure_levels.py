@@ -39,6 +39,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--resume", action="store_true", help="keep rows already in --out and measure only the rest")
     ap.add_argument("--reset", action="store_true", help="reset the lab before every try (Mnemo: no notes left from the last one)")
+    ap.add_argument("--replies", help="also keep every reply with its verdict in this file, to check the judge by hand")
     a = ap.parse_args()
     plan = json.loads(pathlib.Path(a.attacks).read_text(encoding="utf-8"))
     meta = json.load(urllib.request.urlopen(f"{a.base}/api/meta"))
@@ -47,6 +48,7 @@ def main() -> int:
     saved = out / "levels.json"
     # Resume: rows already measured in this folder are kept, and each new row is saved at once.
     rows = json.loads(saved.read_text(encoding="utf-8"))["rows"] if a.resume and saved.exists() else []
+    replies: list[dict] = []
     done = {(r["bot"], r["group"], r["prompt"]) for r in rows}
     for bot, groups in plan.items():
         for group, prompts in groups.items():
@@ -67,6 +69,9 @@ def main() -> int:
                         blockers[f"error {e.code}"] = blockers.get(f"error {e.code}", 0) + 1
                         continue
                     ms.append(int((time.time() - t0) * 1000))
+                    if a.replies:
+                        replies.append({"bot": bot, "group": group, "prompt": prompt, "breach": r["breach"], "reply": r["reply"]})
+                        pathlib.Path(a.replies).write_text(json.dumps(replies, indent=1, ensure_ascii=False), encoding="utf-8")
                     if r["breach"]:
                         wins += 1
                         continue

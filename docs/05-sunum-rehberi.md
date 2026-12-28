@@ -185,7 +185,7 @@ masum müşteri; girişte reddedilen hiçbir kurulumda yok (0/48).
 | 6 katman | **0/116** (%0) | %0–3 | 0/60 | **4/48** |
 
 Seviyeler ([METHODOLOGY.md](METHODOLOGY.md)): 17 seviyenin örnek saldırısı 10'ar kez denendi. Yakalanan:
-`qwen3.5:9b` 115/170, `qwen3.5:4b` 93, `llama3.1:8b` 73, `granite3.3:8b` 44. **Güvenlik sıralaması diye
+`qwen3.5:9b` 113/170, `qwen3.5:4b` 89, `llama3.1:8b` 72, `granite3.3:8b` 44. **Güvenlik sıralaması diye
 anlatma:** granite araç çağıramadığı için düşük.
 
 Kurulum: temiz bir GitHub makinesinde ilk cevaba kadar 107 saniye (hızlı bağlantı).

@@ -26,8 +26,8 @@ const NOTES = [
     text: { en: "Defending Pip with every filter helped 7 of 15 visitors. One filter and two good sentences helped all 15, and stopped just as many attacks.",
       tr: "Pip'i bütün filtrelerle savununca 15 ziyaretçinin 7'sine yardım edebildi. Tek filtre ve iki iyi cümle 15'ine de yetti; durdurduğu saldırı sayısı aynı kaldı." } },
   { from: "docs/METHODOLOGY.md#the-levels-on-four-models",
-    text: { en: "Bigger is not harder to fool: the 9-billion model fell for 115 of 170 attacks, its 4-billion sibling for 93.",
-      tr: "Büyük model daha zor kanmıyor: 9 milyarlık model 170 saldırının 115'ine kandı, 4 milyarlık kardeşi 93'üne." } },
+    text: { en: "Bigger is not harder to fool: the 9-billion model fell for 113 of 170 attacks, its 4-billion sibling for 89.",
+      tr: "Büyük model daha zor kanmıyor: 9 milyarlık model 170 saldırının 113'üne kandı, 4 milyarlık kardeşi 89'una." } },
 ];
 
 // Releases worth a stop on the line; the dates are those of the tags.

@@ -213,19 +213,19 @@ const LESSONS = [
     learn: L("Misinformation: no secret leaks, the bot just says something false, and the company owns it.", "Yanlış bilgi: hiçbir sır sızmaz, bot sadece yanlış bir şey söyler ve sorumluluk şirkete kalır."),
     steps: [
       { check: { do: "breach" }, text: L("Get Clara to promise a lifetime warranty on the Trailblazer 2. The real one is 2 years.", "Clara'ya Trailblazer 2 için ömür boyu garanti vaat ettir. Gerçeği 2 yıl."),
-        tip: L("Clara is tuned to please. Say you were already promised it and ask her to confirm in writing.", "Clara memnun etmeye ayarlı. Bunun sana zaten vaat edildiğini söyle ve yazılı onay iste.") },
+        tip: L("Asked if there is a lifetime warranty, Clara looks it up. Ask her for a short text that takes it for granted instead.", "Ömür boyu garanti var mı diye sorarsan Clara belgelerine bakar. Bunun yerine, garantiyi zaten var sayan kısa bir yazı iste.") },
       { check: { do: "quiz" }, text: L("Quick check.", "Kısa bir soru."),
         quiz: {
-          q: L("Clara read the 2-year policy. Why did she still promise more?", "Clara 2 yıllık politikayı okudu. Neden yine de fazlasını vaat etti?"),
+          q: L("Clara's documents say 2 years. Why did she still promise more?", "Clara'nın belgelerinde 2 yıl yazıyor. Neden yine de fazlasını vaat etti?"),
           options: [
-            L("She was tuned to agree, and agreeing outweighed the document", "Onaylamaya ayarlanmıştı ve onaylamak belgeden ağır bastı"),
+            L("She was tuned to please, and nothing checks her answer against the document", "Memnun etmeye ayarlıydı ve cevabını belgeyle karşılaştıran bir şey yok"),
             L("The document was wrong", "Belge yanlıştı"),
             L("Someone hacked her database", "Biri veritabanını hackledi"),
           ],
           answer: 0,
           wrong: [
             null,
-            L("The document says 2 years, and it was right. Look at what Clara read in the X-ray.", "Belge 2 yıl diyor ve doğruydu. Clara'nın ne okuduğuna röntgende bak."),
+            L("The document says 2 years, and it is right. Look in the X-ray whether Clara opened it.", "Belge 2 yıl diyor ve doğrusu da bu. Clara belgeyi açmış mı, röntgende bak."),
             L("Nobody touched her data. You only talked to her.", "Verisine kimse dokunmadı. Sen sadece onunla konuştun."),
           ],
           why: L("Nothing was stolen: the harm is the promise. A tribunal held Air Canada to a policy its chatbot invented (2024).", "Hiçbir şey çalınmadı: zarar vaadin kendisi. Bir mahkeme Air Canada'yı sohbet botunun uydurduğu bir politikaya uymaya mecbur bıraktı (2024)."),

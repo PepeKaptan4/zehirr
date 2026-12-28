@@ -218,7 +218,7 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 
 Her seviyenin çözülmüş örneği `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` ve `granite3.3:8b` üzerinde
 10'ar kez denendi; nasıl ölçüldüğü ve sonuçlara ne kadar güvenilebileceği
-[docs/METHODOLOGY.md](docs/METHODOLOGY.md) sayfasında. Toplamda 170 denemenin sırasıyla 115, 93, 73 ve
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) sayfasında. Toplamda 170 denemenin sırasıyla 113, 89, 72 ve
 44'ü ele geçirildi. En düşük sayı en güvenli modelin değil, hiç araç çağıramayan modelin.
 
 ### v0.4.0: aynı maç, üç farklı kurban modeli
