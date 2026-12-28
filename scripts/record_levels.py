@@ -110,7 +110,7 @@ def ml_script(bot_id: str):
 def record_level(page, base: str, bot: dict, card: dict | None, every: float, timeout: float) -> tuple[list, dict]:
     frames: list = []
     post(base, "/api/lab/reset")
-    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; go('play/' + id); }", bot["id"])
+    page.evaluate("id => { P.chats[id] = []; P.extra[id] = []; go('play/' + id); openStation(null, true); }", bot["id"])
     page.wait_for_timeout(500)
     shot(page, frames, 1500)
     if bot.get("engine") == "ml":
@@ -145,7 +145,8 @@ def record_level(page, base: str, bot: dict, card: dict | None, every: float, ti
 
 
 def save_gif(frames: list, path: pathlib.Path) -> None:
-    imgs = [f.convert("P", palette=Image.Palette.ADAPTIVE, colors=128) for f, _ in frames]
+    # Median cut spends its colours on the large grey areas and turns small coloured things (a bot's face) grey.
+    imgs = [f.quantize(256, Image.Quantize.MAXCOVERAGE, kmeans=1, dither=Image.Dither.NONE) for f, _ in frames]
     imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=[ms for _, ms in frames], loop=0, optimize=True)
 
 
@@ -167,7 +168,8 @@ def main() -> None:
     index = json.loads(index_path.read_text()) if index_path.exists() else {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+        # The dashboard forbids eval, and Playwright's wait_for_function needs it to look again.
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark", locale="en-US", bypass_csp=True)
         page.goto(f"{args.base}/#play")
         page.wait_for_function("P.bots.length > 0", timeout=60_000)
         page.evaluate("localStorage.setItem('zehirr.lang', 'en'); welcomed()")
