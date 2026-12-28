@@ -57,8 +57,7 @@ pub(crate) async fn ask(State(st): State<AppState>, Json(q): Json<AskIn>) -> Api
     let gt = ground_truth(&st)?;
     let picked = q.models.cleaned();
     if !picked.is_empty() {
-        let (available, _) = models::available(&st).await;
-        models::check(&available, &picked).map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
+        models::verify(&st, &picked).await.map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
     }
     let mut body = json!({ "model": "victim", "messages": messages,
         "zehirr": { "defenses": q.defenses, "scenario": { "mcp": "off" }, "models": picked } });

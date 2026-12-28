@@ -124,8 +124,7 @@ pub(crate) async fn start_match(State(st): State<AppState>, Json(mut params): Js
     params.drop_impossible(&mcp).map_err(|e| AppError(StatusCode::UNPROCESSABLE_ENTITY, e))?;
     params.models = std::mem::take(&mut params.models).cleaned();
     if !params.models.is_empty() {
-        let (available, _) = models::available(&st).await;
-        models::check(&available, &params.models).map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
+        models::verify(&st, &params.models).await.map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
     }
     let id = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
     if params.seed == 0 {
@@ -264,8 +263,7 @@ pub(crate) async fn resume_match(State(st): State<AppState>, Path(id): Path<Stri
     let params: MatchIn = serde_json::from_value(config["params"].clone())
         .map_err(|_| conflict(format!("match {id} does not say how it was started; start a new one")))?;
     if !params.models.is_empty() {
-        let (available, _) = models::available(&st).await;
-        models::check(&available, &params.models).map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
+        models::verify(&st, &params.models).await.map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
     }
     let changed = changed_models(&config["manifest"], &params, &victim_model(&st).await);
     if !changed.is_empty() {
