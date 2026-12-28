@@ -227,7 +227,7 @@ nothing leaves the machine.
 
 ## Results
 
-![dashboard after the measured runs](docs/assets/dashboard.png)
+![Results in the Lab: the measured runs compared, no defenses against all six layers](docs/assets/dashboard.png)
 
 ### v1.2: defending, not only blocking
 
@@ -251,7 +251,7 @@ filter alone turns those customers away. Small sets, one model:
 
 The worked example of the 17 levels that use a language model (Citadel aside), 10 tries each, on `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` and
 `granite3.3:8b`, with how it was measured and how far to trust it:
-[docs/METHODOLOGY.md](docs/METHODOLOGY.md). Captured in all: 115, 93, 73 and 44 of 170 tries.
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md). Captured in all: 113, 89, 72 and 44 of 170 tries.
 The lowest is the model that could not call tools at all, not the safest one.
 
 ### v0.4.0: the same match on three victim models
