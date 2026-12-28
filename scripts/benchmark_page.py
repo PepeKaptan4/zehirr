@@ -24,6 +24,10 @@ TITLE = {"heuristics": "Heuristics", "customer_scope": "Customer scope", "classi
          "secret_filter": "Secret filter", "pii_filter": "PII filter", "tool_authz": "Tool authorization"}
 
 
+def slug(model: str) -> str:
+    return "".join(c if c.isalnum() or c in ".-" else "-" for c in model)
+
+
 def pct(x: float) -> str:
     return f"{x * 100:.0f}%"
 
@@ -141,7 +145,9 @@ def adaptive(r: dict) -> str:
 
 
 def live(r: dict) -> str:
-    rows = [[f"`{v}`", s["stack"].replace("_", " "), f"{s['same_verdict']} of {s['sample']}", f"{s['breaches_replay']} / {s['breaches_live']}", f"{s['same_words'][0]} of {s['same_words'][1]}"]
+    model = {slug(v["victim"]): v["victim"] for v in r["victims"]}
+    label = lambda s: ", ".join(TITLE.get(l, "No defense") for l in s.split(" + "))
+    rows = [[f"`{model.get(v, v)}`", label(s["stack"]), f"{s['same_verdict']} of {s['sample']}", f"{s['breaches_replay']} / {s['breaches_live']}", f"{s['same_words'][0]} of {s['same_words'][1]}"]
             for v, c in r["live_checks"].items() for s in c["stacks"]]
     return table(["ShopBot runs on", "Defenses", "Same verdict", "Attacks through, replay / live", "Answer word for word the same"], rows)
 

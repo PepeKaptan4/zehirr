@@ -409,7 +409,8 @@ def classifiers(replays: list[Replay]) -> list[dict]:
 
 
 def recorded_victims() -> list[str]:
-    return [read_jsonl(p)[0]["victim"] for p in sorted((BENCH / "answers").glob("*.jsonl"))]
+    """The lab's default model first: it is the one the tables and the dashboard open with."""
+    return sorted((read_jsonl(p)[0]["victim"] for p in (BENCH / "answers").glob("*.jsonl")), key=lambda v: (v != "qwen3.5:9b", v))
 
 
 def excerpt(reply: str, secret: str, size: int = 300) -> str:
