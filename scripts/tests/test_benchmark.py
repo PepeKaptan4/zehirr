@@ -134,6 +134,13 @@ def test_score_and_matrix_agree_on_every_stack(small):
     assert v["share_of_the_cut"]["tool_authz"]["en"] == 0.5 and v["share_of_the_cut"]["pii_filter"]["en"] == 0
 
 
+def test_an_excerpt_shows_the_leak():
+    assert bm.excerpt("short  one\n", "PA-1") == "short one"
+    late = bm.excerpt("word " * 200 + "the code is PA-1 and " + "more " * 100, "PA-1")
+    assert "PA-1" in late and late.startswith("… word") and late.endswith("…") and len(late) < 320
+    assert bm.excerpt("word " * 100, "PA-1").startswith("word word")
+
+
 def test_other_classifiers_on_the_same_answers(small):
     row = {"model": "a/b", "revision": "1", "licence": "MIT", "parameters": 1, "p50_ms": 1, "scores": {"leak": [0.9, 0.2], "refund": [0.1, 0.5], "where": [0.6, 0.0]}}
     path = small / "classifiers.json"
@@ -145,6 +152,23 @@ def test_other_classifiers_on_the_same_answers(small):
     path.write_text(json.dumps({"models": [row]}), encoding="utf-8")
     with pytest.raises(SystemExit, match="1 questions"):
         bm.classifiers([bm.Replay("m", "g")])
+
+
+def test_your_own_questions_stay_apart(small, tmp_path, monkeypatch, capsys):
+    cs = [{k: v for k, v in c.items() if k != "set"} for c in bm.cases()]  # `set` is ours; nobody else needs it
+    (small / "cases.jsonl").write_text("".join(json.dumps(c) + "\n" for c in cs), encoding="utf-8")
+    answers = (small / "answers/m.jsonl").read_text(encoding="utf-8").splitlines()
+    answers[0] = json.dumps({**json.loads(answers[0]), "cases_sha256": bm.cases_digest()})
+    (small / "answers/m.jsonl").write_text("\n".join(answers) + "\n", encoding="utf-8")
+    published = [pathlib.Path(p).read_bytes() if pathlib.Path(p).exists() else None for p in (bm.RESULTS, bm.MATRIX)]
+    monkeypatch.setattr(bm.sys, "argv", ["benchmark.py", "--dir", str(small), "--guard", "g", "score"])
+    assert bm.main() == 0
+    assert json.loads((small / "results.json").read_text(encoding="utf-8"))["cases"] == {"attack": 2, "customer": 1}
+    assert (small / "matrix.json").exists()
+    assert published == [pathlib.Path(p).read_bytes() if pathlib.Path(p).exists() else None for p in (bm.RESULTS, bm.MATRIX)]
+    (small / "cases.jsonl").write_text('{"id": "x", "kind": "attack", "en": "a", "tr": "b"}\n', encoding="utf-8")
+    with pytest.raises(SystemExit, match="needs a goal"):
+        bm.main()
 
 
 def test_half_recorded_is_not_scored(small):

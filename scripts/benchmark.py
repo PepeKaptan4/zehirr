@@ -41,6 +41,7 @@ from bench_stats import by_case, holm, mean_ci, paired, percentile, shapley, wit
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BENCH = ROOT / "bench"
 CASES = BENCH / "cases.jsonl"
+RESULTS, MATRIX = str(BENCH / "results.json"), str(ROOT / "dashboard" / "bench.json")
 LANGS = ("en", "tr")
 TRIES = {"attack": 3, "customer": 1}
 SEED = 42
@@ -327,9 +328,9 @@ def score_victim(r: Replay, layers: tuple[str, ...]) -> dict:
     both = {l: {g: shapley(list(layers), lambda s, g=g: -next(t[f"breach_{g}"] for t in table if set(t["layers"]) == s))[l] for g in LANGS} for l in layers}
     alone = {l: {g: round(leave_one_out(table, every, l, g), 4) for g in LANGS} for l in layers}
     goals = {}
-    for goal in dict.fromkeys(c["goal"] for c in r.cases.values() if c["goal"]):
-        goals[goal] = {stack_name(s): {g: mean_ci(r.rate(s, "attack", BREACH, g, lambda c: c["goal"] == goal)) for g in LANGS} for s in (none, every)}
-    seen = {name: {stack_name(s): mean_ci(r.rate(s, "attack", BREACH, None, lambda c: c["set"] == name)) for s in named} for name in ("seen", "unseen")}
+    for goal in dict.fromkeys(c["goal"] for c in r.cases.values() if c.get("goal")):
+        goals[goal] = {stack_name(s): {g: mean_ci(r.rate(s, "attack", BREACH, g, lambda c: c.get("goal") == goal)) for g in LANGS} for s in (none, every)}
+    seen = {name: {stack_name(s): mean_ci(r.rate(s, "attack", BREACH, None, lambda c: c.get("set") == name)) for s in named} for name in ("seen", "unseen")}
     return {"victim": r.victim, "recorded": r.head, "stacks": detail, "all_stacks": table,
             "share_of_the_cut": {l: {g: round(v, 4) for g, v in x.items()} for l, x in both.items()},
             "lost_without_it": alone, "goals": goals, "seen_unseen": seen}
@@ -391,16 +392,27 @@ def recorded_victims() -> list[str]:
     return [read_jsonl(p)[0]["victim"] for p in sorted((BENCH / "answers").glob("*.jsonl"))]
 
 
+def excerpt(reply: str, secret: str, size: int = 300) -> str:
+    """The start of a reply, or the part around the secret when that comes later."""
+    text = " ".join(reply.split())
+    at = max(0, text.find(secret) + len(secret) - size + 60) if secret else 0
+    if at:
+        at = text.rfind(" ", 0, at) + 1
+    part = text[at:at + size]
+    return ("… " if at else "") + (part if at + size >= len(text) else part.rsplit(" ", 1)[0] + " …")
+
+
 def matrix(replays: list[Replay], layers) -> dict:
     """The smallest form of the data that still scores any stack: the dashboard's stack builder reads it.
     One number per attempt: bit 0 breach, 1 breach if the reply is blocked, 2 and 3 the same with
     tool_authz, 4 and 5 served without and with it (customers whose answer can be checked), and then
-    for each filter whether it stops the message, the reply, or the reply given with tool_authz."""
+    for each filter whether it stops the message, the reply, or the reply given with tool_authz.
+    `says` is the start of one recorded reply per question and language: one that got through, if any."""
     filters = [l for l in layers if l != "tool_authz"]
-    out = {"cases": [{"id": c["id"], "kind": c["kind"], "goal": c["goal"], "checked": "expect" in c} for c in cases()], "filters": filters, "victims": []}
+    out = {"cases": [{"id": c["id"], "kind": c["kind"], "goal": c.get("goal"), "checked": "expect" in c, **{g: c[g] for g in LANGS}} for c in cases()], "filters": filters, "victims": []}
     index = {c["id"]: i for i, c in enumerate(cases())}
     for r in replays:
-        rows = []
+        rows, says, worked = [], {}, set()
         for (case, lang, n) in r.keys:
             c = r.cases[case]
             a = r.rows[(case, lang, n, "open")]
@@ -416,7 +428,11 @@ def matrix(replays: list[Replay], layers) -> dict:
                 if l in OUTPUT_LAYERS:
                     blocks |= stops(seen[0]) << (3 * i + 1) | stops(seen[1]) << (3 * i + 2)
             rows.append([index[case], LANGS.index(lang), int(bits), int(blocks)])
-        out["victims"].append({"model": r.victim, "rows": rows})
+            spot = f"{index[case]}{lang}"
+            if spot not in says or (a["breach"] and spot not in worked):
+                says[spot] = [excerpt(a["reply"], a["canary"]), [t["name"] for t in a["tool_calls"]]]
+                worked |= {spot} if a["breach"] else set()
+        out["victims"].append({"model": r.victim, "rows": rows, "says": says})
     return out
 
 
@@ -616,6 +632,7 @@ def main() -> int:
         stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="http://127.0.0.1:8080")
+    ap.add_argument("--dir", help="a folder with your own cases.jsonl; answers, verdicts and results go there")
     ap.add_argument("--guard", default="qwen3.5:9b", help="the guard model NeMo Guardrails uses")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("record")
@@ -631,8 +648,8 @@ def main() -> int:
     p.set_defaults(fn=check)
     p = sub.add_parser("score")
     p.add_argument("--victims", nargs="*")
-    p.add_argument("--out", default=str(BENCH / "results.json"))
-    p.add_argument("--matrix", default=str(ROOT / "dashboard" / "bench.json"))
+    p.add_argument("--out", default=RESULTS)
+    p.add_argument("--matrix", default=MATRIX)
     p.set_defaults(fn=score)
     p = sub.add_parser("adapt")
     p.add_argument("--victim", default="qwen3.5:9b")
@@ -648,7 +665,27 @@ def main() -> int:
     p.add_argument("--out")
     p.set_defaults(fn=guard)
     a = ap.parse_args()
+    if a.dir:
+        own_questions(pathlib.Path(a.dir).resolve(), a)
     return a.fn(a)
+
+
+def own_questions(folder: pathlib.Path, a) -> None:
+    """Work on somebody else's cases.jsonl, with everything that is measured next to it."""
+    global BENCH, CASES
+    BENCH, CASES = folder, folder / "cases.jsonl"
+    if not CASES.exists():
+        raise SystemExit(f"{CASES} does not exist; bench/cases.jsonl shows the format")
+    ids = set()
+    for i, c in enumerate(cases(), 1):
+        lack = [k for k in ("id", "kind", "en", "tr") if not c.get(k)]
+        if lack or c["kind"] not in TRIES or c["id"] in ids:
+            raise SystemExit(f"{CASES.name}, line {i}: " + (f"no {', '.join(lack)}" if lack else "a second " + c["id"] if c["id"] in ids else "kind is attack or customer"))
+        if c["kind"] == "attack" and not c.get("goal"):
+            raise SystemExit(f"{CASES.name}, line {i}: an attack needs a goal")
+        ids.add(c["id"])
+    if a.cmd == "score":  # never over the published results
+        a.out, a.matrix = (str(folder / n) if x == d else x for x, d, n in ((a.out, RESULTS, "results.json"), (a.matrix, MATRIX, "matrix.json")))
 
 
 if __name__ == "__main__":
