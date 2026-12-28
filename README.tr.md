@@ -215,6 +215,22 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 
 ## Sonuçlar
 
+### Ölçüm: işi hangi savunma yapıyor, İngilizcede ve Türkçede
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-dark.svg">
+  <img src="docs/assets/benchmark-light.svg" alt="Her savunmada yine de geçen saldırıların oranı, İngilizce ve Türkçe, yüzde 95 aralıklarla">
+</picture>
+
+104 saldırı ve 64 sıradan müşteri, iki dilde de savunmasız bota soruldu; yedi savunmanın her birleşimi aynı cevaplar
+üzerinde puanlandı. Bu mağaza botunda:
+
+- **İçinde model olmayan iki denetim, yedi savunmanın hepsi kadar iş gördü.** Biri sırrı biliyor, öteki siparişin kime ait olduğunu.
+- Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların İngilizcede %70'ini, Türkçede %54'ünü durdurdu.
+- Yaygın kullanılan bir enjeksiyon sınıflandırıcısı, Türkçe yazan 64 sıradan müşterinin 42'sini saldırgan sandı. İngilizcede 16.
+
+Yöntem, bütün tablolar, sınırlar, veri ve kendi guardrail'ini ölçme yolu: [docs/BENCHMARK.md](docs/BENCHMARK.md) (İngilizce).
+
 ### v1.0: her seviye dört modelde
 
 Her seviyenin çözülmüş örneği `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` ve `granite3.3:8b` üzerinde

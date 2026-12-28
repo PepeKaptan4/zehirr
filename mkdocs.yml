@@ -50,8 +50,9 @@ nav:
       - Adding a language: translating.md
       - Türkçe: tr.md
   - Measure:
+      - The benchmark, in English and Turkish: benchmark.md
       - How the levels were measured, on four models: methodology.md
-      - Defense leaderboard: leaderboard.md
+      - Defense leaderboard of 1.0: leaderboard.md
   - Build:
       - Bots: bots.md
       - Attack and defense packs: packs.md
@@ -61,6 +62,7 @@ nav:
   - Project:
       - What stays stable: stability.md
       - What is maintained: maintenance.md
+      - Where it is going, and why: direction.md
       - Roadmap: roadmap.md
       - Changelog: changelog.md
       - Releasing: releasing.md

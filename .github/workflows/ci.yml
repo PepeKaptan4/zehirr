@@ -88,6 +88,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - run: uv run --with pytest python -m pytest scripts/tests -q
+      - name: The published benchmark follows from the published answers
+        run: |
+          uv run python scripts/benchmark.py score --check
+          uv run python scripts/benchmark_page.py --check
+          uv run python scripts/benchmark_figure.py --check
       - run: for f in dashboard/*.js; do node --check "$f"; done
 
   compose:

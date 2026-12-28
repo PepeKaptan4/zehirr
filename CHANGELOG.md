@@ -5,6 +5,18 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **A benchmark of defenses in English and Turkish** ([docs/BENCHMARK.md](docs/BENCHMARK.md)). 104 attacks and 64 ordinary
+  customers, asked once in each language with no defense, and every defense scored on those same recorded answers: all 128
+  combinations, paired differences, intervals that count attacks and not tries, each layer's share of the work, other open
+  classifiers, other bot models and an attacker who adapts. The questions, answers, verdicts and results are in
+  [`bench/`](bench/README.md). Where this leads: [docs/DIRECTION.md](docs/DIRECTION.md).
+- **The Benchmark room in the Lab.** Switch defenses on and off and see at once which attacks get through and which customers
+  are turned away, one mark for each; open a mark to read the message and the reply; pull one plug to see what it was
+  worth; find your mix on a map of all of them; take it to the Arena. No GPU and no waiting, also in the browser demo.
+- **Score your own guardrail**: `python scripts/benchmark.py guard --url http://127.0.0.1:9000` puts anything that speaks the plugin
+  contract through the recorded answers in both languages, without a GPU or a running lab.
+- **A match report to read or send**: `/api/matches/{id}/report.html`, one self-contained page in English or Turkish with the
+  words of the attacks that got through. The Arena's **Report** link opens it; the Markdown and JSON forms stay.
 - **A home page.** All the bots under an X-ray plate that shows what is inside them, three doors with what waits
   behind each (the next bot, the next lesson, the last match), measured notes from the lab with their
   sources, and the way from 0.1 to here.
@@ -16,6 +28,11 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
   opens it; **More → Play the first game again** brings it back.
 
 ### Changed
+- **An attack played ten times is one attack.** The Arena's headline, the report (`attacks.by_attack`) and the comparison of two
+  matches (`paired`) now work with whole attacks and compare them one by one. The older intervals counted every try as
+  new and were too narrow; they stay in the report next to the new ones.
+- **Tool poisoning is left out of a match while the MCP partner is off.** It could never succeed there, and made every
+  defense look better than it was.
 - **The site has floors**: home, then Play, Learn and Lab, then one bot, one lesson or one room. Every place has
   its own address (`#play/vera`, `#learn/ask`, `#lab/results`), Back goes one floor up, and links from 1.2
   still work.

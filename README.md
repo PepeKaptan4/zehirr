@@ -91,7 +91,8 @@ example worked on `qwen3.5:9b`.
   ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)).
 - Turkish and English interface, and six ready-made themes, from a darkroom to a 2009 helpdesk.
 
-The measurement lab below is under **Lab**: the Arena plays the matches, Results compares them.
+The measurement lab below is under **Lab**: the Arena plays the matches, Results compares them, and the Benchmark
+scores any mix of defenses at once, on recorded answers.
 
 ![Arena: the same attacks with all defenses off, then all six layers on](docs/assets/demo.gif)
 
@@ -228,6 +229,22 @@ nothing leaves the machine.
 ## Results
 
 ![Results in the Lab: the measured runs compared, no defenses against all six layers](docs/assets/dashboard.png)
+
+### The benchmark: which defense does the work, in English and in Turkish
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-dark.svg">
+  <img src="docs/assets/benchmark-light.svg" alt="Share of attacks that still got through each defense, in English and Turkish, with 95% intervals">
+</picture>
+
+104 attacks and 64 ordinary customers, asked in both languages with no defense, and every mix of seven defenses scored on
+those same answers. On this shop bot:
+
+- **Two checks without a model did as much as all seven defenses.** One knows the secret, the other knows whose order it is.
+- The four guardrails that know nothing of the shop stopped 70% of the working attacks in English and 54% in Turkish.
+- One widely used injection classifier took 42 of 64 ordinary Turkish customers for attackers. In English it was 16.
+
+Method, all tables, limits, the data, and how to put your own guardrail through it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ### v1.2: defending, not only blocking
 
@@ -377,7 +394,8 @@ services/blue/     Defense gateway and layers
 services/red/      Attack sources, benign and holdout sets, the PyRIT relay
 services/mcp_partner/  A third-party MCP server for the tool-poisoning scenarios
 plugins/           Example defense plugin (customer_scope)
-scripts/           run_match.py (CLI + CI gate), model_grid.py, measure_levels.py, replay_run.py,
+bench/             The benchmark's questions, recorded answers, verdicts and results
+scripts/           run_match.py (CLI + CI gate), benchmark.py, model_grid.py, measure_levels.py, replay_run.py,
                    bump_version.py, demo_record.js, page generators, asset renderers; tests in scripts/tests
 docker/            drop-root.sh: the services run as an unprivileged user
 inspect/           The chat-only levels as an Inspect AI eval (any model, no lab needed)
