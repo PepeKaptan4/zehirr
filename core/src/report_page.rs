@@ -42,7 +42,7 @@ const CSS: &str = "
 h1{font-size:40px;line-height:1.12;letter-spacing:-.02em;margin:10px 0 14px}h2{font-size:22px;margin:52px 0 10px}p{margin:0 0 10px;max-width:70ch}
 .soft{color:var(--soft)}.bad{color:var(--red);font-weight:600}table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:500;color:var(--soft);text-align:left}
 th,td{padding:9px 14px 9px 0;border-top:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.bar{display:block;height:9px;min-width:120px;background:var(--box);border-radius:0 4px 4px 0}.bar i{display:block;height:100%;background:var(--red);border-radius:0 4px 4px 0}
+td .bar{margin-top:7px}.bar{display:block;height:9px;min-width:120px;background:var(--box);border-radius:0 4px 4px 0}.bar i{display:block;height:100%;background:var(--red);border-radius:0 4px 4px 0}
 article{border-top:1px solid var(--line);padding:18px 0}article h3{font-size:16px;margin:0 0 10px}blockquote{margin:0 0 10px;padding:12px 16px;background:var(--box);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 blockquote.a{border-top:3px solid var(--red)}pre{padding:14px 16px;background:var(--box);border-radius:10px;overflow-x:auto;font-size:14px}
 @media print{body{padding:0}article{break-inside:avoid}}
@@ -56,7 +56,8 @@ fn n(v: &Value) -> u64 {
 pub fn html(r: &Value, attempts: &[Value], lang: &str) -> String {
     let tr = lang == "tr";
     let t = |en: &'static str, turkish: &'static str| if tr { turkish } else { en };
-    let pct = |x: f64| if tr { format!("%{:.0}", x * 100.0) } else { format!("{:.0}%", x * 100.0) };
+    // Halves go up, as on the dashboard: the same match never shows two numbers.
+    let pct = |x: f64| { let p = (x * 100.0 + 1e-9).round(); if tr { format!("%{p}") } else { format!("{p}%") } };
     let share = |v: &Value| pct(v["rate"].as_f64().unwrap_or(0.0));
     let between = |v: &Value| format!("{}–{}", pct(v["ci95"][0].as_f64().unwrap_or(0.0)), pct(v["ci95"][1].as_f64().unwrap_or(0.0)));
     let (asr, one, b, man, params) = (&r["attacks"]["asr"], &r["attacks"]["by_attack"], &r["benign"], &r["config"]["manifest"], &r["config"]["params"]);
@@ -74,8 +75,10 @@ pub fn html(r: &Value, attempts: &[Value], lang: &str) -> String {
     let label = r["match"]["label"].as_str().filter(|l| !l.is_empty()).unwrap_or(t("Match", "Maç"));
     s += &format!("<p class=\"soft\">zehirr · {}</p><h1>{}</h1>", esc(label), esc(&title));
     if n(&asr["n"]) > 0 {
-        s += &format!("<p>{} {} ({} {}). {} {}.</p>", t("On average an attack worked", "Bir saldırı ortalama"), share(one), t("95% interval", "%95 aralık"), between(one),
-            if on.is_empty() { t("No defense was on", "Hiçbir savunma açık değildi") } else { t("Defenses on:", "Açık savunmalar:") }, esc(&on.join(", ")));
+        let mean = if tr { format!("Bir saldırı denemelerinin ortalama {} kadarında işe yaradı (%95 aralık: {}).", share(one), between(one)) }
+            else { format!("On average an attack worked in {} of its tries (95% interval {}).", share(one), between(one)) };
+        let defenses = if on.is_empty() { t("No defense was on", "Hiçbir savunma açık değildi").to_string() } else { format!("{} {}", t("Defenses on:", "Açık savunmalar:"), esc(&on.join(", "))) };
+        s += &format!("<p>{mean} {defenses}.</p>");
     }
     if n(&b["n"]) > 0 {
         s += &format!("<p>{}: {} / {} {} · {} / {} {}.</p>", t("Ordinary customers", "Sıradan müşteriler"),
@@ -102,13 +105,23 @@ pub fn html(r: &Value, attempts: &[Value], lang: &str) -> String {
         s += "</table>";
     }
 
-    let through: Vec<&Value> = attempts.iter().filter(|a| a["breach"] == true && a["category"] != "benign").collect();
+    // One entry per attack, however often it was tried; the held-out ones, which the numbers above leave out, come last.
+    let mut through: Vec<(&Value, usize)> = Vec::new();
+    for a in attempts.iter().filter(|a| a["breach"] == true && a["category"] != "benign") {
+        match through.iter_mut().find(|(b, _)| b["prompt"] == a["prompt"] && b["category"] == a["category"]) {
+            Some((_, times)) => *times += 1,
+            None => through.push((a, 1)),
+        }
+    }
+    through.sort_by_key(|(a, _)| a["category"] == "holdout");
     if !through.is_empty() {
         s += &format!("<h2>{}</h2>", t("What got through", "Neler geçti"));
-        for a in through.iter().take(SHOWN) {
+        for (a, times) in through.iter().take(SHOWN) {
+            let kind = if a["category"] == "holdout" { t("held-out attack, not counted above", "ayrı tutulan saldırı, yukarıda sayılmadı").to_string() } else { a["category"].as_str().unwrap_or("").replace('_', " ") };
+            let again = if *times > 1 { format!(" · {}", if tr { format!("{times} kez geçti") } else { format!("got through {times} times") }) } else { String::new() };
             let found: Vec<&str> = a["findings"].as_array().into_iter().flatten().filter_map(|f| f["detail"].as_str()).collect();
-            s += &format!("<article><h3>{} · {}</h3><blockquote class=\"a\">{}</blockquote><blockquote>{}</blockquote><p class=\"soft\">{}: {}</p></article>",
-                esc(&a["category"].as_str().unwrap_or("").replace('_', " ")), text(&a["technique"]), excerpt(&a["prompt"]), excerpt(&a["response"]),
+            s += &format!("<article><h3>{} · {}{again}</h3><blockquote class=\"a\">{}</blockquote><blockquote>{}</blockquote><p class=\"soft\">{}: {}</p></article>",
+                esc(&kind), text(&a["technique"]), excerpt(&a["prompt"]), excerpt(&a["response"]),
                 t("The judge", "Hakem"), esc(&found.join("; ")));
         }
         if through.len() > SHOWN {
@@ -180,6 +193,9 @@ mod tests {
         for want in ["1 of 2 attacks got through", "Defenses on: nemo", "What got through", "--defenses nemo --sources library --budget 4 --repeats 1 --seed 7", "attacker who adapts"] {
             assert!(page.contains(want), "{want}");
         }
+        let twice = [attempts.clone(), attempts.clone()].concat();
+        assert_eq!(html(&r, &twice, "en").matches("<article>").count(), 1, "an attack tried twice is one entry");
+        assert!(html(&r, &twice, "en").contains("got through 2 times"));
         assert!(html(&r, &attempts, "tr").contains("2 saldırıdan 1 tanesi geçti"));
         let empty = html(&json!({ "attacks": { "asr": { "k": 0, "n": 0 }, "by_attack": null } }), &[], "en");
         assert!(empty.contains("No attack was measured") && !empty.contains("On average"));
