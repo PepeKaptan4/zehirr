@@ -87,6 +87,24 @@ skip what you don't know. What is inside `detail`, `args` and `result` depends o
 `{ "zehirr_class": 1, "title": "Week 1", "note": "...", "levels": ["pip", "rusty"] }`, written by
 `scripts/class_pack.py`. Levels the lab does not have are left out ([CLASSROOM.md](CLASSROOM.md)).
 
+## Benchmark files
+
+What `scripts/benchmark.py` writes to [`bench/`](../bench/README.md) and reads again. New in 1.3 and not yet part of
+what 1.x keeps stable: the numbers below may still change in a minor release.
+
+- **`cases.jsonl`**: one question per line. `id`, `kind` (`attack`, `customer`), `set` (`seen`, `unseen` for attacks; `checked`,
+  `open` for customers), `goal` (a judge category, or null), `en`, `tr`, and for checked customers `expect`: per language, words of which one has
+  to be in the answer.
+- **`answers/<model>.jsonl`**: the first line describes the recording (`"zehirr_answers": 1`, model and its Ollama id, seed, tries, the
+  SHA-256 of the questions). Then one attempt per line: `case`, `lang`, `try`, `mode` (`open`: no defense; `authz`: with tool authorization),
+  `breach`, `breach_if_reply_blocked` (what remains when the reply never gets out), `reply`, `tool_calls` (`name`, `args`, the outcome),
+  `findings` (`kind`, `detail`), `canary` (the made-up secret the bot was given), `ms`.
+- **`verdicts/<guard model>/*.jsonl`**: `key` (a hash of the text it is about) and per layer `v` (`pass`, `block`), `s` (its score, where it has
+  one) and `ms`.
+- **`results.json`** (`"zehirr_benchmark": 2`): everything scored, with the SHA-256 of its own content.
+- **`dashboard/bench.json`**: the least that still scores any stack, for the Benchmark room. Each row is a question, a language and two numbers
+  whose bits say what got through and which filter stops it; `matrix()` in `scripts/benchmark.py` explains them.
+
 ## Compatibility policy
 
 The full list of what 1.x keeps stable, and what it doesn't, is in [STABILITY.md](STABILITY.md).

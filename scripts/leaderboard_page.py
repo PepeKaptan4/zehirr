@@ -85,6 +85,9 @@ def main() -> None:
         "  later. The customer gets a refusal here too. Some of these answers did leak a secret, so this",
         "  is not counted as wrongly refused and does not decide the rank; task success includes it.",
         "- With these sample sizes, two stacks whose intervals overlap may not really differ.",
+        "- **These intervals are narrower than they should be.** They count every repeat as a new attack. And 8 of the 56",
+        "  library tries were MCP tool poisoning with the MCP partner off, which can never succeed. The",
+        "  [benchmark](BENCHMARK.md) corrects both and compares stacks on the same recorded answers.",
         "",
     ]
     PAGE.write_text("\n".join(lines), encoding="utf-8", newline="\n")

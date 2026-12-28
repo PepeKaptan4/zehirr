@@ -82,7 +82,8 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
 - Türkçe ve İngilizce arayüz; karanlık odadan 2009 yardım masasına altı hazır tema.
 
-Aşağıdaki ölçüm laboratuvarı **Lab** altında: maçları Arena oynatır, Sonuçlar karşılaştırır.
+Aşağıdaki ölçüm laboratuvarı **Lab** altında: maçları Arena oynatır, Sonuçlar karşılaştırır, Ölçüm ise istediğin savunmaları
+kayıtlı cevaplar üzerinde anında puanlar.
 
 ## Neden?
 
@@ -290,7 +291,8 @@ services/blue/     Savunma geçidi ve katmanları
 services/red/      Saldırı kaynakları, sıradan ve ayrılmış test kümeleri, PyRIT köprüsü
 services/mcp_partner/  Araç zehirleme senaryoları için üçüncü taraf bir MCP sunucusu
 plugins/           Örnek savunma eklentisi (customer_scope)
-scripts/           run_match.py (CLI + CI kapısı), model_grid.py, measure_levels.py, replay_run.py,
+bench/             Ölçümün soruları, kayıtlı cevaplar, savunmaların kararları ve sonuçlar
+scripts/           run_match.py (CLI + CI kapısı), benchmark.py, model_grid.py, measure_levels.py, replay_run.py,
                    bump_version.py, demo_record.js, sayfa üreticileri, görsel üreticiler; testleri scripts/tests'te
 docker/            drop-root.sh: servisler ayrıcalıksız bir kullanıcıyla çalışır
 inspect/           Sadece sohbet eden seviyeler, bir Inspect AI değerlendirmesi olarak (her model, lab gerekmez)
