@@ -412,6 +412,19 @@ pub(crate) async fn match_report_md(State(st): State<AppState>, Path(id): Path<S
     Ok(([(axum::http::header::CONTENT_TYPE, "text/markdown; charset=utf-8")], md).into_response())
 }
 
+#[derive(Deserialize)]
+pub(crate) struct Lang {
+    #[serde(default)]
+    lang: String,
+}
+
+/// The same report as a page to read or to send to somebody.
+pub(crate) async fn match_report_page(State(st): State<AppState>, Path(id): Path<String>, Query(q): Query<Lang>) -> ApiResult<Response> {
+    let report = report_for(&st, &id)?;
+    let attempts = db::list_attempts(&st.db.lock().unwrap(), &id, 1_000_000, None)?;
+    Ok(axum::response::Html(crate::report_page::html(&report, &attempts, &q.lang)).into_response())
+}
+
 pub(crate) async fn delete_match(State(st): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     if db::match_status(&st.db.lock().unwrap(), &id)?.as_deref() == Some("running") && id != "playground" {
         end_match(&st, &id, "cancelled", None)?;
