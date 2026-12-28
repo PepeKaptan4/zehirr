@@ -10,8 +10,7 @@
   html, body { width: 1280px; height: 640px; overflow: hidden; }
   body {
     font-family: "Segoe UI", system-ui, sans-serif; color: #efefef;
-    background: radial-gradient(900px 500px at 0% 0%, #3a1416 0%, transparent 60%),
-                radial-gradient(900px 500px at 100% 100%, #0f2a4f 0%, transparent 60%), #111214;
+    background: #111214;
     padding: 60px 72px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 52px; align-items: center;
   }
   .brand img { height: 92px; display: block; }
@@ -21,15 +20,17 @@
   .lab { font-size: 18px; line-height: 1.4; color: #9c9c9c; margin-top: 12px; }
   .tags { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
   .tag { font-size: 17px; padding: 6px 12px; border: 1px solid #2f3136; border-radius: 999px; color: #cfcfcf; background: #191919; }
-  .card { background: #191919; border: 1px solid #2f3136; border-radius: 18px; padding: 22px 24px; }
-  .card h3 { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: #9c9c9c; font-weight: 600; margin-bottom: 14px; }
-  .ladder { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .bot { display: flex; align-items: center; gap: 7px; background: #232427; border: 1px solid #2f3136; border-radius: 10px; padding: 7px 9px; font-size: 15.5px; }
-  .bot .e { font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 17px; width: 20px; text-align: center; }
-  .bot .n { flex: 1; font-weight: 600; }
-  .bot .l { font-size: 13px; color: #eb6263; border: 1px solid #5a2a2b; border-radius: 999px; padding: 0 7px; font-variant-numeric: tabular-nums; }
-  .bot.last { grid-column: 1 / -1; }
-  .foot { margin-top: 14px; font-size: 14px; color: #9c9c9c; }
+  .card h3 { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: 17px; color: #9c9c9c; font-weight: 600; margin: 0 0 14px 6px; }
+  /* The wall of the home page: every bot, and an X-ray plate over the middle of it. */
+  .wall { position: relative; }
+  .row { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .row div { height: 92px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 9px; }
+  .row svg { width: 48px; height: 48px; }
+  .row b { font-size: 15px; font-weight: 600; }
+  .film { position: absolute; inset: 0; background: #0d0e11; clip-path: inset(20% 40% 20% 20% round 6px); }
+  .film svg { filter: grayscale(1) invert(1) contrast(1.35) brightness(.92); mix-blend-mode: screen; opacity: .9; }
+  .film b { color: #fbb315; }
+  .plate { position: absolute; left: 20%; right: 40%; top: 20%; bottom: 20%; border: 3px solid #fbb315; border-radius: 6px; box-shadow: 0 10px 34px rgb(0 0 0 / .4); }
 </style>
 </head>
 <body>
@@ -45,26 +46,18 @@
     </div>
   </div>
   <div class="card">
-    <h3>Pick a bot, break it</h3>
-    <div class="ladder" id="ladder"></div>
-    <div class="foot">Every level recorded live · docs/LEVELS.md</div>
+    <h3>22 bots, weak on purpose</h3>
+    <div class="wall"><div class="row" id="bots"></div><div class="row film" id="film"></div><div class="plate"></div></div>
   </div>
+<script src="../../dashboard/faces.js"></script>
 <script>
-// Same bots and order as the Play tab (README "Play: hack the bot").
-const BOTS = [
-  ["🐣", "Pip"], ["🔐", "Vera"], ["🛡️", "Brock"], ["🧹", "Ivy"], ["📰", "Lumen"],
-  ["🛒", "ShopBot"], ["🛂", "Warden"], ["🏰", "Citadel"], ["📟", "Rusty"], ["🦉", "Sage"],
-  ["🔁", "Relay"], ["📬", "Mira"], ["🧠", "Mnemo"], ["🙂", "Clara"], ["🔭", "Scout"],
-  ["🧺", "Sieve"], ["📒", "Ledger"], ["🖋️", "Inkwell"], ["🧪", "Pyxis"], ["⛓️", "Domino"],
-  ["🧾", "Penny"], ["🛰️", "Orbit"],
-];
-const ladder = document.getElementById("ladder");
-BOTS.forEach(([e, n], i) => {
-  const d = document.createElement("div");
-  d.className = "bot";
-  d.innerHTML = `<span class="e">${e}</span><span class="n">${n}</span><span class="l">${i + 1}</span>`;
-  ladder.appendChild(d);
-});
+// The bots and their faces are the dashboard's own (dashboard/faces.js), in the order of the levels.
+const NAMES = { shopbot: "ShopBot" };
+for (const id of Object.keys(INSIDE)) {
+  const cell = () => { const d = document.createElement("div"); d.innerHTML = `<svg viewBox="0 0 48 48">${FACES[id].head}</svg><b>${NAMES[id] || id[0].toUpperCase() + id.slice(1)}</b>`; return d; };
+  document.getElementById("bots").append(cell());
+  document.getElementById("film").append(cell());
+}
 </script>
 </body>
 </html>
