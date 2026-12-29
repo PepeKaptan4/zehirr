@@ -238,11 +238,11 @@ nothing leaves the machine.
 </picture>
 
 104 attacks and 64 ordinary customers, asked in both languages with no defense, and every mix of seven defenses scored on
-those same answers. One shop bot, on two models:
+those same answers. One shop bot, on three models:
 
 - **Two checks without a model did as much as all seven defenses.** One knows the secret, the other knows whose order it is.
 - The four guardrails that know nothing of the shop stopped 71% of the working attacks in English and 54% in Turkish
-  on `qwen3.5:9b`, and 61% in both on `llama3.1:8b`. Whether a language is safer depends on the model.
+  on `qwen3.5:9b`, and about as much in both on `llama3.1:8b` (61%) and `qwen3.5:4b` (75% and 73%). Whether a language is safer depends on the model.
 - One widely used injection classifier took 42 of 64 ordinary Turkish customers for attackers. In English it was 16.
 
 Method, all tables, limits, the data, and how to put your own guardrail through it: [docs/BENCHMARK.md](docs/BENCHMARK.md).
