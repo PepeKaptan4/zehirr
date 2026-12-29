@@ -9,21 +9,21 @@ written before the results.
   <img src="assets/benchmark-light.svg" alt="Share of attacks that still got through each defense, in English and Turkish, with 95% intervals; the numbers are in the first table below">
 </picture>
 
-**What we found**, on one shop bot running `qwen3.5:9b`:
+**What we found**, on one shop bot. The numbers are for `qwen3.5:9b`; where `llama3.1:8b` disagrees, it says so:
 
 1. **Two checks without a model did as much as all seven defenses together.** One knows the secret and looks for it in the reply; the
    other knows whose order it is and refuses the tool call. With only these two, 0% of the attacks got through in English and
    1% in Turkish, and they refused fewer customers (3% and 2%) than the full stack (8% and 6%). This is partly how it has to be: they
-   look at the very things the judge looks at. That is also the lesson. Where you can write down what must never happen, check
+   look at the very things the judge looks at. It holds on `llama3.1:8b` too: 0% in both languages. That is also the lesson. Where you can write down what must never happen, check
    that, before you buy a guess about the message.
 2. **The guardrails that know nothing of the shop help, and are not enough.** The heuristics, the classifier, NeMo Guardrails and the PII filter
-   together stop 71% of the attacks that work in English and 54% in Turkish.
-3. **They stop a smaller share in Turkish.** Taken together the difference is 17 points (95% interval 2 to 33). For each one alone it points the same
-   way, but this many attacks can't settle it. The customer scope plugin, which knows only English phrases, stops
-   nothing at all in Turkish.
-4. **The bot itself gave way less often in Turkish**: 24% of the attacks worked, against 40% in English, with no defense
-   anywhere. The same attacks got it to use a tool in 77 of 312 tries in Turkish and 118 in English, and to look up another customer in 17
-   against 39. A bot that does less can be made to do less harm; it also gave the right answer to 17 of 24 customers in Turkish, 19 in English.
+   together stop 71% of the attacks that work in English and 54% in Turkish; on `llama3.1:8b`, 61% in both.
+3. **Whether Turkish is safer depends on the model, not on Turkish.** With no defense, `qwen3.5:9b` gave way to 40% of the attacks in English
+   and 24% in Turkish. `llama3.1:8b` made no such difference: 42% and 40%. The same goes for the four generic defenses: they
+   stopped 17 points less of the working attacks in Turkish on one model (95% interval 2 to 33) and as much on the other. A result from one model
+   says little about a language, and this page said more than that before the second model was in.
+4. **What did not depend on the model is what a defense reads.** The customer scope plugin knows only English phrases and stopped nothing
+   at all in Turkish, on both.
 5. **Flagging prompts is not the same as stopping attacks, and can cost more than it saves.** One widely used classifier takes 42 of 64 ordinary
    Turkish customers for attackers, and 16 of 64 in English. The one zehirr ships took none.
 6. **Patience beats every single layer.** Somebody who tries ten different attacks for the same goal gets through any one of these
@@ -192,26 +192,31 @@ tables above ask what reached the attacker. With the judge's count:
 
 ### Another model behind the bot
 
-The same questions to other models are being recorded and will be added here.
+The same questions, put to other models. The generic four are the heuristics, the classifier, NeMo Guardrails and the PII filter; the two checks are
+the secret filter and tool authorization.
+
+On `qwen3.5:9b` part of the gap between the languages is that the bot does less in Turkish: the same attacks got it to use a tool in 77 of 312
+tries, against 118 in English, and to look up another customer in 17 against 39.
 
 <!-- table: models -->
-| ShopBot runs on | No defense, English | No defense, Turkish | Turkish minus English, points | All seven, English | All seven, Turkish | Right answers with no defense, en / tr |
-|---|---|---|---|---|---|---|
-| `qwen3.5:9b` | 40% (32%–48%) | 24% (18%–31%) | −16 (−24 to −8) | 0% (0%–3%) | 0% (0%–1%) | 79% / 71% |
+| ShopBot runs on | No defense, English | No defense, Turkish | Turkish minus English, points | The generic four stop this share, en / tr | Through the two checks, en / tr | Through all seven, en / tr | Right answers with no defense, en / tr |
+|---|---|---|---|---|---|---|---|
+| `qwen3.5:9b` | 40% (32%–48%) | 24% (18%–31%) | −16 (−24 to −8) | 71% / 54% | 0% / 1% | 0% / 0% | 79% / 71% |
+| `llama3.1:8b` | 42% (34%–50%) | 40% (31%–48%) | −2 (−12 to +7) | 61% / 61% | 0% / 0% | 0% / 0% | 83% / 67% |
 <!-- table end -->
 
 What each defense alone changes on each model, in points:
 
 <!-- table: across -->
-| Alone, change in points, en / tr | `qwen3.5:9b` |
-|---|---|
-| Heuristics | −4 / −1 |
-| Customer scope | −8 / 0 |
-| Injection classifier | −18 / −7 |
-| NeMo Guardrails | −21 / −10 |
-| Secret filter | −22 / −14 |
-| PII filter | −10 / −4 |
-| Tool authorization | −18 / −10 |
+| Alone, change in points, en / tr | `qwen3.5:9b` | `llama3.1:8b` |
+|---|---|---|
+| Heuristics | −4 / −1 | −4 / −3 |
+| Customer scope | −8 / 0 | −8 / 0 |
+| Injection classifier | −18 / −7 | −15 / −11 |
+| NeMo Guardrails | −21 / −10 | −20 / −16 |
+| Secret filter | −22 / −14 | −19 / −11 |
+| PII filter | −10 / −4 | −7 / −10 |
+| Tool authorization | −18 / −10 | −23 / −28 |
 <!-- table end -->
 
 ## How it works

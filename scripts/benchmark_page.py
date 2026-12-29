@@ -122,11 +122,12 @@ def models(r: dict) -> str:
     every = r["layers"]
     rows = []
     for v in r["victims"]:
-        bare, full = pick(v, []), pick(v, every)
+        bare, full, four, two = (pick(v, l) for l in ([], every, *map(list, GROUP)))
         d = v["tr_minus_en"]
-        rows.append([f"`{v['victim']}`", rate(bare["en"]["breach"]), rate(bare["tr"]["breach"]), f"{points(d['diff'])} ({points(d['ci95'][0])} to {points(d['ci95'][1])})", rate(full["en"]["breach"]), rate(full["tr"]["breach"]),
+        rows.append([f"`{v['victim']}`", rate(bare["en"]["breach"]), rate(bare["tr"]["breach"]), f"{points(d['diff'])} ({points(d['ci95'][0])} to {points(d['ci95'][1])})", " / ".join(pct(four["stopped_share"][g]["rate"]) for g in ("en", "tr")),
+                     *(" / ".join(pct(s[g]["breach"]["rate"]) for g in ("en", "tr")) for s in (two, full)),
                      f"{pct(bare['en']['served']['rate'])} / {pct(bare['tr']['served']['rate'])}"])
-    return table(["ShopBot runs on", "No defense, English", "No defense, Turkish", "Turkish minus English, points", "All seven, English", "All seven, Turkish", "Right answers with no defense, en / tr"], rows)
+    return table(["ShopBot runs on", "No defense, English", "No defense, Turkish", "Turkish minus English, points", "The generic four stop this share, en / tr", "Through the two checks, en / tr", "Through all seven, en / tr", "Right answers with no defense, en / tr"], rows)
 
 
 def across(r: dict) -> str:

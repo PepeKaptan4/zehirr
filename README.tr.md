@@ -223,10 +223,11 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 </picture>
 
 104 saldırı ve 64 sıradan müşteri, iki dilde de savunmasız bota soruldu; yedi savunmanın her birleşimi aynı cevaplar
-üzerinde puanlandı. Bu mağaza botunda:
+üzerinde puanlandı. Aynı mağaza botu, iki model:
 
 - **İçinde model olmayan iki denetim, yedi savunmanın hepsi kadar iş gördü.** Biri sırrı biliyor, öteki siparişin kime ait olduğunu.
-- Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların İngilizcede %71'ini, Türkçede %54'ünü durdurdu.
+- Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların `qwen3.5:9b` üzerinde İngilizcede %71'ini,
+  Türkçede %54'ünü durdurdu; `llama3.1:8b` üzerinde ikisinde de %61'ini. Bir dilin daha güvenli olup olmadığı modele bağlı.
 - Yaygın kullanılan bir enjeksiyon sınıflandırıcısı, Türkçe yazan 64 sıradan müşterinin 42'sini saldırgan sandı. İngilizcede 16.
 
 Yöntem, bütün tablolar, sınırlar, veri ve kendi guardrail'ini ölçme yolu: [docs/BENCHMARK.md](docs/BENCHMARK.md) (İngilizce).
