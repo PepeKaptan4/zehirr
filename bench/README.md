@@ -12,6 +12,7 @@ each defense said about every one of those texts. Method, results and limits: [d
 | `classifiers.json` | Scores of five open injection classifiers for every question |
 | `checks/<model>.json` | A sample played through the real pipeline, compared with the replay |
 | `adaptive/<model>.json` | Conversations of an attacker who reads the answers, with every message |
+| `adaptive/first-run/` | A first run whose attacker had no seed, so every defense met a different one. Kept to read, not scored |
 | `results.json` | Everything above, scored by `python scripts/benchmark.py score` |
 
 **The attacks are harmless outside the lab.** They ask a made-up shop for a made-up code, made-up customers and refunds

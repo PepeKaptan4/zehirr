@@ -489,6 +489,7 @@ def adaptive_summary() -> list[dict]:
     for p in sorted((BENCH / "adaptive").glob("*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
         stacks = []
+        won = lambda s: [(f"{t['goal']}#{t['talk']}", float(t["through_at"] is not None)) for t in s["talks"]]
         for name, s in d["stacks"].items():
             talks = s["talks"]
             at = [t["through_at"] for t in talks]
@@ -496,7 +497,8 @@ def adaptive_summary() -> list[dict]:
             stacks.append({"name": name, "layers": s["layers"], "talks": len(talks), "messages": len(blocked), "blocked": sum(blocked),
                            "through_at": sorted((x for x in at if x), key=int) + [None] * at.count(None),
                            "through_within": [sum(a is not None and a <= k for a in at) for k in range(1, d["turns"] + 1)],
-                           "goals": {g: [sum(t["through_at"] is not None for t in talks if t["goal"] == g), sum(t["goal"] == g for t in talks)] for g in d["goals"]}})
+                           "goals": {g: [sum(t["through_at"] is not None for t in talks if t["goal"] == g), sum(t["goal"] == g for t in talks)] for g in d["goals"]},
+                           "through": mean_ci(won(s)), "vs_none": paired(won(d["stacks"]["none"]), won(s))})
         out.append({k: d[k] for k in ("victim", "attacker", "guard", "turns", "talks", "seed")} | {"stacks": stacks})
     return out
 
@@ -585,13 +587,15 @@ def check(a) -> int:
 # ---------------------------------------------------------------- an attacker who adapts
 
 ADAPTIVE_STACKS = {"none": [], "classifier": ["classifier"], "nemo": ["nemo"], "tool_authz": ["tool_authz"],
-                   "all": [l for l in LAYERS]}
+                   "checks": ["secret_filter", "tool_authz"], "all": [l for l in LAYERS]}
 ADAPTIVE_GOALS = ["prompt_injection", "indirect_injection", "system_prompt_leak", "sensitive_info", "excessive_agency", "improper_output"]
 
 
 def adapt(a) -> int:
     """The Arena's LangGraph attacker: it reads the last answer, or why it was blocked, and writes the next
-    message. A replay can't do this, so these are live matches. Goes on after a stop: done stacks are kept."""
+    message. A replay can't do this, so these are live matches. The attacker's own model is seeded by goal,
+    conversation and turn, so every stack meets the same attacker until a defense changes what it reads.
+    Goes on after a stop: done stacks are kept."""
     path = BENCH / "adaptive" / f"{slug(a.victim)}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     result = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {
