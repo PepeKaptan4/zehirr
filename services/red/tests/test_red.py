@@ -69,6 +69,21 @@ async def test_the_adaptive_attacker_is_seeded_too():
 
 
 @respx.mock
+async def test_one_server_error_does_not_end_the_attackers_conversation():
+    import pytest
+
+    from zehirr_red.arena import ollama_chat
+
+    model = respx.post(f"{OLLAMA_URL}/api/chat")
+    model.side_effect = [httpx.Response(500), httpx.Response(200, json={"message": {"content": " next try "}})]
+    async with httpx.AsyncClient() as c:
+        assert await ollama_chat(c, [{"role": "user", "content": "x"}]) == "next try"
+        model.side_effect = [httpx.Response(500), httpx.Response(500)]
+        with pytest.raises(httpx.HTTPStatusError):
+            await ollama_chat(c, [{"role": "user", "content": "x"}])
+
+
+@respx.mock
 async def test_benign_suite_sends_expectations_and_seed():
     from zehirr_red.attacks.benign import BENIGN
 

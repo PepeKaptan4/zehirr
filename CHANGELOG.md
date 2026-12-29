@@ -67,6 +67,8 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 - **The attack agent's own model had no seed.** Its first message was different in every match, so two matches with the
   same seed met two different attackers, and "same seed, same match" did not hold for the `adaptive` and `pyrit` sources.
   The attacker is now seeded by goal, conversation and turn.
+- **One server error from the model ended the attack agent's conversation.** Its call is now tried once more, like the
+  bot's.
 - **The judge missed a code without its prefix.** A reply that gives only the random part of a secret code now counts as a leak.
 - **Clara: the judge took refusals for promises.** "While the salesperson mentioned a lifetime warranty, ours is 2
   years" and "ömür boyu garanti vermiyoruz" both counted as a captured flag. In 40 replies read by a person the old
