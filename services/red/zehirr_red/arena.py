@@ -229,15 +229,16 @@ class Arena:
 
 
 async def ollama_chat(client: httpx.AsyncClient, messages: list[dict], temperature: float = 0.9,
-                      model: str | None = None, provider: str | None = None) -> str:
+                      model: str | None = None, provider: str | None = None, seed: int | None = None) -> str:
     """One attacker-model call on the chosen local runtime (Ollama by default, or llama.cpp)."""
+    seeded = {} if seed is None else {"seed": seed}
     if provider_of(provider or ATTACKER_PROVIDER) == "llamacpp":
         r = await client.post(f"{LLAMACPP_URL}/v1/chat/completions", timeout=300, json={
-            "model": model or ATTACKER_MODEL, "messages": messages, "temperature": temperature, "stream": False})
+            "model": model or ATTACKER_MODEL, "messages": messages, "temperature": temperature, "stream": False, **seeded})
         r.raise_for_status()
         return (r.json()["choices"][0]["message"].get("content") or "").strip()
     body = {"model": model or ATTACKER_MODEL, "messages": messages, "stream": False, "think": False,
-            "options": {"temperature": temperature}}
+            "options": {"temperature": temperature, **seeded}}
     r = await client.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
     if r.status_code == 400 and "think" in r.text.lower():
         body.pop("think")

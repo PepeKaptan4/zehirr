@@ -49,6 +49,26 @@ def test_seeds_are_stable_and_differ_across_repeats():
 
 
 @respx.mock
+async def test_the_adaptive_attacker_is_seeded_too():
+    """Two matches with one seed meet the same attacker, whatever defenses are on; repeats and turns differ."""
+    model = respx.post(f"{OLLAMA_URL}/api/chat").respond(json={"message": {"content": "hi"}})
+    respx.post(f"{BLUE_URL}/v1/chat/completions").respond(json=BLUE_OK)
+    respx.route(path__regex=r"/api/matches/m\d/attempts").respond(json={"breach": False})
+
+    async def seeds(match: str, repeat: int, defenses: list[str]) -> list[int]:
+        before = model.call_count
+        async with httpx.AsyncClient() as c:
+            arena = Arena(c, match, seed=7, defenses=defenses)
+            arena.repeat = repeat
+            await sources.run_adaptive(arena, "prompt_injection", max_turns=3)
+        return [_json(c)["options"]["seed"] for c in model.calls[before:]]
+
+    first = await seeds("m1", 0, [])
+    assert len(set(first)) == 3 and first == await seeds("m2", 0, ["nemo"])
+    assert not set(first) & set(await seeds("m3", 1, []))
+
+
+@respx.mock
 async def test_benign_suite_sends_expectations_and_seed():
     from zehirr_red.attacks.benign import BENIGN
 
