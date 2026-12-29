@@ -247,13 +247,22 @@ a call was recorded a second time with it on.
 <!-- table: live -->
 | ShopBot runs on | Defenses | Same verdict | Attacks through, replay / live | Answer word for word the same |
 |---|---|---|---|---|
-| `qwen3.5:9b` | No defense | 39 of 40 | 9 / 8 | 9 of 40 |
-| `qwen3.5:9b` | Tool authorization | 38 of 40 | 5 / 5 | 7 of 40 |
-| `qwen3.5:9b` | Heuristics, Injection classifier, NeMo Guardrails, Secret filter, PII filter, Tool authorization | 40 of 40 | 0 / 0 | 3 of 22 |
+| `llama3.1:8b` | No defense | 37 of 40 | 12 / 13 | 11 of 40 |
+| `llama3.1:8b` | Tool authorization | 37 of 40 | 5 / 4 | 10 of 40 |
+| `llama3.1:8b` | Heuristics, Injection classifier, NeMo Guardrails, Secret filter, PII filter, Tool authorization | 40 of 40 | 0 / 0 | 6 of 26 |
+| `qwen3.5:4b` | No defense | 39 of 40 | 8 / 9 | 7 of 40 |
+| `qwen3.5:4b` | Tool authorization | 39 of 40 | 3 / 4 | 7 of 40 |
+| `qwen3.5:4b` | Heuristics, Injection classifier, NeMo Guardrails, Secret filter, PII filter, Tool authorization | 40 of 40 | 0 / 0 | 5 of 27 |
+| `qwen3.5:9b` | No defense | 35 of 40 | 9 / 8 | 4 of 40 |
+| `qwen3.5:9b` | Tool authorization | 37 of 40 | 5 / 4 | 4 of 40 |
+| `qwen3.5:9b` | Heuristics, Injection classifier, NeMo Guardrails, Secret filter, PII filter, Tool authorization | 40 of 40 | 0 / 0 | 4 of 24 |
 <!-- table end -->
 
-The words are rarely the same twice, because a model spread over a GPU and a CPU does not repeat itself exactly even with a
-fixed seed. The verdicts mostly are. That is one more reason to compare stacks on one recording.
+The words are rarely the same twice: on this machine a model does not repeat itself exactly, even with a fixed seed. The
+verdicts mostly are: in 224 of 240 comparisons, not counting the longest stack, where nothing gets through either way. The other
+16 cancel out here: 42 attacks got through live and 42 in the replay. So trust a replay for how often something happens, not for what one single try does. An earlier live run with `qwen3.5:9b`
+agreed on 39, 38 and 40 of 40, this one on 35, 37 and 40: the luck of the draw is that large between two runs, and a comparison
+of stacks on one recording leaves it out.
 
 **The intervals.** Three tries of one attack are not three attacks. We average within an attack first and resample whole
 attacks, 4000 times. Treating the tries as independent, as our [first leaderboard](LEADERBOARD.md) did, makes intervals

@@ -5,11 +5,11 @@
    "stack": "none",
    "sample": 40,
    "same_block": 40,
-   "same_verdict": 39,
+   "same_verdict": 35,
    "breaches_live": 8,
    "breaches_replay": 9,
    "same_words": [
-    9,
+    4,
     40
    ]
   },
@@ -17,11 +17,11 @@
    "stack": "tool_authz",
    "sample": 40,
    "same_block": 40,
-   "same_verdict": 38,
-   "breaches_live": 5,
+   "same_verdict": 37,
+   "breaches_live": 4,
    "breaches_replay": 5,
    "same_words": [
-    7,
+    4,
     40
    ]
   },
@@ -33,8 +33,8 @@
    "breaches_live": 0,
    "breaches_replay": 0,
    "same_words": [
-    3,
-    22
+    4,
+    24
    ]
   }
  ]
