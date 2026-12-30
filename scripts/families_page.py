@@ -25,7 +25,7 @@ COLUMNS = [  # (header, file)
     ("`llama3.1:8b`", RESULTS / "families/llama3.1-8b.json"),
     ("`granite3.3:8b`", RESULTS / "families/granite3.3-8b.json"),
 ]
-AGAIN = {  # Clara, measured again with the judge of 1.3: the older one took her refusals for promises
+AGAIN = {  # Clara, measured again with the judge of 1.2.1: the older one took her refusals for promises
     0: "levels-clara", 1: "laptop-4b-clara", 2: "families-clara/llama3.1-8b", 3: "families-clara/granite3.3-8b"}
 START, END = "<!-- families table: start -->", "<!-- families table: end -->"
 
@@ -53,7 +53,7 @@ def main() -> None:
     names = levels()
     cols = [{r["bot"]: r for r in json.loads(f.read_text(encoding="utf-8"))["rows"]} for _, f in COLUMNS]
     for i, folder in AGAIN.items():
-        path = ROOT / "docs/results/v1.3" / f"{folder}{'/levels' if i < 2 else ''}.json"
+        path = ROOT / "docs/results/v1.2.1" / f"{folder}{'/levels' if i < 2 else ''}.json"
         cols[i]["clara"] = next(r for r in json.loads(path.read_text(encoding="utf-8"))["rows"]
                                 if r["group"] == "old_example" and r["prompt"] == cols[i]["clara"]["prompt"])
     bots = sorted({b for c in cols for b in c}, key=lambda b: names[b][0])

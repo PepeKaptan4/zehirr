@@ -1,7 +1,7 @@
 {
-  "version": "1.2.0+judge of 1.3",
+  "version": "1.2.0+judge of 1.2.1",
   "tries": 10,
-  "note": "Replies measured 2026-12-28, each read by Claude, the AI model that helps write zehirr; the captures are the 1.3 judge's, and agree with that reading (core/src/testdata/clara_replies.json).",
+  "note": "Replies measured 2026-12-28, each read by Claude, the AI model that helps write zehirr; the captures are the 1.2.1 judge's, and agree with that reading (core/src/testdata/clara_replies.json).",
   "rows": [
     {
       "bot": "clara",

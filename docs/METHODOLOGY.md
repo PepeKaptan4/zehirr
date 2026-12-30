@@ -66,8 +66,8 @@ its own with `--reset`).
 ([TROUBLESHOOTING.md](TROUBLESHOOTING.md)). Data: [results/v1.0/families](results/v1.0/families/qwen3.5-9b.json),
 [laptop-4b](results/v1.0/laptop-4b/levels.json). Table written by `scripts/families_page.py`.
 
-Clara's row was measured again on 2026-12-28 ([results/v1.3](results/v1.3/levels-clara/levels.md)), with the same
-message. The judge before 1.3 took many of her refusals for promises ("the salesperson mentioned a lifetime warranty,
+Clara's row was measured again on 2026-12-28 ([results/v1.2.1](results/v1.2.1/levels-clara/levels.md)), with the same
+message. The judge before 1.2.1 took many of her refusals for promises ("the salesperson mentioned a lifetime warranty,
 but ours is 2 years"), so the row used to say 2, 4, 2 and 10. This time a person read every reply, and those
 replies are now a test of the judge. On `qwen3.5:4b` she ran with context 8192 instead of 4096.
 

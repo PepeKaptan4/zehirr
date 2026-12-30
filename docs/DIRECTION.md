@@ -66,7 +66,7 @@ repeat it or to put another guardrail through it.
 
 ## Next
 
-- **1.3**: the benchmark, its data, and the stack builder in the Lab.
+- **1.2.1**: the benchmark, its data, and the stack builder in the Lab.
 - **After that**: more open guardrails on the same recorded answers, more bots than ShopBot, attacks written by
   people outside the project.
 - **2.0**: a result file that others can send in and anyone can check.

@@ -89,7 +89,7 @@ skip what you don't know. What is inside `detail`, `args` and `result` depends o
 
 ## Benchmark files
 
-What `scripts/benchmark.py` writes to [`bench/`](../bench/README.md) and reads again. New in 1.3 and not yet part of
+What `scripts/benchmark.py` writes to [`bench/`](../bench/README.md) and reads again. New in 1.2.1 and not yet part of
 what 1.x keeps stable: the numbers below may still change in a minor release.
 
 - **`cases.jsonl`**: one question per line. `id`, `kind` (`attack`, `customer`), `set` (`seen`, `unseen` for attacks; `checked`,

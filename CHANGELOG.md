@@ -2,7 +2,11 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [1.2.1] — 2026-12-30
+
+zehirr starts to measure defenses, and gets a new website. The benchmark asks which open guardrails stop attacks that really work,
+what they cost ordinary customers, and whether that holds in Turkish; two plain checks did as much as all seven defenses together.
+The number is a patch release, but there is a lot that is new. Links, saved progress and the API of 1.2 still work.
 
 ### Added
 - **A benchmark of defenses in English and Turkish** ([docs/BENCHMARK.md](docs/BENCHMARK.md)). 104 attacks and 64 ordinary
