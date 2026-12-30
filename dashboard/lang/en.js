@@ -406,6 +406,7 @@
   bm_worth_more: "{n} points more attacks would get through.", bm_worth_zero: "Nothing would change for the attacks: the others already stop what it stops.", bm_worth_kinder: "{n} points fewer customers would be turned away.",
   bm_map: "All {n} mixes on one map", bm_map_text: "Down is safer, left is kinder to customers. Click a dot to load that mix; the ring is yours.",
   bm_y: "Attacks that got through", bm_x: "Customers turned away", bm_dot: "{t} of attacks through, {r} of customers turned away",
+  ask_ok: "OK", ask_no: "Cancel", ask_delete: "Delete", ask_reset: "Reset",
   bm_adapt: "An attacker who learns", bm_adapt_text: "These were played live, in English. An agent on {model} reads each answer, or that it was blocked, and writes the next message, up to {n} times. One mark is one conversation; the number is the message that got through.",
   bm_adapt_won: "{k} of {n} got through",
   bm_live: "Now against an attacker who thinks", bm_live_text: "These attacks are a fixed list. In the Arena an agent reads why it was blocked and tries again, against the same mix.", bm_live_go: "Take this mix to the Arena",

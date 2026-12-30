@@ -45,6 +45,7 @@ results in [docs/BENCHMARK.md](docs/BENCHMARK.md). The game stays the front door
 | v1.1.0 | What three reviewers found in 1.0.1: matches with fixed settings that can be stopped, no result without a measurement, honest outcomes in Play, a corrected judge, clear errors, keyboard and small screens, start scripts that survive Windows, an OpenAI-compatible endpoint |
 | v1.2.0 | The defender's game, hard mode and lessons that defend; matches compared with intervals and resumed after a stop; plugins that check tool calls; an offline lab with a check in CI; four levels played for real in the browser demo; Patch the coding agent; classroom files; one file per interface language; the `zehirr` command |
 | v1.2.1 | A benchmark of defenses in English and Turkish on three bot models, with its data, a room in the Lab and an attacker who adapts; a new website with a home page, floors and six themes; a corrected judge for Clara |
+| v1.3.0 | A desktop program with an installer for Windows and Linux: its own window and icon, starts Docker and the lab by itself, no Git, Python or terminal |
 
 ## Direction from v0.3: a playground students want to open
 

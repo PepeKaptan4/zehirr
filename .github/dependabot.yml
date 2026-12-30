@@ -6,7 +6,7 @@ updates:
     schedule: { interval: monthly }
     groups: { actions: { patterns: ["*"] } }
   - package-ecosystem: cargo
-    directory: /core
+    directories: [/core, /desktop]
     schedule: { interval: monthly }
     groups: { rust: { patterns: ["*"], update-types: [minor, patch] } }
   - package-ecosystem: uv

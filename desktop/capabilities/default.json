@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Only the waiting page that comes with the program may talk to it. The dashboard, which the lab serves, may not.",
+  "windows": ["main"],
+  "permissions": ["core:app:default"]
+}

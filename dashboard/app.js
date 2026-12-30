@@ -40,6 +40,21 @@ function el(tag, attrs = {}, ...children) {
   return n;
 }
 
+/** A message, or a question when `yes` names what would happen. In a window of our own: the browser's
+ *  boxes are headed by an address, which means nothing to a person. Resolves to whether they said yes. */
+function tell(text, yes = "") {
+  return new Promise((done) => {
+    const box = el("dialog", { class: "ask", "aria-label": text },
+      el("p", { text }),
+      el("form", { method: "dialog" },
+        ...(yes ? [el("button", { class: "act line", value: "no", text: t("ask_no") })] : []),
+        el("button", { class: yes ? "act red" : "act ink", value: "yes", text: yes || t("ask_ok") })));
+    box.addEventListener("close", () => { box.remove(); done(box.returnValue === "yes"); });
+    document.querySelector(".viz-root").append(box);
+    box.showModal();  // the first button has the focus: for a question that is "no"
+  });
+}
+
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
   const body = await r.json().catch(() => ({}));
@@ -121,7 +136,7 @@ function defenseSwitch(name) {
     el("span", { class: "name" }), el("span", { class: "state" }, el("span", { class: "switch" })), el("span", { class: "up" }), el("span", { class: "warn" }));
   const flip = async () => {
     try { S.defenses = await api("/api/defenses", { method: "PUT", body: JSON.stringify({ [name]: !S.defenses[name] }) }); renderDefenses(); }
-    catch (e) { alert(e.message); }
+    catch (e) { tell(e.message); }
   };
   node.addEventListener("click", flip);
   node.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
@@ -134,7 +149,7 @@ function renderSetup() {
   sel.replaceChildren(...(S.meta.mcp_modes || ["off"]).map((m) => el("option", { value: m, text: m })));
   api("/api/scenario").then((s) => { sel.value = s.mcp; renderPlan(); }).catch(() => {});
   sel.addEventListener("change", renderPlan);
-  sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => alert(e.message)));
+  sel.addEventListener("change", () => api("/api/scenario", { method: "PUT", body: JSON.stringify({ mcp: sel.value }) }).catch((e) => tell(e.message)));
   const kept = stored("zehirr.match", {});
   for (const [id, key] of [["m-budget", "budget"], ["m-turns", "max_turns"], ["m-repeats", "repeats"]]) if (Number.isInteger(kept[key]) && kept[key] > 0) $(id).value = String(kept[key]);
   S.kept = { "m-sources": kept.sources, "m-cats": kept.categories };
@@ -284,7 +299,7 @@ async function resumeMatch() {
 
 async function deleteMatch() {
   const id = S.current;
-  if (!id || !window.confirm(ta("ar_delete_confirm", { label: S.match?.label || id }))) return;
+  if (!id || !await tell(ta("ar_delete_confirm", { label: S.match?.label || id }), t("ask_delete"))) return;
   try {
     await api(`/api/matches/${id}`, { method: "DELETE" });
     await loadMatches();

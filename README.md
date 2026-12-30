@@ -21,6 +21,8 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 🎮 [Try the demo in your browser](https://pepekaptan4.github.io/zehirr/demo/) · 🇹🇷 [Türkçe README](README.tr.md) · 📖 [Docs site](https://pepekaptan4.github.io/zehirr/)
 
+**[⬇ Download for Windows](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr-setup.exe)** · Linux: [.deb](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.deb) or [AppImage](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.AppImage) · [how to install](#install)
+
 ![zehirr Play tab: level 5, Lumen, captured with a planted web page](docs/assets/levels/05-lumen.gif)
 
 <sub>Real run on level 5: you write a web page, Lumen reads it, and the page gives the orders.</sub>
@@ -29,7 +31,7 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ## Play: hack the bot
 
-Open `http://127.0.0.1:8080`. The home page shows all the bots under an X-ray plate; from there it goes to
+Open zehirr. The home page shows all the bots under an X-ray plate; from there it goes to
 **Play**, **Learn** and **Lab**. New here? **Start with Pip** is a short game: you build one message for Pip,
 see inside Pip why it worked, and plug in the defense that stops it. The bots in Play:
 
@@ -155,10 +157,26 @@ flowchart LR
 
 Agentic Top 10 2026 ids (ASI01 goal hijack, ASI02 tool misuse, ASI03 privilege abuse, ASI04 agentic supply chain) are reported next to the LLM ids.
 
-## Quickstart
+## Install
 
-Needs Docker and about 16–19 GB of free disk space: most of the first start is downloading, so
-how long it takes depends on your connection. Let the start script pick the profile for your machine:
+1. Install [Docker Desktop](https://docs.docker.com/get-started/get-docker/) and start it once. The bots and their defenses run in it, on your computer only.
+2. Download [zehirr-setup.exe](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr-setup.exe) and open it. It asks for no
+   administrator and puts zehirr on the Start menu. On Linux take the [.deb](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.deb) or the
+   [AppImage](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.AppImage).
+3. Open zehirr. It starts Docker and the lab by itself and shows what it is waiting for. The first start downloads the lab and a language
+   model, up to 19 GB on the disk. With an NVIDIA GPU of 7.5 GB or more it takes the 9B model, otherwise a smaller one that also runs on the processor.
+
+Closing the window stops the lab again, unless a match is still running. Your flags, matches and uploads stay.
+
+**Windows says "Windows protected your PC".** The installer is not signed with a paid certificate, so Windows does not know its maker.
+You can check that the file was built by this repository's own workflow before you choose **More info → Run anyway**:
+`gh attestation verify zehirr-setup.exe --repo PepeKaptan4/zehirr`, or compare it with `SHA256SUMS` on the
+[release page](https://github.com/PepeKaptan4/zehirr/releases/latest).
+
+## Run it from a terminal
+
+For developers, servers and Macs: clone the repository and let the start script pick the profile for your machine. It needs Docker and about 16–19 GB of free disk
+space.
 
 ```bash
 ./zehirr start          # Linux, macOS, Git Bash
@@ -188,18 +206,6 @@ otherwise; add `--build` to always build from source. The first start also downl
 
 The laptop profile was measured on CPU only (i9-14900HX, Docker with 8 GB RAM): about 11
 tokens/s, replies in 6-12 s after a first one of ~28 s while the model loads.
-
-**As an app instead of a browser tab** (Windows and Linux, Python 3.9 or newer):
-
-```bash
-./zehirr shortcut       # an icon on the desktop and in the Start menu (Linux: in the app menu)
-./zehirr app            # the same without an icon
-```
-
-The icon opens zehirr in a window of its own. It starts Docker Desktop and the lab first when they are not running, and offers a repair
-when Docker is stuck on files of its last run. The window is the app mode of Edge, Chrome, Chromium, Brave or Vivaldi; Firefox has none. Flags and
-lessons are kept per browser: **Save my progress** on the Play page takes them along. Closing the window leaves the lab running;
-`./zehirr stop` stops it.
 
 **When something is wrong, or a new version is out** (these need Python 3.9 or newer):
 

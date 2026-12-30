@@ -143,7 +143,7 @@ async function bmToArena(names) {
   try {
     S.defenses = await api("/api/defenses", { method: "PUT", body: JSON.stringify(Object.fromEntries(names.map((l) => [l, B.on.has(l)]))) });
     renderDefenses(); go("lab/arena");
-  } catch (e) { alert(e.message); }
+  } catch (e) { tell(e.message); }
 }
 
 /** What happened to every question: one mark each, so 104 attacks stay 104 attacks. */

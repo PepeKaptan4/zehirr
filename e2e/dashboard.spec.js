@@ -273,8 +273,11 @@ test("progress goes out as a file and comes back", async ({ page }) => {
   const saved = JSON.parse(fs.readFileSync(path, "utf8"));
   expect(saved.captured).toEqual({ rusty: true });
   expect(JSON.stringify(saved)).not.toContain(ATTACK);
-  page.once("dialog", (d) => d.accept());
   await page.locator("#progress-reset").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("#bots-count")).toContainText("1 of 22 captured");  // nothing happens without a yes
+  await page.locator("#progress-reset").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.locator("#bots-count")).toContainText("You have not captured a bot yet.");
   await page.locator("#progress-load").setInputFiles(path);
   await expect(page.locator("#bots-count")).toContainText("1 of 22 captured");
@@ -306,8 +309,8 @@ test("a match can be started, watched and stopped", async ({ page }) => {
   await page.locator("#match-stop").click();
   await expect(page.locator("#match-stop")).toBeHidden({ timeout: 20_000 });
   await expect(page.locator("#match-note")).toContainText("did not finish");
-  page.once("dialog", (d) => d.accept());
   await page.locator("#match-delete").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.locator("#match-title")).not.toContainText("e2e match");
 });
 

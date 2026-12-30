@@ -18,7 +18,7 @@ Fully local, no API keys.
 
 <div class="zh-actions" markdown>
 [▶ Try the demo in your browser](demo/){ .md-button .md-button--primary }
-[Install: one command](../../README.md#quickstart){ .md-button }
+[Install](../../README.md#install){ .md-button }
 [GitHub](https://github.com/PepeKaptan4/zehirr){ .md-button }
 </div>
 

@@ -219,3 +219,9 @@ a.tag.risk:hover { text-decoration: underline; }
 .compare .row, .compare .field { margin-top: 10px; }
 .compare select { width: 100%; }
 .compare { overflow-wrap: anywhere; }
+
+/* A question or a message (tell() in app.js). */
+.ask { width: min(440px, calc(100vw - 40px)); margin: auto; padding: 24px 26px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); color: var(--text-primary); }
+.ask::backdrop { background: rgb(0 0 0 / .55); }
+.ask p { font-size: 16.5px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.ask form { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }

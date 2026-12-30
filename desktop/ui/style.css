@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+@font-face { font-family: "Bricolage Grotesque"; src: url("font.ttf"); font-weight: 200 800; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; display: grid; place-items: center; padding: 32px; background: #1b1d21; color: #f0f1f3; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { width: min(520px, 100%); }
+header { display: flex; align-items: center; gap: 18px; margin-bottom: 34px; }
+header img { width: 60px; height: 60px; }
+h1 { font: 700 34px/1.1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.02em; }
+ol { list-style: none; padding: 0; }
+li { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: baseline; padding: 13px 0; border-top: 1px solid #383c43; color: #a9aeb7; }
+li:last-child { border-bottom: 1px solid #383c43; }
+li i { width: 12px; height: 12px; border: 2px solid #6b717b; border-radius: 50%; align-self: center; }
+li.now { color: #f0f1f3; font-weight: 600; }
+li.now i { border-color: #519ced; border-right-color: transparent; animation: turn 1s linear infinite; }
+li.done i { border-color: #519ced; background: #519ced; }
+li.bad { color: #f0f1f3; font-weight: 600; }
+li.bad i { border-color: #eb6263; background: #eb6263; border-radius: 2px; }
+li span { font-weight: 400; font-size: 14px; color: #a9aeb7; font-variant-numeric: tabular-nums; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { li.now i { animation: none; border-right-color: #519ced; } }
+#detail { min-height: 21px; margin-top: 14px; font: 13px/1.6 ui-monospace, Consolas, monospace; color: #a9aeb7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#note { margin-top: 18px; font-size: 14.5px; color: #a9aeb7; }
+#problem { margin-top: 22px; padding: 18px 20px; background: #25282d; border-left: 4px solid #eb6263; }
+#problem h2 { font: 700 19px/1.3 "Bricolage Grotesque", system-ui, sans-serif; margin-bottom: 6px; }
+pre { margin-top: 12px; max-height: 170px; overflow: auto; font: 12.5px/1.55 ui-monospace, Consolas, monospace; color: #c9ccd2; white-space: pre-wrap; overflow-wrap: anywhere; }
+.go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+button { font: 600 15px system-ui, "Segoe UI", sans-serif; padding: 9px 16px; border-radius: 8px; border: 1px solid #6b717b; background: transparent; color: #f0f1f3; cursor: pointer; }
+button.main { background: #519ced; border-color: #519ced; color: #10141a; }
+:focus-visible { outline: 3px solid #f2c14e; outline-offset: 2px; }
+[hidden] { display: none !important; }
