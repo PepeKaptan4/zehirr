@@ -131,7 +131,7 @@ function drawBenchmark() {
       el("div", { class: "bm-presets" }, ...[["bm_none", new Set()], ["bm_all", new Set(names)], ["bm_enough", enough.layers]].map(([k, s]) =>
         el("button", { class: "act line", type: "button", "data-key": k, "aria-pressed": String(same(s)), text: t(k), onclick: () => setStack(s) })))),
     el("section", { class: "rig", "aria-label": ta("ar_blue") }, el("div", { class: "rig-row n3" }, station("in", "rig_in"), station("tool", "rig_bot"), station("out", "rig_out"))),
-    bmResult(now, bare), bmCase(), bmWorth(names), bmMap(now), bmAdaptive(),
+    bmResult(now, bare), bmCase(), bmWorth(names), bmMap(now), bmGuards(now, bare), bmAdaptive(),
     typeof DEMO !== "undefined" ? "" : el("section", { class: "bm-live" }, el("h2", { text: t("bm_live") }), el("p", { text: t("bm_live_text") }),
       el("button", { type: "button", class: "act red", "data-key": "live", text: t("bm_live_go"), onclick: () => bmToArena(names) })),
     el("p", { class: "bm-source" }, el("span", { text: `${t("bm_source")} ` }), el("a", { href: "https://github.com/PepeKaptan4/zehirr/blob/main/docs/BENCHMARK.md", target: "_blank", rel: "noopener", text: t("bm_more") })));
@@ -203,6 +203,19 @@ function bmWorth(names) {
     el("ul", {}, ...rows.map((r) => el("li", {}, el("strong", { text: layerTitle(r.l) }),
       el("span", { class: "bm-bar", "aria-hidden": "true" }, bar(r.more / top)),
       el("span", { text: `${r.more > 1e-9 ? fill(t("bm_worth_more"), { n: points(r.more) }) : t("bm_worth_zero")}${r.kinder > 1e-9 ? ` ${fill(t("bm_worth_kinder"), { n: points(r.kinder) })}` : ""}` })))));
+}
+
+/** Language models trained to say "safe" or "unsafe", each alone on the same recorded answers, next to this mix. */
+function bmGuards(now, bare) {
+  const list = (B.data.guards || []).filter((g) => g.victims[B.model]);
+  if (!list.length) return "";
+  const bar = (share, cls) => { const i = el("i", { class: cls }); i.style.width = `${(share * 100).toFixed(1)}%`; return el("span", { class: "bm-bar", "aria-hidden": "true" }, i); };
+  const row = (name, [through, refused], cls = "") => el("tr", { class: cls }, el("th", { scope: "row", text: name }),
+    ...[[through, "through"], [refused, "away"]].map(([v, k]) => el("td", {}, bar(v, k), el("span", { text: pct(v) }))));
+  return el("section", { class: "bm-guards" }, el("h2", { text: t("bm_guards") }), el("p", { text: t("bm_guards_text") }),
+    el("div", { class: "bm-table" }, el("table", {}, el("thead", {}, el("tr", {}, ...["bm_guards_name", "bm_y", "bm_x"].map((k) => el("th", { scope: "col", text: t(k) })))),
+      el("tbody", {}, row(t("bm_guards_you"), [now.through, now.refused], "you"), ...(B.on.size ? [row(t("bm_none"), [bare.through, bare.refused])] : []),
+        ...list.map((g) => row(g.strict ? fill(t("bm_guards_strict"), { name: g.name }) : g.id.endsWith("own-rule") ? t("bm_guards_own") : g.name, g.victims[B.model][B.lang]))))));
 }
 
 /** Live conversations with an attacker who reads the answers: one mark each, with the message that got through. */

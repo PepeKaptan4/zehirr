@@ -661,6 +661,10 @@ test("the Benchmark room scores any mix of defenses at once", async ({ page }) =
   expect(await through()).toBeLessThan(bare);
   // Every plug that is in has a row that says what it is worth.
   await expect(box.locator(".bm-worth li")).toHaveCount(await box.locator('[role="switch"][aria-checked="true"]').count());
+  // The guard models stand next to this mix and to no defense, on bars of one length.
+  await expect(box.locator(".bm-guards tbody tr")).toHaveCount(7);
+  const bars = await box.locator(".bm-guards tbody tr").first().locator(".bm-bar").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().width)));
+  expect(bars[0]).toBe(bars[1]);
   // By keyboard: the switch keeps the focus after the page is drawn again.
   const plug = box.getByRole("switch", { name: "NeMo Guardrails" });
   await plug.focus();
