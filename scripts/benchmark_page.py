@@ -140,8 +140,9 @@ def across(r: dict) -> str:
 def adaptive(r: dict) -> str:
     a = r["adaptive"][0]
     marks = [k for k in (1, 3, 5, 10) if k <= a["turns"]]
-    return table(["Defense", *(f"Through within {k} message{'s' if k > 1 else ''}" for k in marks), "Messages blocked"],
-                 [[name(s["layers"], len(r["layers"])), *(f"{s['through_within'][k - 1]} of {s['talks']}" for k in marks), f"{s['blocked']} of {s['messages']}"] for s in a["stacks"]])
+    return table(["Defense", *(f"Through within {k} message{'s' if k > 1 else ''}" for k in marks), "Against no defense, points", "Messages blocked"],
+                 [[name(s["layers"], len(r["layers"])), *(f"{s['through_within'][k - 1]} of {s['talks']}" for k in marks),
+                   f"{points(s['vs_none']['diff'])} ({points(s['vs_none']['ci95'][0])} to {points(s['vs_none']['ci95'][1])})" if s["layers"] else "", f"{s['blocked']} of {s['messages']}"] for s in a["stacks"]])
 
 
 def live(r: dict) -> str:

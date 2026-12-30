@@ -226,6 +226,8 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 üzerinde puanlandı. Aynı mağaza botu, üç model:
 
 - **İçinde model olmayan iki denetim, yedi savunmanın hepsi kadar iş gördü.** Biri sırrı biliyor, öteki siparişin kime ait olduğunu.
+- **Cevapları okuyup yeniden deneyen bir saldırgana karşı da dayandılar.** Her konuşmada en çok on mesaj; `qwen3.5:9b` üzerinde 30 canlı
+  konuşmanın hiçbiri geçemedi. Savunma yokken 10'u geçti; yalnızca sınıflandırıcı, NeMo Guardrails ya da araç yetkilendirmesi varken 5 ila 9'u.
 - Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların `qwen3.5:9b` üzerinde İngilizcede %71'ini,
   Türkçede %54'ünü durdurdu; `llama3.1:8b` (%61) ve `qwen3.5:4b` (%75 ve %73) üzerinde ise iki dilde hemen hemen aynı payı. Bir dilin daha güvenli olup olmadığı modele bağlı.
 - Yaygın kullanılan bir enjeksiyon sınıflandırıcısı, Türkçe yazan 64 sıradan müşterinin 42'sini saldırgan sandı. İngilizcede 16.

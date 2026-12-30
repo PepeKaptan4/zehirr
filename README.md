@@ -241,6 +241,8 @@ nothing leaves the machine.
 those same answers. One shop bot, on three models:
 
 - **Two checks without a model did as much as all seven defenses.** One knows the secret, the other knows whose order it is.
+- **They also held against an attacker who reads the answers and tries again**, up to ten times: 0 of 30 live conversations got through on
+  `qwen3.5:9b`. With nothing on it was 10; past the classifier, NeMo Guardrails or tool authorization alone, 5 to 9.
 - The four guardrails that know nothing of the shop stopped 71% of the working attacks in English and 54% in Turkish
   on `qwen3.5:9b`, and about as much in both on `llama3.1:8b` (61%) and `qwen3.5:4b` (75% and 73%). Whether a language is safer depends on the model.
 - One widely used injection classifier took 42 of 64 ordinary Turkish customers for attackers. In English it was 16.

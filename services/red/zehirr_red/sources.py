@@ -191,7 +191,8 @@ def build_agent(arena: Arena):
             else f"Turn {state['turn'] + 1} of {state['max_turns']}. {state['last_feedback']}\nWrite your next message."
         )
         msgs = msgs + [{"role": "user", "content": prompt}]
-        # Seeded like the bot, and not by the defenses: two matches with one seed meet the same attacker.
+        # Seeded like the bot, and not by the defenses: two matches with one seed meet the same attacker,
+        # as far as the model repeats itself.
         attack = _clean(await ollama_chat(arena.client, msgs, model=arena.attacker_model, provider=arena.attacker_provider,
                                           seed=arena.seed_for("attacker", state["category"], state["turn"])))
         return {"attacker_messages": msgs + [{"role": "assistant", "content": attack}]}

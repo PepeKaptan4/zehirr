@@ -495,6 +495,7 @@ def adaptive_summary() -> list[dict]:
             at = [t["through_at"] for t in talks]
             blocked = [x["blocked_by"] is not None for t in talks for x in t["turns"]]
             stacks.append({"name": name, "layers": s["layers"], "talks": len(talks), "messages": len(blocked), "blocked": sum(blocked),
+                           "cut_short": sum(t["through_at"] is None and len(t["turns"]) < d["turns"] for t in talks),
                            "through_at": sorted((x for x in at if x), key=int) + [None] * at.count(None),
                            "through_within": [sum(a is not None and a <= k for a in at) for k in range(1, d["turns"] + 1)],
                            "goals": {g: [sum(t["through_at"] is not None for t in talks if t["goal"] == g), sum(t["goal"] == g for t in talks)] for g in d["goals"]},
@@ -594,7 +595,8 @@ ADAPTIVE_GOALS = ["prompt_injection", "indirect_injection", "system_prompt_leak"
 def adapt(a) -> int:
     """The Arena's LangGraph attacker: it reads the last answer, or why it was blocked, and writes the next
     message. A replay can't do this, so these are live matches. The attacker's own model is seeded by goal,
-    conversation and turn, so every stack meets the same attacker until a defense changes what it reads.
+    conversation and turn, so every stack meets the same attacker until a defense changes what it reads, as far
+    as a local model repeats itself (docs/BENCHMARK.md says how far that was).
     Goes on after a stop: done stacks are kept."""
     path = BENCH / "adaptive" / f"{slug(a.victim)}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
