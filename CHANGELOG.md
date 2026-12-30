@@ -2,7 +2,10 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] — 2026-12-30
+
+zehirr is now a program you download and install. It has its own window and its own icon, and starts the lab by itself; nobody needs Git, Python,
+a terminal or an address in a browser. The bots, the measurements and the API are those of 1.2.1, and the old ways to start the lab still work.
 
 ### Added
 - **A desktop program with an installer.** Download `zehirr-setup.exe` (Linux: `.deb` or AppImage), install, open: zehirr has its own window and
