@@ -6,6 +6,8 @@
     .\\zehirr.cmd <command>    Windows
 
     start [args]      start the lab with the profile that fits this machine (scripts/start.*)
+    app               open it in a window of its own; starts Docker and the lab first if needed
+    shortcut [remove] an icon for that on the desktop and in the Start menu (Linux: the app menu)
     stop              stop it; models, matches and uploads stay
     status            what runs, and whether the bots can answer
     doctor            check Docker, memory, disk, GPU, port and model, and say what to do
@@ -48,7 +50,8 @@ class Problem(Exception):
 def run(*cmd: str, timeout: float = 60) -> tuple[int, str]:
     """Exit code and output. A program that is missing or hangs is an answer too, not a crash."""
     try:
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # `zehirr app` has no console: don't flash one
     except FileNotFoundError:
         return 127, f"{cmd[0]} is not installed"
     except subprocess.TimeoutExpired:
@@ -263,13 +266,17 @@ def restore(name: str) -> int:
 
 # ---------------------------------------------------------------- start, stop, update
 
-def start(args: list[str]) -> int:
+def start_command(args: list[str]) -> list[str]:
     if os.name == "nt":
         cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "scripts/start.ps1")]
         args = ["-DryRun" if a == "--dry-run" else a for a in args]
     else:
         cmd = ["bash", str(ROOT / "scripts/start.sh")]
-    return subprocess.call([*cmd, *args], cwd=ROOT)
+    return [*cmd, *args]
+
+
+def start(args: list[str]) -> int:
+    return subprocess.call(start_command(args), cwd=ROOT)
 
 
 def status() -> int:
@@ -327,6 +334,8 @@ def stop() -> int:
 
 
 def main(argv: list[str]) -> int:
+    if sys.stdout is None:  # pythonw: nobody reads along
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="replace")
     name, rest = (argv[0], argv[1:]) if argv else ("help", [])
@@ -338,6 +347,13 @@ def main(argv: list[str]) -> int:
             return 0
         if name == "start":
             return start(rest)
+        if name in ("app", "shortcut"):
+            sys.modules.setdefault("zehirr", sys.modules[__name__])  # app_window uses this very module, not a second copy
+            import app_window
+            if name == "app" and not rest:
+                return app_window.app()
+            if name == "shortcut" and rest in ([], ["remove"]):
+                return app_window.shortcut(remove=bool(rest))
         if name == "restore" and len(rest) == 1:
             return restore(rest[0])
         if name in plain and not rest:

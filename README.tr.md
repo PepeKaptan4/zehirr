@@ -177,6 +177,18 @@ Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~
 | Ollama imajı | 8.56 GB |
 | Model | `qwen3.5:9b` 6.6 GB ya da `.env.laptop` ile `qwen3.5:4b` 3.3 GB |
 
+**Tarayıcı sekmesi yerine uygulama gibi** (Windows ve Linux, Python 3.9 ya da üstü):
+
+```bash
+./zehirr shortcut       # masaüstüne ve Başlat menüsüne simge koyar (Linux: uygulama menüsüne)
+./zehirr app            # aynısı, simgesiz
+```
+
+Simge zehirr'i kendi penceresinde açar. Docker Desktop ve laboratuvar çalışmıyorsa önce onları başlatır; Docker son çalışmasından
+kalan dosyalara takıldıysa onarım önerir. Pencere, Edge, Chrome, Chromium, Brave ya da Vivaldi'nin uygulama modudur; Firefox'ta bu yok. Bayraklar ve
+dersler tarayıcı başına saklanır: Oyna sayfasındaki **İlerlememi kaydet** onları yanında taşır. Pencereyi kapatmak laboratuvarı
+durdurmaz; `./zehirr stop` durdurur.
+
 **Bir şey ters gittiğinde ya da yeni sürüm çıktığında** (Python 3.9 ya da üstü gerekir):
 
 ```bash

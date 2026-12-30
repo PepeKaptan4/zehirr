@@ -1,6 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Restart a Docker Desktop that hangs or stumbles over files of its last run (Windows).
+#   -SocketsOnly   leave WSL alone: enough for leftover socket files, and other WSL distributions keep running
+param([switch]$SocketsOnly)
 Write-Host "Stopping Docker Desktop..."
 Stop-Process -Name "Docker Desktop", "com.docker.backend", "com.docker.build" -Force -ErrorAction SilentlyContinue
-wsl --shutdown
+if (-not $SocketsOnly) { wsl --shutdown }
 Start-Sleep -Seconds 4
 # A crashed Docker leaves socket files behind that Windows can neither open nor delete ("The file cannot be
 # accessed by the system"). They hold no data. Delete what can be deleted; otherwise rename the folder, and
@@ -26,3 +30,4 @@ for ($i = 0; $i -lt 60; $i++) {
     if ($LASTEXITCODE -eq 0) { Write-Host "DOCKER_READY"; docker version --format "Server {{.Server.Version}}"; exit 0 }
 }
 Write-Host "DOCKER_NOT_READY"
+exit 1

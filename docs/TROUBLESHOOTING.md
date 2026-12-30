@@ -109,10 +109,12 @@ dashboard stops answering; a measurement script times out.
 
 **What helped:** restart Docker Desktop. On Windows, `scripts/fix-docker.ps1` stops it, removes the
 sockets it leaves behind and starts it again, then waits until the engine answers. Start the lab
-again afterwards (`scripts/start.ps1`); nothing is lost, models stay downloaded.
+again afterwards (`scripts/start.ps1`); nothing is lost, models stay downloaded. The script also shuts down WSL, with every
+other distribution that runs in it; `-SocketsOnly` leaves WSL alone, and is enough for the case below. `zehirr app` recognises
+that case and offers the repair as a button.
 
-**When it will not start at all** and its log ends with a socket that "cannot be accessed by the system", a crashed Docker left
-socket files that Windows can't delete either. The same script then renames the folder they are in
+**When it will not start at all** and its log ends with a socket that "cannot be accessed by the system", the last run left
+socket files, sometimes also after Docker was closed properly, that Windows can't delete either. The same script then renames the folder they are in
 (`Docker\run.stale-<date>` or `docker-secrets-engine.stale-<date>` under `%LOCALAPPDATA%`) and Docker makes a new one. The old folders hold no
 data. Do not use "Reset to factory defaults" for this: it deletes the models and every match.
 

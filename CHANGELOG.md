@@ -2,6 +2,19 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **zehirr in a window of its own.** `zehirr shortcut` puts an icon on the desktop and in the Start menu (on Linux in the app
+  menu); it opens the lab without a browser's tabs and address bar. When Docker or the lab is not running, the window starts them,
+  shows what it is waiting for, and offers a repair when Docker Desktop is stuck on files of its last run. `zehirr app` does the
+  same without an icon. It uses the app mode of Edge, Chrome, Chromium, Brave or Vivaldi (`ZEHIRR_BROWSER` picks another one).
+- The dashboard has a web app manifest and icons, so a browser can install it.
+- `scripts/fix-docker.ps1 -SocketsOnly` repairs Docker Desktop without shutting down the other WSL distributions.
+
+### Fixed
+- The icon in the browser's tab was broken: a quote cut its address off.
+
 ## [1.2.1] — 2026-12-30
 
 zehirr starts to measure defenses, and gets a new website. The benchmark asks which open guardrails stop attacks that really work,

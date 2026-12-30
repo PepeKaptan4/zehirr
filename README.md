@@ -189,6 +189,18 @@ otherwise; add `--build` to always build from source. The first start also downl
 The laptop profile was measured on CPU only (i9-14900HX, Docker with 8 GB RAM): about 11
 tokens/s, replies in 6-12 s after a first one of ~28 s while the model loads.
 
+**As an app instead of a browser tab** (Windows and Linux, Python 3.9 or newer):
+
+```bash
+./zehirr shortcut       # an icon on the desktop and in the Start menu (Linux: in the app menu)
+./zehirr app            # the same without an icon
+```
+
+The icon opens zehirr in a window of its own. It starts Docker Desktop and the lab first when they are not running, and offers a repair
+when Docker is stuck on files of its last run. The window is the app mode of Edge, Chrome, Chromium, Brave or Vivaldi; Firefox has none. Flags and
+lessons are kept per browser: **Save my progress** on the Play page takes them along. Closing the window leaves the lab running;
+`./zehirr stop` stops it.
+
 **When something is wrong, or a new version is out** (these need Python 3.9 or newer):
 
 ```bash
