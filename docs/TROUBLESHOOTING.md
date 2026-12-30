@@ -101,6 +101,24 @@ Going back is the same command without the variable. The containers are replaced
 matches and uploads stay. A small forwarder (`door`) then publishes the dashboard, because Docker can't
 publish a port of a closed network. Plugins that call the internet do not work in this mode.
 
+## The desktop program
+
+It is a window around the same lab: it starts Docker Desktop, runs `docker compose` with the files it brought along, and shows the dashboard.
+
+- **Its folder** is `%LOCALAPPDATA%\io.github.pepekaptan4.zehirr\lab` (Linux: `~/.local/share/io.github.pepekaptan4.zehirr/lab`). Your own bots go into
+  `bots/`, packs into `packs/`, settings into a file named `.env`, with the names from [.env.example](../.env.example). An update keeps them.
+- **It shares the lab with a cloned repository** on the same computer: same models, same matches; the `bots/` and `packs/` of
+  whichever of the two started it last. Only the flags and lessons are separate,
+  because the browser keeps those: **Save my progress** on the Play page takes them along.
+- **When port 8080 is taken** it uses the next free one and keeps it.
+- **To remove everything**, uninstall zehirr, then delete what Docker holds. This deletes the models, your matches and uploads for good:
+
+```
+docker compose -p zehirr down
+docker volume rm zehirr-ollama zehirr_core-data zehirr_hf-cache
+docker image prune -a      # every image that no container uses, also those of other projects
+```
+
 ## Docker Desktop stops responding
 
 **What it looks like:** `docker` commands hang or fail with
@@ -110,7 +128,7 @@ dashboard stops answering; a measurement script times out.
 **What helped:** restart Docker Desktop. On Windows, `scripts/fix-docker.ps1` stops it, removes the
 sockets it leaves behind and starts it again, then waits until the engine answers. Start the lab
 again afterwards (`scripts/start.ps1`); nothing is lost, models stay downloaded. The script also shuts down WSL, with every
-other distribution that runs in it; `-SocketsOnly` leaves WSL alone, and is enough for the case below. `zehirr app` recognises
+other distribution that runs in it; `-SocketsOnly` leaves WSL alone, and is enough for the case below. The desktop program recognises
 that case and offers the repair as a button.
 
 **When it will not start at all** and its log ends with a socket that "cannot be accessed by the system", the last run left

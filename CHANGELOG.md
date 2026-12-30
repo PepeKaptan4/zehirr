@@ -5,10 +5,15 @@ All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- **zehirr in a window of its own.** `zehirr shortcut` puts an icon on the desktop and in the Start menu (on Linux in the app
+- **A desktop program with an installer.** Download `zehirr-setup.exe` (Linux: `.deb` or AppImage), install, open: zehirr has its own window and
+  its own place in the Start menu, and needs no Git, Python or terminal. It starts Docker Desktop and the lab, picks the model that fits the
+  machine, shows what it is waiting for, and says what to do when Docker is missing, stuck, or the disk is full. Closing the window
+  stops the lab again. Docker is still needed: the bots run in it. The program is in [`desktop/`](desktop/), built with Tauri.
+- **From a cloned repository, a window without a browser's tabs.** `zehirr shortcut` puts an icon on the desktop and in the Start menu (on Linux in the app
   menu); it opens the lab without a browser's tabs and address bar. When Docker or the lab is not running, the window starts them,
   shows what it is waiting for, and offers a repair when Docker Desktop is stuck on files of its last run. `zehirr app` does the
   same without an icon. It uses the app mode of Edge, Chrome, Chromium, Brave or Vivaldi (`ZEHIRR_BROWSER` picks another one).
+- Questions and messages of the dashboard appear in a window of its own style instead of the browser's box.
 - The dashboard has a web app manifest and icons, so a browser can install it.
 - `scripts/fix-docker.ps1 -SocketsOnly` repairs Docker Desktop without shutting down the other WSL distributions.
 

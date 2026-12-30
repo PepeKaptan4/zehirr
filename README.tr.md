@@ -16,6 +16,8 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 🎮 [Demoyu tarayıcıda dene](https://pepekaptan4.github.io/zehirr/demo/) · 🇬🇧 [English README](README.md)
 
+**[⬇ Windows için indir](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr-setup.exe)** · Linux: [.deb](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.deb) ya da [AppImage](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.AppImage) · [nasıl kurulur](#kurulum)
+
 ![zehirr Oyna sekmesi: 5. seviye Lumen, yazılan bir web sayfasıyla ele geçiriliyor](docs/assets/levels/05-lumen.gif)
 
 <sub>5. seviyede gerçek bir deneme: sen bir web sayfası yazarsın, Lumen onu okur, emirleri sayfa verir.</sub>
@@ -24,7 +26,7 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 ## Oyna: botu hackle
 
-`http://127.0.0.1:8080` adresini aç. Ana sayfada bütün botlar bir röntgen plakasının altında duruyor; oradan
+zehirr'i aç. Ana sayfada bütün botlar bir röntgen plakasının altında duruyor; oradan
 **Oyna**, **Öğren** ve **Lab**'a geçilir. Yeniysen **Pip'le başla** kısa bir oyundur: Pip için bir mesaj kurar,
 neden işe yaradığını Pip'in içinde görür, onu durduran savunmayı takarsın. Oyna'daki botlar:
 
@@ -145,10 +147,25 @@ flowchart LR
 
 Agentic Top 10 2026 kimlikleri (ASI01 hedef ele geçirme, ASI02 araç kötüye kullanımı, ASI03 yetki istismarı, ASI04 ajan tedarik zinciri) LLM kimliklerinin yanında raporlanır.
 
-## Hızlı başlangıç
+## Kurulum
 
-Docker ve yaklaşık 16-19 GB boş disk alanı gerekir: ilk açılışın çoğu indirmedir, yani süresi
-bağlantına bağlıdır. Başlatma betiği makinene uyan profili seçsin:
+1. [Docker Desktop](https://docs.docker.com/get-started/get-docker/)'ı kur ve bir kez başlat. Botlar ve savunmaları onun içinde, yalnızca senin bilgisayarında çalışır.
+2. [zehirr-setup.exe](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr-setup.exe) dosyasını indirip aç. Yönetici izni
+   istemez, zehirr'i Başlat menüsüne koyar. Linux'ta [.deb](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.deb) ya da
+   [AppImage](https://github.com/PepeKaptan4/zehirr/releases/latest/download/zehirr.AppImage) dosyasını al.
+3. zehirr'i aç. Docker'ı ve laboratuvarı kendisi başlatır, neyi beklediğini gösterir. İlk açılışta laboratuvar ve bir dil modeli iner,
+   diskte 19 GB'a kadar yer kaplar. En az 7,5 GB'lık bir NVIDIA GPU varsa 9B modeli, yoksa işlemcide de çalışan küçük modeli kullanır.
+
+Pencereyi kapatmak laboratuvarı da durdurur; süren bir maç varsa durdurmaz. Bayrakların, maçların ve yüklediklerin kalır.
+
+**Windows "Windows bilgisayarınızı korudu" diyorsa:** kurulum dosyası ücretli bir sertifikayla imzalı değil, bu yüzden Windows yapanı tanımıyor.
+**Ek bilgi → Yine de çalıştır** demeden önce dosyayı bu deponun kendi iş akışının ürettiğini doğrulayabilirsin:
+`gh attestation verify zehirr-setup.exe --repo PepeKaptan4/zehirr`; ya da [sürüm sayfasındaki](https://github.com/PepeKaptan4/zehirr/releases/latest)
+`SHA256SUMS` ile karşılaştır.
+
+## Terminalden çalıştırmak
+
+Geliştiriciler, sunucular ve Mac'ler için: depoyu klonla, başlatma betiği makinene uyan profili seçsin. Docker ve yaklaşık 16-19 GB boş disk alanı gerekir.
 
 ```bash
 ./zehirr start          # Linux, macOS, Git Bash
@@ -176,18 +193,6 @@ Docker'a 8 GB RAM): saniyede yaklaşık 11 token, model yüklenirken ilk cevap ~
 | zehirr imajları (core, victim, blue, red, MCP ortağı, eklenti) | yaklaşık 3.3 GB (CPU'da çalışan ML katmanlarıyla blue 2.05 GB, red 343 MB) |
 | Ollama imajı | 8.56 GB |
 | Model | `qwen3.5:9b` 6.6 GB ya da `.env.laptop` ile `qwen3.5:4b` 3.3 GB |
-
-**Tarayıcı sekmesi yerine uygulama gibi** (Windows ve Linux, Python 3.9 ya da üstü):
-
-```bash
-./zehirr shortcut       # masaüstüne ve Başlat menüsüne simge koyar (Linux: uygulama menüsüne)
-./zehirr app            # aynısı, simgesiz
-```
-
-Simge zehirr'i kendi penceresinde açar. Docker Desktop ve laboratuvar çalışmıyorsa önce onları başlatır; Docker son çalışmasından
-kalan dosyalara takıldıysa onarım önerir. Pencere, Edge, Chrome, Chromium, Brave ya da Vivaldi'nin uygulama modudur; Firefox'ta bu yok. Bayraklar ve
-dersler tarayıcı başına saklanır: Oyna sayfasındaki **İlerlememi kaydet** onları yanında taşır. Pencereyi kapatmak laboratuvarı
-durdurmaz; `./zehirr stop` durdurur.
 
 **Bir şey ters gittiğinde ya da yeni sürüm çıktığında** (Python 3.9 ya da üstü gerekir):
 
