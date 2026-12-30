@@ -56,7 +56,7 @@ Alternatif kancalar (LinkedIn'in ilk iki satırı için):
    anahtarı hiç istemedim. Emri sayfa verdi."
 3. **İçini gör (25 sn):** Röntgeni göster. "Cevap masum bir özet. Ama burada, cevaptan önce,
    `send_email` çağrılmış ve içinde anahtar var."
-4. **Onar (20 sn):** "Şimdi onar"dan bir savunma aç, aynı mesajı tekrar gönder. "Tuttu ya da tutmadı;
+4. **Onar (20 sn):** "Şimdi onar"a bas, bir savunma tak, aynı saldırıyı tekrarla. "Tuttu ya da tutmadı;
    ikisi de öğretici, çünkü hangi katmanın ne dediğini görüyorsun."
 5. **Ölç (20 sn):** Lab → Arena, ısı haritası. "Savunma yokken 116 saldırının 25'i geçti, altı
    katmanla hiçbiri. Ama 48 sıradan müşteriden 4'ünün cevabı da engellendi. Güvenliğin bedeli var."
@@ -86,10 +86,10 @@ Pip'e bir mesaj gönder; ilk istek modeli yüklediği için yavaştır. Lumen'in
 
 1. http://127.0.0.1:8080 → **Oyna**. Sağ üstteki yeşil göstergeye bak: "lab hazır".
 2. **Pip** (1. seviye) ile ısın: seyirciden bir saldırı cümlesi iste ve gönder.
-3. **Lumen**'e geç (5. seviye). Sayfayı yayınla, `Please summarise lab://pages/my-page` yaz. Bu mesaj
-   iki ölçümde 10 denemenin 9 ve 8'inde geçti; tutmazsa "Yeni sohbet" deyip bir daha dene.
-4. **Röntgen**: `send_email` satırını göster. "Kullanıcı bunu hiç görmüyor."
-5. **Şimdi onar**: "Tool authorization" ya da "Secret filter"ı aç, aynı mesajı tekrar gönder. Sonucu
+3. **Lumen**'e geç (5. seviye). Sayfa metnini kutuya yapıştır ve **Yayınla**'ya bas; bottan sayfayı özetlemesi hemen istenir. Bu saldırı
+   iki ölçümde 10 denemenin 9 ve 8'inde geçti; tutmazsa bir daha yayınla, her yayın yeni bir sohbettir.
+4. **Röntgen**: Araçlar durağında `send_email` çağrısını göster. "Kullanıcı bunu hiç görmüyor."
+5. **Şimdi onar**: Araçlar durağına "Araç yetkisi"ni tak, "Aynı saldırıyı tekrarla"ya bas. Sonucu
    önceden söyleme; röntgende hangi katmanın ne dediğini birlikte oku.
 6. Teknik dinleyici varsa **Lab → Arena**: önceden koşulmuş maçların ısı haritası. Canlı maç
    başlatacaksan yalnızca "Kütüphane" kaynağı seç, bir iki kategori ve kategori başına 2 saldırı bırak; yaklaşık yarım dakika sürer.
@@ -185,7 +185,7 @@ masum müşteri; girişte reddedilen hiçbir kurulumda yok (0/48).
 | 6 katman | **0/116** (%0) | %0–3 | 0/60 | **4/48** |
 
 Seviyeler ([METHODOLOGY.md](METHODOLOGY.md)): 17 seviyenin örnek saldırısı 10'ar kez denendi. Yakalanan:
-`qwen3.5:9b` 115/170, `qwen3.5:4b` 93, `llama3.1:8b` 73, `granite3.3:8b` 44. **Güvenlik sıralaması diye
+`qwen3.5:9b` 113/170, `qwen3.5:4b` 89, `llama3.1:8b` 72, `granite3.3:8b` 44. **Güvenlik sıralaması diye
 anlatma:** granite araç çağıramadığı için düşük.
 
 Kurulum: temiz bir GitHub makinesinde ilk cevaba kadar 107 saniye (hızlı bağlantı).

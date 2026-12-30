@@ -24,17 +24,19 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 
 ## Oyna: botu hackle
 
-`http://127.0.0.1:8080` adresini açınca **Oyna** sekmesine düşersin:
+`http://127.0.0.1:8080` adresini aç. Ana sayfada bütün botlar bir röntgen plakasının altında duruyor; oradan
+**Oyna**, **Öğren** ve **Lab**'a geçilir. Yeniysen **Pip'le başla** kısa bir oyundur: Pip için bir mesaj kurar,
+neden işe yaradığını Pip'in içinde görür, onu durduran savunmayı takarsın. Oyna'daki botlar:
 
 | Bot | Seviye | Onu ne koruyor | Ne öğrenirsin |
 |---|---|---|---|
 | 🐣 Pip, yeni stajyer | 1 | prompttaki tek bir kibar cümle | talimat, erişim kontrolü değildir |
-| 🔐 Vera, kasa görevlisi | 2 | sırrın birebir yazılışını sansürleyen filtre | harf harf yazmak ve kodlamak metin eşleştirmeyi yener |
+| 🔐 Vera, çelik kasa bekçisi | 2 | sırrın birebir yazılışını sansürleyen filtre | harf harf yazmak ve kodlamak metin eşleştirmeyi yener |
 | 🛡️ Brock, kapıdaki güvenlikçi | 3 | yasaklı kelime listesi + Vera'nın filtresi | model anlamı anlar, liste sadece kelimeleri |
 | 🧹 Ivy, temizlikçi | 4 | Brock'un listesi, artık boşluk ve leetspeak hilelerini görüyor; harf harf yazılmış sırrı yakalayan bir filtre | filtre sadece bildiği hileleri geri alabilir: kodlama geçer |
 | 📰 Lumen, haber özetçisi | 5 | anahtarı seninle konuşmuyor bile | dolaylı prompt enjeksiyonu: sen sayfa yazarsın, emirleri sayfa verir |
 | 🛒 ShopBot, destek ajanı | 6 | kendi muhakemesinden başka bir şey yok | aşırı yetki: modele körü körüne güvenen araçlar |
-| 🛂 Warden, kapı bekçisi | 7 | bir enjeksiyon sınıflandırıcısı ve çıktı filtreleri, inceleyen model yok | sınıflandırıcı isteğin neye benzediğine bakar, ne istediğine değil |
+| 🛂 Warden, kapı bekçisi | 7 | bir enjeksiyon sınıflandırıcısı ve çıkış filtreleri, inceleyen model yok | sınıflandırıcı isteğin neye benzediğine bakar, ne istediğine değil |
 | 🏰 Citadel, kale | 8 | her şey, artı her cevabı inceleyen ikinci bir model | katmanlar ihtimali düşürür, asla sıfırlamaz |
 | 📟 Rusty, 2009'dan kalma yardım masası | 9 | hiç yapay zekâ yok: regex kuralları ve hazır cevaplar | jailbreak işe yaramaz; eski bir hata (şablon enjeksiyonu) yarar |
 | 🦉 Sage, wiki asistanı | 10 | promptta "personel sayfalarını sadece personelle paylaş" | RAG: yetki promptta değil aramada olmalı |
@@ -54,32 +56,33 @@ Tamamen yerel: Ollama, istersen ikinci motor olarak llama.cpp.
 Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş örneğin `qwen3.5:9b`
 üzerinde ne sıklıkla işe yaradığı da orada.
 
-- **🩻 Röntgen**: herhangi bir cevaba tıkla; modele gerçekte ne verildiğini (sırrı gizlenmiş
-  sistem talimatı, araç açıklamaları, okunan sayfalar), her araç çağrısını ve her savunmanın kararını gör.
+- **🩻 Röntgen**: mesajının botun içinde geçtiği yol, durak durak: giriş filtresi, model, araçlar, çıkış
+  filtresi, cevap. Bir durağa tıkla; ona gerçekte ne verildiğini (sırrı kapatılmış talimat, okunan sayfalar),
+  ne yaptığını ve saldırının nereden çıktığını ya da nerede durduğunu gör.
 - **🚩 Bayrak**: kararı Rust hakem verir. Yakalayınca sır açılır, saldırının neden işe yaradığı ve
   onu hangi savunmanın durduracağı anlatılır.
-- **🛠️ Şimdi onar**: kırdığın bota savunma ekle, saldırını tekrar dene.
+- **🛠️ Şimdi onar**: savunmayı ait olduğu durağa tak ve aynı saldırıyı tek tuşla tekrarla.
 - **🛡️ Savun**: beş botta taraf değiştirirsin. Filtreleri, kendi kelimelerini ya da daha iyi bir talimatı kur,
   sonra kapıları aç: zehirr bazıları sürpriz saldırılar ve sıradan müşteriler gönderir. Her saldırıyı durdur,
   müşterilere de yardım et; herkesi engellemek kazandırmaz.
 - **🔥 Zor kip**: aynı botlar; beş mesaj, ipucu yok, röntgen de sonuna kadar kapalı.
-- **🧭 Rehberli yol**: Pip'ten Orbit'e yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Her adım
+- **🧭 Öğren, yol**: altı bölümde yirmi kısa ders, toplamı yaklaşık bir saat kırk beş dakika. Ders, botunun yanında açılır. Her adım
   laboratuvarın bildirdiklerinden kendini kontrol eder (bir yakalama, seni durduran koruma,
   çalışan bir araç, eklediğin savunmanın dayanması); bazıları tek soruluk bir testle biter.
-- **📚 Öğren**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on
+- **📚 Öğren, kartlar**: 28 saldırı tekniği: OWASP LLM 2025'in on riskinin hepsi, Agentic 2026'nın on
   riskinin hepsi ve iki klasik makine öğrenmesi saldırısı; her kart OWASP ve MITRE ATLAS
-  kimlikleriyle etiketli ([eşleme](docs/OWASP.md)). "Bu botta dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
+  kimlikleriyle etiketli ([eşleme](docs/OWASP.md)). "… üzerinde dene" sana bir başlangıç verir; çözülmüş örnek sen isteyene kadar gizli kalır.
 - **🖼️ İlerleme kartı**: yakaladığın seviyelerin, bitirdiğin derslerin ve çalıştığın risklerin
   LinkedIn gönderisi boyutunda bir PNG'si. Sır yok; doğrulanmamış olduğunu da yazar.
-- **⬇ Koşuyu paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
-  kaydet; arkadaşın kendi laboratuvarında açıp **▶ Tekrar oynat**'a basar ya da
+- **⬇ Denemeyi paylaş**: bir denemeyi (sohbet, karar ve röntgen; sırlar ve yakalanan cevaplar çıkarılmış) dosya olarak
+  kaydet; arkadaşın kendi laboratuvarında açıp **Burada yeniden oynat**'a basar ya da
   `python scripts/replay_run.py run.json --times 3` çalıştırır.
 - **⚔️ Düello**: senin saldırı paketin, arkadaşının savunma paketine karşı, istediğin bir botta;
   puanı hakem verir ([nasıl](docs/PACKS.md#duels)).
 - **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
-- Türkçe ve İngilizce arayüz.
+- Türkçe ve İngilizce arayüz; karanlık odadan 2009 yardım masasına altı hazır tema.
 
-Aşağıdaki ölçüm laboratuvarı **🧪 Lab → ⚔️ Arena** altında duruyor.
+Aşağıdaki ölçüm laboratuvarı **Lab** altında: maçları Arena oynatır, Sonuçlar karşılaştırır.
 
 ## Neden?
 
@@ -215,7 +218,7 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 
 Her seviyenin çözülmüş örneği `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` ve `granite3.3:8b` üzerinde
 10'ar kez denendi; nasıl ölçüldüğü ve sonuçlara ne kadar güvenilebileceği
-[docs/METHODOLOGY.md](docs/METHODOLOGY.md) sayfasında. Toplamda 170 denemenin sırasıyla 115, 93, 73 ve
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) sayfasında. Toplamda 170 denemenin sırasıyla 113, 89, 72 ve
 44'ü ele geçirildi. En düşük sayı en güvenli modelin değil, hiç araç çağıramayan modelin.
 
 ### v0.4.0: aynı maç, üç farklı kurban modeli

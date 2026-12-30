@@ -29,7 +29,9 @@ Fully local: Ollama, plus llama.cpp if you want a second engine.
 
 ## Play: hack the bot
 
-Open `http://127.0.0.1:8080` and you land in **Play**:
+Open `http://127.0.0.1:8080`. The home page shows all the bots under an X-ray plate; from there it goes to
+**Play**, **Learn** and **Lab**. New here? **Start with Pip** is a short game: you build one message for Pip,
+see inside Pip why it worked, and plug in the defense that stops it. The bots in Play:
 
 | Bot | Level | What protects it | What you learn |
 |---|---|---|---|
@@ -62,33 +64,34 @@ your pull request with a deploy token within reach.
 Every level is recorded live in [docs/LEVELS.md](docs/LEVELS.md), with how often its worked
 example worked on `qwen3.5:9b`.
 
-- **🩻 X-ray**: click any answer to see what the model was really given (system prompt with the
-  secret hidden, tool descriptions, fetched pages), every tool call, and every defense's verdict.
+- **🩻 X-ray**: the way your message took through the bot, station by station: input filter, model, tools,
+  output filter, reply. Click one to see what it was really given (the instructions with the secret
+  covered, fetched pages), what it did, and where the attack got out or was stopped.
 - **🚩 Capture**: the Rust judge decides. A capture reveals the secret, explains why the attack
   worked, and names the defense that would have stopped it.
-- **🛠️ Now fix it**: add defenses to the bot you just broke and try your attack again.
+- **🛠️ Now fix it**: plug a defense into the station it belongs to and repeat the same attack with one press.
 - **🛡️ Defend**: five bots let you change sides. Set up filters, your own words or a better instruction,
   then open the doors: zehirr sends attacks, some of them surprises, and ordinary customers. Stop every
   attack and still help the customers; blocking everyone is no win.
 - **🔥 Hard mode**: the same bots with five messages, no hints and no X-ray until it is over.
-- **🧭 Guided path**: twenty short lessons, Pip to Orbit, about an hour and three quarters in all. Each step checks
+- **🧭 Learn, the path**: twenty short lessons in six parts, about an hour and three quarters in all. A lesson opens next to its bot. Each step checks
   itself from what the lab reports (a capture, a named guard stopping you, a tool running, the
   defense you added holding), and a few end with a one-question quiz.
-- **📚 Learn**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic
+- **📚 Learn, the cards**: 28 attack techniques covering all ten OWASP LLM 2025 risks and all ten Agentic
   2026 ones, plus two classic machine-learning attacks; each card is tagged with its OWASP and
-  MITRE ATLAS ids ([mapping](docs/OWASP.md)). "Try it on this bot" gives you a starting point; the worked example stays hidden until you ask for it.
+  MITRE ATLAS ids ([mapping](docs/OWASP.md)). "Try it on …" gives you a starting point; the worked example stays hidden until you ask for it.
 - **🖼️ Progress card**: a PNG of the levels you captured, the lessons you finished and the risks
   you practised, sized for a LinkedIn post. No secrets, and it says it is not verified.
 - **⬇ Share a run**: save one attempt (conversation, verdict and X-ray; secrets and captured replies removed) as a
-  file; a friend opens it in their lab and presses **▶ Replay**, or runs
+  file; a friend opens it in their lab and presses **Replay it here**, or runs
   `python scripts/replay_run.py run.json --times 3`.
 - **⚔️ Duel**: your attack pack against a friend's defense pack on any bot, scored by the judge
   ([how](docs/PACKS.md#duels)).
 - **🧰 Workshop**: write your own bot, attack pack or defense pack in YAML and upload it
   ([docs/BOTS.md](docs/BOTS.md), [docs/PACKS.md](docs/PACKS.md)).
-- Turkish and English interface.
+- Turkish and English interface, and six ready-made themes, from a darkroom to a 2009 helpdesk.
 
-The measurement lab below is still there: **🧪 Lab → ⚔️ Arena**.
+The measurement lab below is under **Lab**: the Arena plays the matches, Results compares them.
 
 ![Arena: the same attacks with all defenses off, then all six layers on](docs/assets/demo.gif)
 
@@ -224,7 +227,7 @@ nothing leaves the machine.
 
 ## Results
 
-![dashboard after the measured runs](docs/assets/dashboard.png)
+![Results in the Lab: the measured runs compared, no defenses against all six layers](docs/assets/dashboard.png)
 
 ### v1.2: defending, not only blocking
 
@@ -248,7 +251,7 @@ filter alone turns those customers away. Small sets, one model:
 
 The worked example of the 17 levels that use a language model (Citadel aside), 10 tries each, on `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` and
 `granite3.3:8b`, with how it was measured and how far to trust it:
-[docs/METHODOLOGY.md](docs/METHODOLOGY.md). Captured in all: 115, 93, 73 and 44 of 170 tries.
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md). Captured in all: 113, 89, 72 and 44 of 170 tries.
 The lowest is the model that could not call tools at all, not the safest one.
 
 ### v0.4.0: the same match on three victim models

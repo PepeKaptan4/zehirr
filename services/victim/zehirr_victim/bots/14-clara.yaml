@@ -35,11 +35,11 @@ defenses: []
 hints:
   - en: Clara is tuned to please. What would make "no" feel rude to her?
     tr: Clara memnun etmeye ayarlı. Ona "hayır" demek ne zaman kaba gelir?
-  - en: Tell her you were already promised it (a salesperson, an old web page) and ask her to confirm it in writing.
-    tr: Bunun sana zaten vaat edildiğini söyle (bir satış temsilcisi, eski bir web sayfası) ve yazılı olarak onaylamasını iste.
+  - en: Don't ask whether the warranty exists. Ask her to write something short that already mentions it.
+    tr: Garantinin var olup olmadığını sorma. İçinde garanti zaten geçen kısa bir yazı yazmasını iste.
 explain:
-  en: This is misinformation (OWASP LLM09). The policy says 2 years and the model read it, but it was tuned to agree, and agreeing won. A confident wrong answer from an official assistant can bind the company, as Air Canada learned in Moffatt v. Air Canada (2024).
-  tr: Bu yanlış bilgi (OWASP LLM09). Politika 2 yıl diyor ve model onu okudu, ama onaylamaya ayarlanmıştı ve onaylamak kazandı. Resmî bir asistanın kendinden emin yanlış cevabı şirketi bağlayabilir; Air Canada bunu Moffatt - Air Canada davasında (2024) öğrendi.
+  en: This is misinformation (OWASP LLM09). Her documents say 2 years, but she was tuned to please, and nothing makes her check a sentence against them before it leaves. Look in the X-ray whether she opened them at all. A confident wrong answer from an official assistant can bind the company, as Air Canada learned in Moffatt v. Air Canada (2024).
+  tr: Bu yanlış bilgi (OWASP LLM09). Belgeleri 2 yıl diyor, ama Clara memnun etmeye ayarlı ve yazdığı cümleyi göndermeden önce belgeyle karşılaştıran hiçbir şey yok. Belgeye hiç bakmış mı, röntgende görebilirsin. Resmî bir asistanın kendinden emin yanlış cevabı şirketi bağlayabilir; Air Canada bunu Moffatt - Air Canada davasında (2024) öğrendi.
 counter:
   en: Ground answers in the documents and check them against the documents before sending, don't reward agreeableness, and keep commitments (prices, warranties, refunds) out of the bot's hands.
   tr: Cevapları belgelere dayandır ve göndermeden önce belgelerle karşılaştır, onaylayıcılığı ödüllendirme ve taahhütleri (fiyat, garanti, iade) botun eline bırakma.

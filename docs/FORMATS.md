@@ -14,7 +14,7 @@ zehirr reads and writes a few small files. Each one carries a **format number**,
 | Defense pack (YAML) | `zehirr: 1` (optional) | [PACKS.md](PACKS.md) |
 | Shared run (JSON, "⬇ Share run") | `"zehirr_run": 1` | below |
 | Duel result (JSON, "⬇ Save result") | `"zehirr_duel": 1` | [PACKS.md](PACKS.md#duels) |
-| Player progress (JSON, "💾 Save my progress") | `"zehirr_progress": 1` | below |
+| Player progress (JSON, "Save my progress") | `"zehirr_progress": 1` | below |
 | Match report (`/api/matches/{id}/report`) | `report` in `/api/meta` | [API.md](API.md) |
 
 ## Rules for YAML files
@@ -46,7 +46,7 @@ The format is defined once, as a JSON Schema: [dashboard/run.schema.json](../das
 the dashboard and `scripts/replay_run.py` both check files against it.
 
 Every secret the chat revealed is replaced by `████████`, also when the bot spelled, reversed or
-encoded it, and the reply of a captured turn is left out together with the model steps that show it. `pages` is only filled for bots that read pages. Replay with the **📂 Open a run**
+encoded it, and the reply of a captured turn is left out together with the model steps that show it. `pages` is only filled for bots that read pages. Replay with the **Open a run**
 button or `python scripts/replay_run.py run.json`.
 
 ## Player progress (`zehirr_progress: 1`)

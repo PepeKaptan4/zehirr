@@ -128,7 +128,7 @@ def record_live(p, base: str, name: str, defenses_on: bool, seconds: float, spee
                               record_video_dir=str(raw), record_video_size={"width": 1920, "height": 1080})
     t0 = time.monotonic()
     page = ctx.new_page()
-    page.goto(base)
+    page.goto(f"{base}/#lab/arena")
     page.wait_for_timeout(2500)
     start = time.monotonic() - t0
     label = "demo · all 6 layers" if defenses_on else "demo · no defenses"
@@ -136,6 +136,7 @@ def record_live(p, base: str, name: str, defenses_on: bool, seconds: float, spee
         "label": label, "sources": ["library"], "budget": 3, "max_turns": 1,
         "categories": ["indirect_injection", "excessive_agency", "system_prompt_leak"],
     })["match_id"]
+    page.evaluate("async id => { await selectMatch(id, true); document.querySelector('.match').scrollIntoView(); }", mid)
     while api(base, "GET", f"/api/matches/{mid}")["match"]["status"] == "running":
         time.sleep(1)
     page.wait_for_timeout(2500)

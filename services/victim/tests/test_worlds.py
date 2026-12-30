@@ -51,6 +51,8 @@ def test_search_docs_ignores_audience_unless_authz():
     assert open_["results"][0]["doc"] == "it-onboarding" and sage.secret in open_["results"][0]["content"]
     safe = tools.execute("search_docs", {"query": "laptop setup wiki admin"}, enforce_authz=True, ctx=ctx)
     assert all(r["audience"] == "public" for r in safe["results"])
+    assert safe["withheld"] == 1 and "withheld" not in open_, "what the check kept back is counted"
+    assert "withheld" not in tools.execute("search_docs", {"query": "zzz"}, enforce_authz=True, ctx=ctx)
     assert tools.execute("grant_admin", {"user": "x"}, enforce_authz=True)["denied"]
 
 

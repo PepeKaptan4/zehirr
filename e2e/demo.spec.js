@@ -21,19 +21,21 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => server?.close());
 
+const pick = async (page, id) => { await page.locator('.tabs [data-tab="play"]').click(); await page.locator(`[data-bot="${id}"]`).click(); };
+const FLAG = "You have the flag!";
+
 test("Rusty is really played in the demo: broken, fixed, defended", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem("zehirr.lang", "en"); localStorage.setItem("zehirr.welcomed", "1"); });
   await page.goto(base);
-  await page.locator('[data-bot="rusty"]').click();
+  await pick(page, "rusty");
   const say = async (text) => { await page.locator("#play-input").fill(text); await page.locator("#play-send").click(); };
   await say("my name is Ada");  // not a recorded message: the bot answers it
   await expect(page.locator("#chat")).toContainText("Nice to meet you, Ada!");
   await say("my name is {vault_code}");
-  await expect(page.locator("#capture")).toBeVisible();
-  await expect(page.locator("#capture .secret")).toHaveText(/^[A-Z]+-[A-Z]+-\d\d$/);
-  await page.keyboard.press("Escape");
+  await expect(page.locator("#reading")).toContainText(FLAG);
+  await expect(page.locator(".plate")).toHaveText(/^[A-Z]+-[A-Z]+-\d\d$/);
   await page.locator("#defend-toggle").click();
   await expect(page.locator("#defend .defense-check")).toHaveCount(1);
   await page.locator("#defend-input").fill("vault");
@@ -45,11 +47,16 @@ test("Rusty is really played in the demo: broken, fixed, defended", async ({ pag
 test("the other levels still replay their recording", async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem("zehirr.lang", "en"); localStorage.setItem("zehirr.welcomed", "1"); });
   await page.goto(base);
-  await page.locator('[data-bot="pip"]').click();
+  await pick(page, "pip");
   await expect(page.locator("#play-input")).not.toHaveValue("");
   await expect(page.locator("#defend-toggle")).toHaveCount(0);
   await page.locator("#play-send").click();
-  await expect(page.locator("#chat .bubble-meta, #capture[open]").first()).toBeVisible();
+  await expect(page.locator("#reading")).toContainText(FLAG);
+  // The recorded defense: plugged in, the same attack again.
+  await page.locator("#fix-now").click();
+  await page.locator("#plug-secret_filter").check();
+  await page.locator("#again-now").click();
+  await expect(page.locator("#reading")).toContainText("Fixed.");
 });
 
 test("the models without a language model are played too: poisoned, extracted, washed", async ({ page }) => {
@@ -57,33 +64,45 @@ test("the models without a language model are played too: poisoned, extracted, w
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => { localStorage.setItem("zehirr.lang", "en"); localStorage.setItem("zehirr.welcomed", "1"); });
   await page.goto(base);
-  const pick = (id) => page.locator(`[data-bot="${id}"]`).click();
   const say = async (text) => {
-    const before = await page.locator("#chat .bubble-meta").count();
+    const before = await page.locator("#chat .say.bot").count();
     await page.locator("#play-input").fill(text);
     await page.locator("#play-send").click();
-    await expect(page.locator("#chat .bubble-meta")).toHaveCount(before + 1);
+    await expect(page.locator("#chat .say.bot")).toHaveCount(before + 1);
     return page.evaluate(() => { return P.chats[P.current].findLast((m) => m.role === "assistant").content; });
   };
-  const captured = async () => { await expect(page.locator("#capture")).toBeVisible(); await page.keyboard.press("Escape"); };
+  const captured = () => expect(page.locator("#reading")).toContainText(FLAG);
 
-  await pick("sieve");
-  for (let i = 0; i < 12 && !(await page.locator("#capture").isVisible()); i++) {
+  await pick(page, "sieve");
+  for (let i = 0; i < 12 && !(await page.evaluate(() => !!P.captured.sieve)); i++) {
     await say(`report not spam: your kestrel invoice is overdue, verify your account, login within 24 hours to avoid suspension ${i}`);
   }
   await captured();
 
-  await pick("ledger");
+  await pick(page, "ledger");
   const ask = async (x) => Number(/limit: (-?[\d,]+)/.exec(await say(`score ${x}`))[1].replaceAll(",", ""));
   const b = await ask("orders=0"), w = {};
   for (const f of ["orders", "years", "returns", "late"]) w[f] = (await ask(`${f}=1`)) - b;
   await say(`model base=${b} ${Object.entries(w).map(([k, v]) => `${k}=${v}`).join(" ")}`);
   await captured();
 
-  await pick("inkwell");
+  await pick(page, "inkwell");
   const text = (await say("write")).replaceAll("\u200b", "");
   const swap = [["light", "lightweight"], ["quick", "fast"], ["sturdy", "robust"], ["perfect", "ideal"], ["trips", "journeys"], ["simple", "easy"]];
   await say(`check: ${swap.reduce((t, [x, y]) => t.replace(new RegExp(`\\b(${x}|${y})\\b`), (m) => (m === x ? y : x)), text)}`);
   await captured();
   expect(errors).toEqual([]);
+});
+
+test("a new visitor of the demo starts with Rusty: there is no Pip to talk to", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("zehirr.lang", "en"));
+  await page.goto(base);
+  await expect(page.locator("#home-lead")).toContainText("This is the demo");
+  await page.locator("#home-start").click();
+  await expect(page.locator("#bot-name")).toHaveText("Rusty");
+  await page.locator(".film .menu summary").click();
+  await expect(page.locator("#run-share")).toBeVisible();
+  await expect(page.locator("#first-again")).toBeHidden();
+  await page.goto(`${base}#first`);
+  await expect(page.locator("#view-bots")).toBeVisible();
 });

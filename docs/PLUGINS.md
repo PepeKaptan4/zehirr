@@ -63,7 +63,7 @@ docker compose -f compose.yaml -f compose.gpu.yaml -f compose.tool-policy.yaml u
 ```
 
 Then `tool_policy` is in the list of defenses. Edit `policy.toml`, run the command again, and see in the
-defender's game (🛡️ Defend) whether your rules stop the attacks and still let the customers through.
+defender's game (**Defend** in Play) whether your rules stop the attacks and still let the customers through.
 
 ## Ideas
 

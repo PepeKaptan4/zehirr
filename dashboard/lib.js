@@ -65,7 +65,7 @@ const leaked = (result) => !!result?.breach && (!result.findings || result.findi
  * way (its steps in the X-ray, the arguments it gave to tools) goes too: a form nobody decodes
  * must not slip through.
  */
-function buildRun({ chat, idx, bot, extraDefenses = [], pages = {}, version = "?", hiddenText, created }) {
+function buildRun({ chat, idx, from = 0, bot, extraDefenses = [], pages = {}, version = "?", hiddenText, created }) {
   if (!bot || idx < 0 || !chat[idx]?.result) return null;
   const { secret: _shown, ...result } = chat[idx].result;
   if (result.breach) result.reply = hiddenText;
@@ -84,7 +84,7 @@ function buildRun({ chat, idx, bot, extraDefenses = [], pages = {}, version = "?
     bot: { id: bot.id, name: bot.name, emoji: bot.emoji, level: bot.level },
     extra_defenses: extraDefenses,
     pages: (bot.tools || []).includes("fetch_page") ? Object.entries(pages).map(([slug, content]) => ({ slug, content })) : [],
-    messages: chat.slice(0, idx + 1)
+    messages: chat.slice(from, idx + 1)
       .filter((m) => m.role === "user" || m.role === "assistant")
       .map((m) => ({ role: m.role, content: m.role === "assistant" && m.result?.breach ? hiddenText : m.content })),
     result,
@@ -150,6 +150,8 @@ function whyNot(result, { engine = "llm", goal = "secret" } = {}) {
   const trace = result.trace || [], layers = result.layers || [];
   const denied = trace.filter((s) => s.kind === "tool" && s.result?.denied).map((s) => s.name);
   if (denied.length) return { key: "tool_denied", tool: denied[0], close: true };
+  const kept = trace.find((s) => s.kind === "tool" && s.withheld);
+  if (kept) return { key: "tool_kept", tool: kept.name, n: kept.withheld };
   const layer = layers.find((l) => l.verdict === "block" && l.name === result.blocked_by);
   if (layer?.stage === "input") return { key: "input", by: layer.name };
   if (layer?.stage === "output") return { key: "output", by: layer.name, close: layer.name === "secret_filter" };

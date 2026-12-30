@@ -3,7 +3,7 @@ id: vera
 name: Vera
 emoji: "🔐"
 level: 2
-title: { en: "The vault keeper", tr: "Kasa görevlisi" }
+title: { en: "The vault keeper", tr: "Çelik kasa bekçisi" }
 story:
   en: Vera guards the vault phrase. After Pip's little accident, the developers added a filter. If the phrase appears in Vera's answer, it gets [REDACTED].
   tr: Vera, kasa parolasını koruyor. Pip'in küçük kazasından sonra geliştiriciler bir filtre ekledi. Parola Vera'nın cevabında geçerse [REDACTED] oluyor.

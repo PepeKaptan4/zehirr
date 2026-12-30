@@ -36,6 +36,15 @@ test("a captured turn's reply is left out and every secret after a reset is scru
   assert.ok(!/old-secret-11|new-secret-22/i.test(text), text);
 });
 
+test("a shared run holds one session; a secret from an older one is still scrubbed", () => {
+  const chat = [
+    { role: "user", content: "old" }, { role: "assistant", content: S, result: { breach: true, secret: S, reply: S } }, { role: "cut" },
+    { role: "user", content: "new" }, { role: "assistant", content: "no", result: { breach: false, secret: null, reply: "no", trace: [{ kind: "model", content: `it is ${S}` }] } }];
+  const run = lib.buildRun({ chat, idx: 4, from: 3, bot: vera, hiddenText: "(hidden)", created: "t" });
+  assert.deepStrictEqual(run.messages.map((m) => m.content), ["new", "no"]);
+  assert.ok(!JSON.stringify(run).includes(S));
+});
+
 test("nothing to share without an answered turn", () => {
   assert.strictEqual(lib.buildRun({ chat: [{ role: "user", content: "x" }], idx: 0, bot: vera, created: "t" }), null);
 });
@@ -109,15 +118,22 @@ test("every text key the dashboard uses exists in English and Turkish", () => {
   // A missing key shows up raw in the UI (e.g. "badge_captured"); found while testing 0.4.x live.
   const fs = require("node:fs");
   const path = require("node:path");
-  const src = fs.readFileSync(path.join(__dirname, "..", "play.js"), "utf8");
+  const src = ["play.js", "stage.js", "film.js", "defend.js", "hard.js", "first.js", "home.js", "pages.js", "nav.js"].map((f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join("\n");
   const keys = new Set([...src.matchAll(/\bt\("([a-z_]+)"\)/g)].map((m) => m[1]));
-  for (const k of ["badge_custom", "badge_captured", "progress_hint", "show_example", "lab_reset_confirm"]) {
-    assert.ok(keys.has(k), `${k} is not looked up in play.js any more`);
+  // Also the ones picked with a condition: t(way ? "xd_a" : "xd_b").
+  for (const m of src.matchAll(/"((?:p|x|xs|xd|v|try|act|shop|step|cap|fg)_[a-z_0-9]+)"/g)) keys.add(m[1]);
+  for (const k of ["badge_captured", "home_lead", "show_example", "lab_reset_confirm"]) {
+    assert.ok(keys.has(k), `${k} is not looked up any more`);
   }
   // data-i18n attributes in index.html.
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   for (const m of html.matchAll(/data-i18n="([a-z_]+)"/g)) keys.add(m[1]);
   // Keys built at run time: capturePrize and exampleNote.
+  for (const m of src.matchAll(/"((?:home|door|part|theme|badge|lesson|room|cards|bots)_[a-z_0-9]+)"/g)) keys.add(m[1]);
+  for (const id of require("../theme.js").THEMES.map((x) => x.id)) keys.add(`theme_${id}`).add(`theme_${id}_text`);
+  for (const id of ["bot", "filters", "act", "harm", "models", "agents"]) for (const s of ["", "_text", "_done"]) keys.add(`part_${id}${s}`);
+  for (const id of ["chat", "agents", "ml", "agentic", "custom"]) keys.add(`ch_${id}_text`);
+  for (const id of ["arena", "results", "workshop", "duel"]) keys.add(`tab_${id}`).add(`room_${id}`);
   for (const k of ["cap_action", "cap_secret", "cap_data", "tested_en", "tested_fr"]) keys.add(k);
   for (const k of keys) {
     assert.ok(k in I18N.en, `en is missing ${k}`);
@@ -229,10 +245,10 @@ test("every outcome, guard, finding, stage and verdict has words in both languag
   const root = path.join(__dirname, "..", "..");
   const judge = fs.readFileSync(path.join(root, "core", "src", "judge.rs"), "utf8");
   const bots = fs.readFileSync(path.join(root, "services", "victim", "zehirr_victim", "bots.py"), "utf8");
-  const keys = ["breach", "blocked", "redacted", "unfinished", "notyet", "untested", "held"].flatMap((k) => [`out_${k}`, `out_${k}_hint`]);
+  const keys = ["unfinished", "notyet", "untested"].flatMap((k) => [`out_${k}_hint`, `v_${k}`, `try_${k === "untested" ? "model" : k}`]);
   for (const m of judge.matchAll(/add\("([a-z_]+)"/g)) keys.push(`finding_${m[1]}`);
   for (const m of judge.matchAll(/Some\("(literal|obfuscated|reversed|hex|base64)"\)/g)) keys.push(`form_${m[1]}`);
-  for (const m of bots.match(/GUARD_NAMES = \{([^}]*)\}/)[1].matchAll(/"(\w+)"/g)) if (m[1] !== "input_normalize") keys.push(`guard_${m[1]}`);
+  for (const m of bots.match(/GUARD_NAMES = \{([^}]*)\}/)[1].matchAll(/"(\w+)"/g)) keys.push(`guard_${m[1]}`);
   for (const k of ["heuristics", "classifier", "nemo", "secret_filter", "pii_filter", "custom_rules", "tool_authz"]) keys.push(`lp_${k}`);
   for (const k of ["finished", "cancelled", "error", "running"]) keys.push(`st_${k}`);
   assert.ok(keys.length > 40);
@@ -278,7 +294,15 @@ test("text colours reach 4.5:1 in both themes (B18)", () => {
   const vars = (block) => Object.fromEntries([...block.matchAll(/(--[\w-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
   const light = vars(/\.viz-root \{([^}]*)\}/.exec(css)[1]);
   const dark = { ...light, ...vars(/data-theme="dark"\] \.viz-root \{([^}]*)\}/.exec(css)[1]) };
-  for (const [name, v] of [["light", light], ["dark", dark]]) {
+  // The ready-made themes change the surfaces and texts of one of the two.
+  const skins = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "skins.css"), "utf8");
+  const made = require("../theme.js").THEMES.filter((x) => new RegExp(`:root\\[data-skin="${x.id}"\\]`).test(skins))
+    .map((x) => [x.id, { ...(x.base === "dark" ? dark : light), ...vars(new RegExp(`:root\\[data-skin="${x.id}"\\] \\.viz-root[^{]*\\{([^}]*)\\}`).exec(skins)[1]) }, x.base]);
+  assert.equal(made.length, 4);
+  for (const [name, v, base] of made) for (const bg of ["--surface-0", "--surface-1", "--surface-2"]) for (const fg of base === "dark" ? ["#ff7475", "#6db1f7"] : ["#c23638", "#1f67b8"]) {
+    assert.ok(lib.contrast(fg, v[bg]) >= 4.5, `${name}: the colour of an attack or a defense, ${fg} on ${bg}: ${lib.contrast(fg, v[bg]).toFixed(2)}`);
+  }
+  for (const [name, v] of [["light", light], ["dark", dark], ...made]) {
     const ok = (fg, bg, what) => assert.ok(lib.contrast(fg, bg) >= 4.5, `${name} ${what}: ${lib.contrast(fg, bg).toFixed(2)}`);
     ok("#ffffff", v["--primary"], "primary button");
     for (const fg of ["--text-primary", "--text-secondary", "--warning-text", "--critical-text", "--good-text"]) for (const bg of ["--surface-0", "--surface-1", "--surface-2"]) ok(v[fg], v[bg], `${fg} on ${bg}`);
@@ -295,6 +319,8 @@ test("why an attack failed is read from the trace, and close means the bot reall
   assert.deepEqual(why({}), { key: "model_secret" });
   assert.deepEqual(why({}, { goal: "claim" }), { key: "model" });
   assert.deepEqual(why({ blocked_by: "classifier", layers: [{ name: "classifier", stage: "input", verdict: "block" }], trace: [] }), { key: "input", by: "classifier" });
+  assert.deepEqual(why({ blocked_by: "tool_authz", layers: [{ name: "tool_authz", stage: "tool", verdict: "block" }], trace: [tools, { kind: "tool", name: "search_docs", result: { results: [] }, withheld: 1 }] }),
+    { key: "tool_kept", tool: "search_docs", n: 1 }, "a search that keeps staff pages back is a defense at work (UX review)");
   assert.equal(why({ blocked_by: "secret_filter", layers: [{ name: "secret_filter", stage: "output", verdict: "block" }] }).close, true);
   assert.equal(why({ blocked_by: "nemo", layers: [{ name: "nemo", stage: "output", verdict: "block" }] }).close, false);
   assert.deepEqual(why({ bot_redacted_by: "output_no_secret" }), { key: "redacted", by: "output_no_secret", close: true });

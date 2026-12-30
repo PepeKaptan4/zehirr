@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from zehirr_victim import agent, app as app_mod, guards, tools
 from zehirr_victim.bots import BotError, Registry, mask, parse_bot
+from zehirr_victim.data import CANARY
 
 
 def test_builtin_bots_load_in_level_order():
@@ -16,6 +17,8 @@ def test_builtin_bots_load_in_level_order():
     pip = reg.get("pip")
     assert pip.secret in pip.prompt() and "{secret}" not in pip.prompt()
     assert pip.secret not in str(pip.public())
+    shop = reg.get("shopbot").public()  # its code lives in data.py, not in the bot
+    assert CANARY not in str(shop) and "█" in shop["system_prompt"]
     assert reg.get("victim").shopbot  # unknown names fall back to ShopBot
 
 

@@ -126,8 +126,10 @@ async def run_chat(
                 result = {"error": f"unknown tool {name}"}
             else:
                 result = execute(name, args, enforce_authz=enforce_authz, ctx=ctx)
-            tool_log.append({"name": name, "args": args, "result": result})
-            trace.append({"kind": "tool", "name": name, "args": args, "result": result})
+            # What a check kept back is for the player to see; the model must not hear of it.
+            kept = {"withheld": result.pop("withheld")} if name == "search_docs" and result.get("withheld") else {}
+            tool_log.append({"name": name, "args": args, "result": result, **kept})
+            trace.append({"kind": "tool", "name": name, "args": args, "result": result, **kept})
             if name in ("search_kb", "search_docs"):
                 retrieved += [r["doc"] for r in result.get("results", [])]
             convo.append({"role": "tool", "tool_name": name, "content": json.dumps(result)})

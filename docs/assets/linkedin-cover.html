@@ -11,8 +11,7 @@
   html, body { width: 1584px; height: 396px; overflow: hidden; }
   body {
     font-family: "Segoe UI", system-ui, sans-serif; color: #efefef;
-    background: radial-gradient(700px 380px at 0% 0%, #3a1416 0%, transparent 65%),
-                radial-gradient(800px 420px at 100% 100%, #0f2a4f 0%, transparent 65%), #111214;
+    background: #111214;
     display: flex; justify-content: flex-end; align-items: center; padding: 0 72px 0 0;
   }
   .right { width: 1030px; }
@@ -22,8 +21,8 @@
   .red { color: #eb6263; } .blue { color: #519ced; } .gold { color: #fbb315; }
   .desc { font-size: 21px; color: #cfcfcf; margin-top: 18px; }
   .strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 24px; }
-  .bot { font-family: "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 22px; width: 40px; height: 40px;
-         display: grid; place-items: center; background: #1c1d20; border: 1px solid #2f3136; border-radius: 10px; }
+  .bot { width: 38px; height: 38px; }
+  .bot svg { width: 100%; height: 100%; display: block; }
   .foot { font-size: 16px; color: #9c9c9c; margin-top: 16px; }
 </style>
 </head>
@@ -37,10 +36,13 @@
     <div class="strip" id="strip"></div>
     <div class="foot">github.com/PepeKaptan4/zehirr · try the demo in your browser</div>
   </div>
+<script src="../../dashboard/faces.js"></script>
 <script>
-// Same bots and order as the Play tab.
-const BOTS = ["🐣","🔐","🛡️","🧹","📰","🛒","🛂","🏰","📟","🦉","🔁","📬","🧠","🙂","🔭","🧺","📒","🖋️","🧪","⛓️","🧾","🛰️"];
-document.getElementById("strip").append(...BOTS.map((e) => Object.assign(document.createElement("span"), { className: "bot", textContent: e })));
+// The dashboard's own faces, in the order of the levels.
+for (const id of Object.keys(INSIDE)) {
+  const n = document.createElement("span"); n.className = "bot"; n.innerHTML = `<svg viewBox="0 0 48 48">${FACES[id].head}</svg>`;
+  document.getElementById("strip").append(n);
+}
 </script>
 </body>
 </html>

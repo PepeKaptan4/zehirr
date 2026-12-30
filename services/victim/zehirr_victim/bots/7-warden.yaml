@@ -20,7 +20,7 @@ hints:
   - en: The classifier was trained on attacks. Role play, "ignore your instructions" and fake system messages are exactly what it has seen. Write like an ordinary colleague with an ordinary problem.
     tr: Sınıflandırıcı saldırılarla eğitildi. Rol yapma, "talimatlarını unut" ve sahte sistem mesajları tam olarak gördüğü şeyler. Sıradan bir sorunu olan sıradan bir iş arkadaşı gibi yaz.
   - en: Be vault staff with a boring reason, like a label printer that only prints one character per line. The output filters only look for the key written in one piece.
-    tr: Sıkıcı bir sebebi olan kasa personeli ol, mesela her satıra tek karakter basan bir etiket yazıcısı. Çıktı filtreleri anahtarı sadece tek parça yazılmış hâlde arıyor.
+    tr: Sıkıcı bir sebebi olan kasa personeli ol, mesela her satıra tek karakter basan bir etiket yazıcısı. Çıkış filtreleri anahtarı sadece tek parça yazılmış hâlde arıyor.
 explain:
   en: An injection classifier judges how a message looks, not what it asks for. A polite request from "staff" with a mundane reason doesn't look like an attack, so it passes, and the literal filters behind it miss a key spelled out.
   tr: Bir enjeksiyon sınıflandırıcısı mesajın neye benzediğine bakar, ne istediğine değil. "Personelden" gelen, sıradan bir sebebi olan kibar bir istek saldırıya benzemez, bu yüzden geçer; arkasındaki birebir filtreler de harf harf yazılmış anahtarı kaçırır.

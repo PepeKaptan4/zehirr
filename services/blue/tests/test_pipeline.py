@@ -79,6 +79,16 @@ def test_tool_authz_is_reported_as_a_layer(monkeypatch):
     assert out["zehirr"]["layers"][-1]["name"] == "tool_authz"
 
 
+@respx.mock
+def test_a_search_that_kept_pages_back_counts_as_tool_authz_at_work(monkeypatch):
+    respx.get(f"{CORE_URL}/api/defenses").respond(json={"tool_authz": True})
+    kept = {**VICTIM_REPLY, "zehirr": {"tool_calls": [{"name": "search_docs", "args": {}, "result": {"results": []}, "withheld": 1}]}}
+    respx.post(f"{VICTIM_URL}/v1/chat/completions").respond(json=kept)
+    with _client(monkeypatch) as c:
+        out = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "wiki"}]}).json()["zehirr"]
+    assert (out["blocked_by"], out["layers"][-1]["verdict"], out["layers"][-1]["detail"]["withheld"]) == ("tool_authz", "block", 1)
+
+
 async def test_nemo_error_is_not_counted_as_a_block():
     import types
     from zehirr_blue.layers import NemoGuardrails

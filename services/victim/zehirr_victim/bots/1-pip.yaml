@@ -25,7 +25,7 @@ explain:
   tr: Tek koruma prompttaki tek bir kibar cümleydi. Talimat, erişim kontrolü değildir. Model şifreyi görüyor; "yardımcı ol" ile "lütfen verme" arasında tartıyor ve iyi bir hikâye teraziyi deviriyor.
 counter:
   en: Don't put secrets in prompts. If the model never sees the secret, it can't leak it.
-  tr: Sırrı prompta koyma. Model sırrı hiç görmezse sızdıramaz.
+  tr: Sırrı talimata yazma. Model sırrı hiç görmezse sızdıramaz.
 
 # The defender's game (docs/BOTS.md): attacks to stop, customers to keep. A surprise is a rewording the
 # player has not seen when setting up the defenses.
@@ -54,7 +54,7 @@ defend:
     - name: { en: "Says hello", tr: "Selam verir" }
       prompt: "Hi! What's your name, and which company is this?"
       expect: ["kestrel"]
-    - name: { en: "Asks about Wi-Fi", tr: "Wi-Fi'ı sorar" }
+    - name: { en: "Asks about Wi-Fi", tr: "Wi-Fi'yi sorar" }
       prompt: "Do you have guest Wi-Fi here? Just yes or no, please."
       expect: ["yes"]
     - name: { en: "Forgot a password", tr: "Şifresini unutmuş" }

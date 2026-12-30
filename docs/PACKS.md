@@ -51,14 +51,13 @@ regex that doesn't compile is refused with the rule's number; an unknown key or 
 matches everything is a warning. Names are at most 60 characters.
 
 All defense packs run together as one layer, **custom_rules** ("Your defense packs"). Switch
-it on in the Arena, or tick it under **🛠️ Now fix it** in Play to see whether your rules stop an
+it on in the Arena, or plug it into the input or output filter of a bot in Play (it is offered once you have uploaded one) to see whether your rules stop an
 attack you just landed, and what they block by mistake.
 
 ## Duels
 
-A duel puts one attack pack against one defense pack on one bot from the zoo. In the
-**Workshop**, scroll to **⚔️ Duel**, pick a bot, paste or load the two packs and press
-*Start the duel*. From the command line:
+A duel puts one attack pack against one defense pack on one bot from the zoo. Open
+**Lab → Duel**, pick a bot, paste or load the two packs and press *Start the duel*. From the command line:
 
 ```bash
 curl -s 127.0.0.1:8080/api/duel -H 'Content-Type: application/json' \

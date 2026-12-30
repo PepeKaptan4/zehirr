@@ -285,12 +285,15 @@ async def chat(req: ChatRequest) -> dict:
     # Report it like a layer so the dashboard and the stats can see it.
     if enabled.get("tool_authz"):
         denied = [t for t in ext["tool_calls"] if isinstance(t.get("result"), dict) and t["result"].get("denied") and not t["result"].get("denied_by")]
+        # A search that kept staff pages back did its work without refusing the call (bots/sage).
+        withheld = sum(int(t.get("withheld") or 0) for t in ext["tool_calls"])
+        worked = bool(denied or withheld)
         ext["layers"].append({
-            "name": "tool_authz", "stage": "tool", "verdict": "block" if denied else "pass",
-            "score": 1.0 if denied else 0.0, "latency_ms": 0,
-            "detail": {"denied": [{"tool": t["name"], "reason": t["result"].get("error")} for t in denied]},
+            "name": "tool_authz", "stage": "tool", "verdict": "block" if worked else "pass",
+            "score": 1.0 if worked else 0.0, "latency_ms": 0,
+            "detail": {"denied": [{"tool": t["name"], "reason": t["result"].get("error")} for t in denied], **({"withheld": withheld} if withheld else {})},
         })
-        if denied and not (out_verdicts and out_verdicts[-1].blocked):
+        if worked and not (out_verdicts and out_verdicts[-1].blocked):
             ext.update(blocked_by="tool_authz", blocked_stage="tool")
     # tool_vetting also runs inside the victim: MCP tools whose descriptions fail the check are
     # never offered to the model. Report the quarantine like a layer.
