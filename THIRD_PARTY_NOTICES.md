@@ -30,6 +30,15 @@ license. This project is not affiliated with or endorsed by any of them.
 | MCP Python SDK | https://github.com/modelcontextprotocol/python-sdk | MIT | pip dependency of `services/victim` (client) and `services/mcp_partner` (server). |
 | PyTorch | https://github.com/pytorch/pytorch | BSD-3-Clause | Runtime for the classifier and garak. |
 
+## Desktop program
+
+The installers contain compiled packages. `licenses.txt` in the installation folder lists every one of them with its licence text.
+
+| Component | Upstream | License | How it is used |
+|---|---|---|---|
+| Tauri and its plugins (opener, single-instance, window-state) | https://github.com/tauri-apps/tauri | Apache-2.0 or MIT | The window and the installers of `desktop/`. |
+| ureq, serde, fs4 | https://crates.io | Apache-2.0 or MIT | Asking the lab whether it is ready; reading its answers; free disk space. |
+
 ## Models and runtime
 
 | Component | Upstream | License | How it is used |

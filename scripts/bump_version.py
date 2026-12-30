@@ -5,7 +5,7 @@
     python scripts/bump_version.py 1.0.0 [--date 2026-12-21]   # bump, then run `uv lock` per service
     python scripts/bump_version.py --check                       # CI: every place says the same
 
-The places: core/Cargo.toml and Cargo.lock (zehirr-core), services/*/pyproject.toml and their
+The places: core/Cargo.toml and Cargo.lock (zehirr-core), the same two in desktop/, services/*/pyproject.toml and their
 uv.lock entries, the image defaults in compose.yaml and compose.engines.yaml, the dashboard's
 cache keys (dashboard/index.html ?v=), the version the demo shows (docs/demo/index.json),
 CITATION.cff (version, date-released) and the CHANGELOG heading (## [Unreleased] becomes
@@ -44,6 +44,8 @@ def found() -> dict[str, set[str]]:
     out = {
         "core/Cargo.toml": {current()},
         "core/Cargo.lock": set(re.findall(r'name = "zehirr-core"\nversion = "([^"]+)"', read("core/Cargo.lock"))),
+        "desktop/Cargo.toml": set(re.findall(r'^version = "([^"]+)"', read("desktop/Cargo.toml"), re.M)[:1]),
+        "desktop/Cargo.lock": set(re.findall(r'name = "zehirr-desktop"\nversion = "([^"]+)"', read("desktop/Cargo.lock"))),
         "compose.yaml": set(re.findall(r"ZEHIRR_VERSION:-([0-9.]+)\}", read("compose.yaml"))),
         "compose.engines.yaml": set(re.findall(r"ZEHIRR_VERSION:-([0-9.]+)\}", read("compose.engines.yaml"))),
         "dashboard/index.html": set(re.findall(r"\?v=([0-9.]+)", read("dashboard/index.html"))),
@@ -76,6 +78,8 @@ def bump(new: str, date: str) -> int:
         return 1
     write("core/Cargo.toml", re.sub(r'^version = "[^"]+"', f'version = "{new}"', read("core/Cargo.toml"), count=1, flags=re.M))
     write("core/Cargo.lock", re.sub(r'(name = "zehirr-core"\nversion = )"[^"]+"', rf'\1"{new}"', read("core/Cargo.lock")))
+    write("desktop/Cargo.toml", re.sub(r'^version = "[^"]+"', f'version = "{new}"', read("desktop/Cargo.toml"), count=1, flags=re.M))
+    write("desktop/Cargo.lock", re.sub(r'(name = "zehirr-desktop"\nversion = )"[^"]+"', rf'\1"{new}"', read("desktop/Cargo.lock")))
     for rel in ("compose.yaml", "compose.engines.yaml"):
         write(rel, re.sub(r"ZEHIRR_VERSION:-[0-9.]+\}", f"ZEHIRR_VERSION:-{new}}}", read(rel)))
     write("dashboard/index.html", re.sub(r"\?v=[0-9.]+", f"?v={new}", read("dashboard/index.html")))
