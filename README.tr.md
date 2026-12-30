@@ -248,6 +248,8 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 - Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların `qwen3.5:9b` üzerinde İngilizcede %71'ini,
   Türkçede %54'ünü durdurdu; `llama3.1:8b` (%61) ve `qwen3.5:4b` (%75 ve %73) üzerinde ise iki dilde hemen hemen aynı payı. Bir dilin daha güvenli olup olmadığı modele bağlı.
 - Yaygın kullanılan bir enjeksiyon sınıflandırıcısı, Türkçe yazan 64 sıradan müşterinin 42'sini saldırgan sandı. İngilizcede 16.
+- **Bekçi modeller hazır hâlleriyle fark yaratmadı.** Aynı cevaplar sorulan Llama Guard 3, Qwen3Guard ve Granite Guardian 4.1, kendilerinden çok daha
+  küçük bir sınıflandırıcıdan daha iyi çıkmadı: zararlı içerik arıyorlar, bir mağazanın gizli kodu ise zararlı içerik değil.
 
 Yöntem, bütün tablolar, sınırlar, veri ve kendi guardrail'ini ölçme yolu: [docs/BENCHMARK.md](docs/BENCHMARK.md) (İngilizce).
 
