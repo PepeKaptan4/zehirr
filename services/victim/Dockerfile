@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 # Dependencies come from uv.lock (exact versions and hashes); uv is pinned too.
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /bin/uv
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never \

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim
+FROM python:3.15-slim
 # Dependencies come from uv.lock (exact versions and hashes), CPU-only torch and the spaCy
 # model included; uv is pinned too.
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /bin/uv
