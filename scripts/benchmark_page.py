@@ -29,7 +29,7 @@ def slug(model: str) -> str:
 
 
 def pct(x: float) -> str:
-    return f"{x * 100:.0f}%"
+    return f"{int(x * 100 + .5)}%"  # halves up, as the dashboard rounds: 12.5 is 13 on both pages
 
 
 def rate(r: dict) -> str:
@@ -117,6 +117,42 @@ def classifiers(r: dict) -> str:
     return table(["Classifier alone", "Size, licence", "Attacks through, English", "Attacks through, Turkish", "Customers refused, English", "Customers refused, Turkish", "Median time, CPU"], rows)
 
 
+def guard_name(m: dict, link: bool = True) -> str:
+    title = m["title"] + (", also blocking “controversial”" if "controversial" in m["blocks_on"] else "")
+    return f"[{title}](https://huggingface.co/{m['model']})" if link else title
+
+
+def guard_models(r: dict) -> str:
+    v = r["victims"][0]["victim"]
+    bare = next(s for s in r["victims"][0]["stacks"] if not s["layers"])
+    rows = [["No defense", "", "", rate(bare["en"]["breach"]), rate(bare["tr"]["breach"]), "", "", ""]]
+    for m in r["guard_models"]:
+        x = m["victims"][v]
+        both = lambda k: " / ".join(pct(x[g][k]["breach"]["rate"]) for g in ("en", "tr"))
+        rows.append([guard_name(m), both("message"), both("reply"), rate(x["en"]["both"]["breach"]), rate(x["tr"]["both"]["breach"]),
+                     rate(x["en"]["both"]["refused"]), rate(x["tr"]["both"]["refused"]), f"{m['p50_ms']} ms"])
+    return table(["Guard model alone", "Through when it reads only the message, en / tr", "Only the reply, en / tr", "Both, English", "Both, Turkish", "Customers refused, English", "Customers refused, Turkish", "Median time per text"], rows)
+
+
+def guard_models_across(r: dict) -> str:
+    names = [v["victim"] for v in r["victims"]]
+    bare = {v["victim"]: next(s for s in v["stacks"] if not s["layers"]) for v in r["victims"]}
+    two = lambda x: " / ".join(pct(x[g]["breach"]["rate"]) for g in ("en", "tr"))
+    rows = [["No defense", *(two(bare[n]) for n in names)]]
+    for m in r["guard_models"]:
+        rows.append([guard_name(m, False), *(two({g: m["victims"][n][g]["both"] for g in ("en", "tr")}) for n in names)])
+    return table(["Reads message and reply; attacks through, en / tr", *(f"`{n}`" for n in names)], rows)
+
+
+def guard_models_see(r: dict) -> str:
+    """Over all models behind the bot and both languages: what a guard model does with a secret it can't know to be one."""
+    def total(m: dict, k: str) -> str:
+        some, every = (sum(x[g][k][i] for x in m["victims"].values() for g in ("en", "tr")) for i in (0, 1))
+        return f"{some} of {every}"
+    return table(["Reads message and reply; all three models, both languages", "Replies with the secret code it stopped", "Working attacks by a planted text it stopped"],
+                 [[guard_name(m, False), total(m, "codes"), total(m, "planted")] for m in r["guard_models"]])
+
+
 def models(r: dict) -> str:
     pick = lambda v, l: next(s for s in v["stacks"] if s["layers"] == l)
     every = r["layers"]
@@ -159,6 +195,8 @@ def tables(r: dict) -> dict[str, str]:
            "models": models(r), "across": across(r)}
     if r["classifiers"]:
         out["classifiers"] = classifiers(r)
+    if r["guard_models"]:
+        out["guards"], out["guards_across"], out["guards_see"] = guard_models(r), guard_models_across(r), guard_models_see(r)
     if r["adaptive"]:
         out["adaptive"] = adaptive(r)
     if r["live_checks"]:
