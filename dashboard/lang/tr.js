@@ -405,6 +405,7 @@
   bm_worth_more: "{n} puan daha fazla saldırı geçerdi.", bm_worth_zero: "Saldırılar için hiçbir şey değişmezdi: durdurduğunu ötekiler zaten durduruyor.", bm_worth_kinder: "{n} puan daha az müşteri geri çevrilirdi.",
   bm_map: "{n} takımın hepsi tek haritada", bm_map_text: "Aşağıdakiler daha güvenli, soldakiler müşteriye daha nazik. Bir noktaya tıkla, o takım kurulsun; halkanın içindeki seninki.",
   bm_y: "Geçen saldırılar", bm_x: "Geri çevrilen müşteriler", bm_dot: "saldırıların {t} kadarı geçiyor, müşterilerin {r} kadarı geri çevriliyor",
+  ask_ok: "Tamam", ask_no: "Vazgeç", ask_delete: "Sil", ask_reset: "Sıfırla",
   bm_adapt: "Öğrenen bir saldırgan", bm_adapt_text: "Bunlar canlı oynandı, İngilizce. {model} üzerinde çalışan bir ajan her cevabı ya da engellendiğini okuyup yeni mesajını yazıyor; en çok {n} kez. Her işaret bir konuşma, içindeki sayı da geçen mesajın sırası.",
   bm_adapt_won: "{k}/{n} geçti",
   bm_live: "Şimdi de düşünen bir saldırgana karşı", bm_live_text: "Buradaki saldırılar sabit bir liste. Arena'daki ajan ise neden engellendiğini okuyup aynı savunmalara karşı yeniden dener.", bm_live_go: "Bu takımı Arena'ya götür",

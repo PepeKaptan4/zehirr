@@ -381,7 +381,7 @@ async function renderPages() {
 }
 
 async function resetLab() {
-  if (!window.confirm(t("lab_reset_confirm"))) return;
+  if (!await tell(t("lab_reset_confirm"), t("ask_reset"))) return;
   try {
     const r = await api("/api/lab/reset", { method: "POST" });
     P.pages = {};
@@ -391,8 +391,8 @@ async function resetLab() {
 }
 
 /** Flags, fixes and lessons of this browser. The lab itself keeps nothing about the player. */
-function resetProgress() {
-  if (!window.confirm(t("progress_reset_confirm"))) return;
+async function resetProgress() {
+  if (!await tell(t("progress_reset_confirm"), t("ask_delete"))) return;
   for (const k of ["captured", "fixed", "defended", "hard", "hardrun", "hints", "lessons", "lesson"]) localStorage.removeItem(`zehirr.${k}`);
   P.captured = {}; P.fixed = {}; P.defended = {}; P.hard = {}; for (const id of Object.keys(HARD)) delete HARD[id]; P.lessons = {}; P.lesson = null; P.hints = {};
   rerender();
@@ -526,7 +526,7 @@ async function bootPlay() {
   $("secret-new").addEventListener("click", resetSecret);
   $("bot-forget").addEventListener("click", forgetBot);
   $("lab-reset").addEventListener("click", resetLab);
-  $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => alert(e.message)));
+  $("progress-card").addEventListener("click", () => downloadProgressCard().catch((e) => tell(e.message)));
   applyI18n();
   bootHome();
   followHash();

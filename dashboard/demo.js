@@ -30,7 +30,7 @@ const DEMO_TEXT = {
     lab: "Bu, çalışan laboratuvarı gerektiriyor. Kullanmak için zehirr'i kur.",
   },
 };
-const INSTALL_URL = { en: "https://github.com/PepeKaptan4/zehirr#quickstart", tr: "https://github.com/PepeKaptan4/zehirr/blob/main/README.tr.md#h%C4%B1zl%C4%B1-ba%C5%9Flang%C4%B1%C3%A7" };
+const INSTALL_URL = { en: "https://github.com/PepeKaptan4/zehirr#install", tr: "https://github.com/PepeKaptan4/zehirr/blob/main/README.tr.md#kurulum" };
 const demoLang = () => (localStorage.getItem("zehirr.lang") === "tr" ? "tr" : "en");
 const demoText = (k) => DEMO_TEXT[demoLang()][k];
 const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
