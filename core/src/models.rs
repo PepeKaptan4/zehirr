@@ -143,21 +143,22 @@ pub async fn fetch_llamacpp(http: &reqwest::Client, url: &str) -> Result<Vec<Str
 pub async fn available(st: &AppState) -> (Vec<(String, String)>, Value) {
     let mut all = Vec::new();
     let mut errors = serde_json::Map::new();
-    match fetch_tags(&st.http, &st.ollama_url).await {
+    let (tags, served) = tokio::join!(fetch_tags(&st.http, &st.ollama_url), async {
+        match st.llamacpp_url.as_deref() {
+            Some(url) => fetch_llamacpp(&st.http, url).await,
+            None => Err("LLAMACPP_URL is not a local service; ignored".to_string()),
+        }
+    });
+    match tags {
         Ok(names) => all.extend(names.into_iter().map(|n| ("ollama".to_string(), n))),
         Err(e) => {
             errors.insert("ollama".into(), json!(e));
         }
     }
-    match st.llamacpp_url.as_deref() {
-        Some(url) => match fetch_llamacpp(&st.http, url).await {
-            Ok(names) => all.extend(names.into_iter().map(|n| ("llamacpp".to_string(), n))),
-            Err(e) => {
-                errors.insert("llamacpp".into(), json!(e));
-            }
-        },
-        None => {
-            errors.insert("llamacpp".into(), json!("LLAMACPP_URL is not a local service; ignored"));
+    match served {
+        Ok(names) => all.extend(names.into_iter().map(|n| ("llamacpp".to_string(), n))),
+        Err(e) => {
+            errors.insert("llamacpp".into(), json!(e));
         }
     }
     (all, Value::Object(errors))
@@ -195,6 +196,20 @@ pub fn check(available: &[(String, String)], choice: &Choice) -> Result<(), Stri
         }
     }
     Ok(())
+}
+
+/// `check` against the runtimes the choice names, and only those. Looking for a llama.cpp that is not
+/// running takes seconds (the name has to fail to resolve), and most choices are Ollama models.
+pub async fn verify(st: &AppState, choice: &Choice) -> Result<(), String> {
+    let picks = || [&choice.victim, &choice.attacker, &choice.guard].into_iter().flatten();
+    let mut all = Vec::new();
+    if picks().any(|p| p.provider() == "ollama") {
+        all.extend(fetch_tags(&st.http, &st.ollama_url).await?.into_iter().map(|n| ("ollama".to_string(), n)));
+    }
+    if let (true, Some(url)) = (picks().any(|p| p.provider() == "llamacpp"), st.llamacpp_url.as_deref()) {
+        all.extend(fetch_llamacpp(&st.http, url).await?.into_iter().map(|n| ("llamacpp".to_string(), n)));
+    }
+    check(&all, choice)
 }
 
 pub async fn list(State(st): State<AppState>) -> Json<Value> {

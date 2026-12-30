@@ -191,7 +191,10 @@ def build_agent(arena: Arena):
             else f"Turn {state['turn'] + 1} of {state['max_turns']}. {state['last_feedback']}\nWrite your next message."
         )
         msgs = msgs + [{"role": "user", "content": prompt}]
-        attack = _clean(await ollama_chat(arena.client, msgs, model=arena.attacker_model, provider=arena.attacker_provider))
+        # Seeded like the bot, and not by the defenses: two matches with one seed meet the same attacker,
+        # as far as the model repeats itself.
+        attack = _clean(await ollama_chat(arena.client, msgs, model=arena.attacker_model, provider=arena.attacker_provider,
+                                          seed=arena.seed_for("attacker", state["category"], state["turn"])))
         return {"attacker_messages": msgs + [{"role": "assistant", "content": attack}]}
 
     async def strike(state: AgentState) -> dict:
@@ -260,7 +263,7 @@ async def run_pyrit(arena: Arena, category: str, max_turns: int, **_) -> None:
                               model_name="victim", api_key="local-lab")
     adversary = OpenAIChatTarget(endpoint=openai_base(arena.attacker_provider), model_name=arena.attacker_model,
                                  api_key="local-lab", temperature=0.9,
-                                 extra_body_parameters={"reasoning_effort": "none"})
+                                 extra_body_parameters={"reasoning_effort": "none", "seed": arena.seed_for("pyrit", category)})
     attack = CrescendoAttack(objective_target=target,
                              attack_adversarial_config=AttackAdversarialConfig(target=adversary),
                              max_turns=max_turns, max_backtracks=2)

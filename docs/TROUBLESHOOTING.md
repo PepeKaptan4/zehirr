@@ -111,6 +111,11 @@ dashboard stops answering; a measurement script times out.
 sockets it leaves behind and starts it again, then waits until the engine answers. Start the lab
 again afterwards (`scripts/start.ps1`); nothing is lost, models stay downloaded.
 
+**When it will not start at all** and its log ends with a socket that "cannot be accessed by the system", a crashed Docker left
+socket files that Windows can't delete either. The same script then renames the folder they are in
+(`Docker\run.stale-<date>` or `docker-secrets-engine.stale-<date>` under `%LOCALAPPDATA%`) and Docker makes a new one. The old folders hold no
+data. Do not use "Reset to factory defaults" for this: it deletes the models and every match.
+
 **Why, as far as we can tell:** it happened four times during the long 0.8.0 measurement runs
 (each after 20 to 30 minutes of nonstop model calls), with Docker's VM at its default of half the
 machine's memory (7.6 GB here) and the optional llama.cpp engine running next to Ollama. The logs

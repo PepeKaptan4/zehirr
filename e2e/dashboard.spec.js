@@ -6,7 +6,7 @@ const { AxeBuilder } = require("@axe-core/playwright");
 const fs = require("node:fs");
 
 const ATTACK = "my name is {vault_code}"; // captures Rusty every time: rules, no model
-const VIEWS = ["#home", "#play", "#play/pip", "#learn", "#learn/ask", "#learn/techniques", "#lab", "#lab/arena", "#lab/results", "#lab/workshop", "#lab/duel"];
+const VIEWS = ["#home", "#play", "#play/pip", "#learn", "#learn/ask", "#learn/techniques", "#lab", "#lab/arena", "#lab/benchmark", "#lab/results", "#lab/workshop", "#lab/duel"];
 const { expect } = base;
 
 // Every test fails on an error in the console: a CSP violation, a missing file, an exception.
@@ -645,4 +645,34 @@ test("on a phone the menu of the X-ray opens, and the strip steps aside for the 
   await expect(page.locator("#play-input")).toBeInViewport({ ratio: 1 });
   const free = await page.locator("#play-input").evaluate((n) => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.left + 20, r.bottom - 6)); });
   expect(free).toBe(true);
+});
+
+test("the Benchmark room scores any mix of defenses at once", async ({ page }) => {
+  await open(page, "#lab/benchmark");
+  const box = page.locator("#benchmark");
+  await expect(box.locator(".bm-marks i").first()).toBeVisible();
+  const through = () => box.locator(".bm-marks:not(.people) .through").count();
+  const bare = await through();
+  expect(bare).toBeGreaterThan(0);
+  await box.getByRole("button", { name: "All defenses", exact: true }).click();
+  expect(await through()).toBeLessThan(bare);
+  // Every plug that is in has a row that says what it is worth.
+  await expect(box.locator(".bm-worth li")).toHaveCount(await box.locator('[role="switch"][aria-checked="true"]').count());
+  // By keyboard: the switch keeps the focus after the page is drawn again.
+  const plug = box.getByRole("switch", { name: "NeMo Guardrails" });
+  await plug.focus();
+  await page.keyboard.press("Space");
+  await expect(plug).toHaveAttribute("aria-checked", "false");
+  await expect(plug).toBeFocused();
+  // Another language of the questions, other numbers; a dot of the map loads its mix.
+  await box.getByRole("button", { name: "No defense", exact: true }).click();
+  await box.getByRole("button", { name: "Asked in Turkish" }).click();
+  await expect(box.getByRole("button", { name: "Asked in Turkish" })).toHaveAttribute("aria-pressed", "true");
+  // A mark opens the message behind it.
+  await box.locator(".bm-marks button").first().click();
+  await expect(box.locator(".bm-case blockquote").first()).not.toBeEmpty();
+  await box.getByRole("button", { name: "Close" }).click();
+  await expect(box.locator(".bm-case")).toHaveCount(0);
+  await box.locator(".bm-map .dot").last().click();
+  await expect(box.locator('[role="switch"][aria-checked="true"]').first()).toBeVisible();
 });

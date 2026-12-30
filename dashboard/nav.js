@@ -4,7 +4,7 @@
 // link work. readAddress and writeAddress are pure (tests/nav.test.js); go() shows the place.
 "use strict";
 
-const ROOMS = ["arena", "results", "workshop", "duel"];
+const ROOMS = ["arena", "benchmark", "results", "workshop", "duel"];
 /** Addresses of 1.x before the floors. */
 const OLD_ADDRESS = { "learn/path": "learn", arena: "lab/arena", results: "lab/results", workshop: "lab/workshop", duel: "lab/duel" };
 
@@ -72,7 +72,7 @@ function show(place, replace) {
     const box = view.querySelector(".notices");
     if (box) box.prepend($("setup")); // what the lab still waits for
   }
-  ({ home: renderHome, first: renderFirst, bots: renderBotList, play: renderPlay, learn: renderLessons, cards: renderCards, lab: renderLab, results: renderHeatmap }[place.view])?.();
+  ({ home: renderHome, first: renderFirst, bots: renderBotList, play: renderPlay, learn: renderLessons, cards: renderCards, lab: renderLab, benchmark: renderBenchmark, results: renderHeatmap }[place.view])?.();
   // A pasted link to a match or a comparison (app.js, compare.js).
   if (place.view === "arena") { if (place.id && S.meta && place.id !== S.current) selectMatch(place.id).catch(() => go("lab/arena", true)); }
   if (place.view === "results" && place.id && S.matches.length) showPair(place.id, place.other);

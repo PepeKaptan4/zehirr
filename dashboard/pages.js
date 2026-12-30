@@ -249,6 +249,7 @@ function renderLab() {
   const road = last ? el("span", { class: "room-road", "aria-hidden": "true" }, ...Array.from({ length: Math.min(last.attack_attempts, 60) }, (_, i) => el("i", { class: i < Math.round(last.attack_breaches * Math.min(1, 60 / last.attack_attempts)) ? "through" : "" }))) : null;
   $("rooms").replaceChildren(
     room("arena", last ? `${runningMatch() ? `${t("ar_busy")}. ` : ""}${matchName(last).replace(/:/g, ",")}: ${fill(t("door_lab_last"), { k: last.attack_breaches, n: last.attack_attempts })}` : t("door_lab_none"), road),
+    room("benchmark", t("room_benchmark_now")),
     room("results", fill(t("room_results_now"), { n: real.length })),
     room("workshop", P.packs.length ? fill(t("room_workshop_now"), { n: P.packs.length }) : t("ws_none")),
     room("duel", ""));

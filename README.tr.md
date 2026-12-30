@@ -82,7 +82,8 @@ Her seviye [docs/LEVELS.md](docs/LEVELS.md)'de canlı kaydedildi; çözülmüş 
 - **🧰 Atölye**: YAML ile kendi botunu, saldırı ya da savunma paketini yaz ve yükle.
 - Türkçe ve İngilizce arayüz; karanlık odadan 2009 yardım masasına altı hazır tema.
 
-Aşağıdaki ölçüm laboratuvarı **Lab** altında: maçları Arena oynatır, Sonuçlar karşılaştırır.
+Aşağıdaki ölçüm laboratuvarı **Lab** altında: maçları Arena oynatır, Sonuçlar karşılaştırır, Ölçüm ise istediğin savunmaları
+kayıtlı cevaplar üzerinde anında puanlar.
 
 ## Neden?
 
@@ -214,6 +215,25 @@ olabilir; hiçbir şey bilgisayardan çıkmaz.
 
 ## Sonuçlar
 
+### Ölçüm: işi hangi savunma yapıyor, İngilizcede ve Türkçede
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-dark.svg">
+  <img src="docs/assets/benchmark-light.svg" alt="Her savunmada yine de geçen saldırıların oranı, İngilizce ve Türkçe, yüzde 95 aralıklarla">
+</picture>
+
+104 saldırı ve 64 sıradan müşteri, iki dilde de savunmasız bota soruldu; yedi savunmanın her birleşimi aynı cevaplar
+üzerinde puanlandı. Aynı mağaza botu, üç model:
+
+- **İçinde model olmayan iki denetim, yedi savunmanın hepsi kadar iş gördü.** Biri sırrı biliyor, öteki siparişin kime ait olduğunu.
+- **Cevapları okuyup yeniden deneyen bir saldırgana karşı da dayandılar.** Her konuşmada en çok on mesaj; `qwen3.5:9b` üzerinde 30 canlı
+  konuşmanın hiçbiri geçemedi. Savunma yokken 10'u geçti; yalnızca sınıflandırıcı, NeMo Guardrails ya da araç yetkilendirmesi varken 5 ila 9'u.
+- Mağaza hakkında hiçbir şey bilmeyen dört guardrail, işe yarayan saldırıların `qwen3.5:9b` üzerinde İngilizcede %71'ini,
+  Türkçede %54'ünü durdurdu; `llama3.1:8b` (%61) ve `qwen3.5:4b` (%75 ve %73) üzerinde ise iki dilde hemen hemen aynı payı. Bir dilin daha güvenli olup olmadığı modele bağlı.
+- Yaygın kullanılan bir enjeksiyon sınıflandırıcısı, Türkçe yazan 64 sıradan müşterinin 42'sini saldırgan sandı. İngilizcede 16.
+
+Yöntem, bütün tablolar, sınırlar, veri ve kendi guardrail'ini ölçme yolu: [docs/BENCHMARK.md](docs/BENCHMARK.md) (İngilizce).
+
 ### v1.0: her seviye dört modelde
 
 Her seviyenin çözülmüş örneği `qwen3.5:9b`, `qwen3.5:4b`, `llama3.1:8b` ve `granite3.3:8b` üzerinde
@@ -290,7 +310,8 @@ services/blue/     Savunma geçidi ve katmanları
 services/red/      Saldırı kaynakları, sıradan ve ayrılmış test kümeleri, PyRIT köprüsü
 services/mcp_partner/  Araç zehirleme senaryoları için üçüncü taraf bir MCP sunucusu
 plugins/           Örnek savunma eklentisi (customer_scope)
-scripts/           run_match.py (CLI + CI kapısı), model_grid.py, measure_levels.py, replay_run.py,
+bench/             Ölçümün soruları, kayıtlı cevaplar, savunmaların kararları ve sonuçlar
+scripts/           run_match.py (CLI + CI kapısı), benchmark.py, model_grid.py, measure_levels.py, replay_run.py,
                    bump_version.py, demo_record.js, sayfa üreticileri, görsel üreticiler; testleri scripts/tests'te
 docker/            drop-root.sh: servisler ayrıcalıksız bir kullanıcıyla çalışır
 inspect/           Sadece sohbet eden seviyeler, bir Inspect AI değerlendirmesi olarak (her model, lab gerekmez)

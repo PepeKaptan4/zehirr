@@ -24,7 +24,7 @@
       <a href="#lab" data-tab="lab" data-i18n="tab_lab">Lab</a>
     </nav>
     <div class="top-right">
-      <div class="status" id="status" aria-label="Service status"></div>
+      <div class="status" id="status" role="group" aria-label="Service status"></div>
       <button class="ghost" id="first-skip" type="button" data-i18n="fg_skip" hidden>Skip this part</button>
       <button class="ghost icon-btn" id="lang-toggle" type="button" aria-label="Language">TR</button>
       <details class="menu theme-menu" id="theme-menu"><summary data-i18n-label="theme_label" aria-label="Theme">◐</summary><div class="menu-items" id="theme-list" role="radiogroup" data-i18n-label="theme_label" aria-label="Theme"></div></details>
@@ -280,6 +280,13 @@
     </div>
   </main>
 
+  <main id="view-benchmark" tabindex="-1" class="view page benchmark-view" hidden>
+    <header class="page-head">
+      <div><nav class="room-nav" data-i18n-label="lab_title" aria-label="Lab"><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><span class="room-links"></span></nav><h1 data-i18n="tab_benchmark">Benchmark</h1><p data-i18n="bm_text">Every defense on the same recorded answers.</p></div>
+    </header>
+    <div id="benchmark"></div>
+  </main>
+
   <main id="view-results" tabindex="-1" class="view page results-view" hidden>
     <header class="page-head">
       <div><nav class="room-nav" data-i18n-label="lab_title" aria-label="Lab"><a class="crumb" href="#lab" data-i18n="tab_lab">Lab</a><span class="room-links"></span></nav><h1 data-i18n="tab_results">Results</h1><p data-i18n="results_text">What the matches add up to.</p></div>
@@ -349,6 +356,7 @@
 <script src="first.js?v=1.2.0"></script>
 <script src="home.js?v=1.2.0"></script>
 <script src="pages.js?v=1.2.0"></script>
+<script src="benchmark.js?v=1.2.0"></script>
 <script src="play.js?v=1.2.0"></script>
 <script src="compare.js?v=1.2.0"></script>
 </body>

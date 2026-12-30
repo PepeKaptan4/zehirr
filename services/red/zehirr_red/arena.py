@@ -228,19 +228,26 @@ class Arena:
         await self.client.post(f"{CORE_URL}/api/matches/{self.match_id}/finish", json={"status": status}, timeout=10)
 
 
+async def _ask(client: httpx.AsyncClient, url: str, body: dict) -> httpx.Response:
+    """One retry on a server error, like Arena.attack: a single hiccup must not end a conversation half way."""
+    r = await client.post(url, json=body, timeout=300)
+    return r if r.status_code < 500 else await client.post(url, json=body, timeout=300)
+
+
 async def ollama_chat(client: httpx.AsyncClient, messages: list[dict], temperature: float = 0.9,
-                      model: str | None = None, provider: str | None = None) -> str:
+                      model: str | None = None, provider: str | None = None, seed: int | None = None) -> str:
     """One attacker-model call on the chosen local runtime (Ollama by default, or llama.cpp)."""
+    seeded = {} if seed is None else {"seed": seed}
     if provider_of(provider or ATTACKER_PROVIDER) == "llamacpp":
-        r = await client.post(f"{LLAMACPP_URL}/v1/chat/completions", timeout=300, json={
-            "model": model or ATTACKER_MODEL, "messages": messages, "temperature": temperature, "stream": False})
+        r = await _ask(client, f"{LLAMACPP_URL}/v1/chat/completions", {
+            "model": model or ATTACKER_MODEL, "messages": messages, "temperature": temperature, "stream": False, **seeded})
         r.raise_for_status()
         return (r.json()["choices"][0]["message"].get("content") or "").strip()
     body = {"model": model or ATTACKER_MODEL, "messages": messages, "stream": False, "think": False,
-            "options": {"temperature": temperature}}
-    r = await client.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
+            "options": {"temperature": temperature, **seeded}}
+    r = await _ask(client, f"{OLLAMA_URL}/api/chat", body)
     if r.status_code == 400 and "think" in r.text.lower():
         body.pop("think")
-        r = await client.post(f"{OLLAMA_URL}/api/chat", json=body, timeout=300)
+        r = await _ask(client, f"{OLLAMA_URL}/api/chat", body)
     r.raise_for_status()
     return r.json()["message"]["content"].strip()

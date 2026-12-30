@@ -329,3 +329,14 @@ def test_a_plugin_with_a_tool_stage_is_asked_by_the_victim(monkeypatch):
     assert json.loads(inspect.calls[0].request.content)["context"] == {"prompt": "hi", "messages": [{"role": "user", "content": "hi"}], "tool": "grant_admin", "args": {"user": "me"}}
     assert json.loads(victim.calls[0].request.content)["zehirr"]["tool_guards"] == ["policy"]
     assert out["blocked_by"] == "policy" and [(l["name"], l["verdict"]) for l in out["layers"]] == [("policy", "block"), ("tool_authz", "pass")]
+
+
+@respx.mock
+def test_inspect_asks_every_layer_and_does_not_stop(monkeypatch):
+    respx.post(f"{CORE_URL}/api/scan").respond(json={"blocked": True, "score": 1.0, "matches": ["x"]})
+    with _client(monkeypatch) as c:
+        out = c.post("/api/inspect", json={"stage": "input", "layers": ["heuristics", "classifier", "secret_filter"], "text": "hi"}).json()
+        bad = c.post("/api/inspect", json={"stage": "tool", "layers": [], "text": "hi"})
+    # The classifier is not loaded here: its error is its own, and the block before it did not hide it.
+    assert [(l["name"], l["verdict"]) for l in out["layers"]] == [("heuristics", "block"), ("classifier", "error")]
+    assert bad.status_code == 422

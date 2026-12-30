@@ -1,0 +1,11 @@
+# All of gitleaks' own rules, with one narrow exception. Single findings are in .gitleaksignore.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "In the benchmark's verdicts, key is the hash of the text a verdict is about (scripts/benchmark.py, text_key)"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)bench/verdicts/[^/]+/[^/]+\.jsonl$''']
+regexTarget = "line"
+regexes = ['''\{"key": "[0-9a-f]{16}", "layers": \{''']

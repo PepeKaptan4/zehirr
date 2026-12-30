@@ -9,6 +9,7 @@
 
 mod aibom;
 mod api;
+mod bench;
 mod compare;
 mod db;
 mod defend;
@@ -18,8 +19,10 @@ mod matches;
 mod models;
 mod play;
 mod report;
+mod report_page;
 mod scan;
 mod state;
+mod stats;
 mod uploads;
 
 use std::sync::{Arc, Mutex, RwLock};
@@ -96,6 +99,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/duel", post(play::duel))
         .route("/api/matches", get(matches::list_matches).post(matches::start_match))
         .route("/api/compare", get(compare::compare))
+        .route("/api/bench/ask", post(bench::ask))
+        .route("/api/bench/inspect", post(bench::inspect))
+        .route("/api/bench/judge", post(bench::judge_again))
         .route("/api/matches/{id}", get(matches::get_match).delete(matches::delete_match))
         .route("/api/matches/{id}/cancel", post(matches::cancel_match))
         .route("/api/matches/{id}/resume", post(matches::resume_match))
@@ -103,6 +109,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/matches/{id}/finish", post(matches::finish_match))
         .route("/api/matches/{id}/report", get(matches::match_report))
         .route("/api/matches/{id}/report.md", get(matches::match_report_md))
+        .route("/api/matches/{id}/report.html", get(matches::match_report_page))
         .route("/api/matches/{id}/aibom.json", get(matches::match_aibom))
         .fallback_service(ServeDir::new(env("DASHBOARD_DIR", "../dashboard")))
         // No CORS: the dashboard is same-origin. Host and Origin checks stop other websites

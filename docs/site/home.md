@@ -58,9 +58,9 @@ Guardrails, tool authorization in code: see what each one stops, and what it mis
 
 <div class="zh-card" markdown>
 ### 📏 Measured
-Every worked example was tried 10 times on four local models, with confidence intervals, and the
-defense stacks are ranked on a frozen benchmark with a held-out set.
-[How it was measured →](../METHODOLOGY.md)
+Which open defenses stop attacks that really work, what do they cost customers, and does it hold in Turkish?
+104 attacks and 64 customers in two languages, every answer published, any stack scored in your browser.
+[The benchmark →](../BENCHMARK.md) · [The levels, on four models →](../METHODOLOGY.md)
 </div>
 
 <div class="zh-card" markdown>

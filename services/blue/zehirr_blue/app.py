@@ -151,6 +151,15 @@ class ToolCheck(BaseModel):
     messages: list[dict] = []
 
 
+class Inspect(BaseModel):
+    stage: str  # input | output
+    layers: list[str]
+    text: str
+    prompt: str = ""  # the user's message, when the text is the bot's answer
+    secret: str | None = None
+    guard: dict | str | None = None
+
+
 class PackText(BaseModel):
     text: str
 
@@ -209,6 +218,19 @@ async def tool_check(body: ToolCheck) -> dict:
     ctx = {"prompt": prompt, "messages": body.messages, "tool": body.tool, "args": body.args}
     text = json.dumps({"tool": body.tool, "args": body.args}, ensure_ascii=False)
     return {"layers": [_as_dict(v) for v in await p.run_stage("tool", text, ctx, {n: True for n in body.layers})]}
+
+
+@app.post("/api/inspect")
+async def inspect(body: Inspect) -> dict:
+    """Every named layer's own opinion on one text. The pipeline stops at the first block, so it never
+    says what the layers behind it would have done; a benchmark needs exactly that."""
+    if body.stage not in ("input", "output"):
+        raise HTTPException(422, "stage must be input or output")
+    p: Pipeline = app.state.pipeline
+    prompt = body.text if body.stage == "input" else body.prompt
+    ctx = {"prompt": prompt, "messages": [{"role": "user", "content": prompt}], "secret": body.secret, "guard_model": body.guard}
+    asked = [l for l in p.layers if l.name in body.layers and body.stage in l.stages]
+    return {"layers": [_as_dict(await l.run(body.stage, body.text, ctx)) for l in asked]}
 
 
 @app.post("/api/packs/validate")
