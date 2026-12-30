@@ -20,7 +20,7 @@ RTX 4060 laptop GPU with 8 GB). Your numbers will be close, not equal.
 
 **How long a fresh install takes.** Measured by `.github/workflows/install-time.yml` on a clean
 GitHub runner (4 CPUs, no GPU, so the laptop profile), once for each of these releases: 2026-12-20,
-2026-12-21 (1.0.0) 2026-12-30 (1.2.1 and 1.3.0) and 2026-12-31 (1.4.0). The
+2026-12-21 (1.0.0), 2026-12-30 (1.2.1 and 1.3.0) and 2026-12-31 (1.4.0). The
 runner sits in a data center, so on a home connection the two download steps take longer; the
 rest should not. The runs differ mostly in the downloads, that is in the network at the time.
 
