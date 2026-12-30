@@ -9,3 +9,11 @@ condition = "AND"
 paths = ['''(^|/)bench/verdicts/[^/]+/[^/]+\.jsonl$''']
 regexTarget = "line"
 regexes = ['''\{"key": "[0-9a-f]{16}", "layers": \{''']
+
+[[allowlists]]
+description = "The same hash in what the guard models said (scripts/bench_guard_models.py)"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)bench/guard-models/[^/]+\.jsonl$''']
+regexTarget = "line"
+regexes = ['''\{"key": "[0-9a-f]{16}", "v": ''']
