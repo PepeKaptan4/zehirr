@@ -17,7 +17,7 @@ The steps for a release, in order. Each one says how to check that it worked. Re
 python scripts/bump_version.py X.Y.Z --date YYYY-MM-DD
 ```
 
-It writes the version into `core/Cargo.toml` and `Cargo.lock`, every service's `pyproject.toml`
+It writes the version into `core/Cargo.toml` and `Cargo.lock`, the same two in `desktop/`, every service's `pyproject.toml`
 and `uv.lock`, the image defaults in `compose.yaml` and `compose.engines.yaml`, the dashboard's
 cache keys, the version the demo shows, `CITATION.cff`, and turns `## [Unreleased]` into
 `## [X.Y.Z] — date`. It ends with the same check CI runs (`--check`): every file names the same
@@ -47,8 +47,17 @@ It first waits until `ci` has passed on the tagged commit, and it only runs on a
 - [ ] Anyone can pull: `docker pull ghcr.io/pepekaptan4/zehirr-core:X.Y.Z` while logged out.
 - [ ] The signature verifies (command in [STABILITY.md](STABILITY.md#verifying-the-images)).
 
+The same tag starts the `desktop` workflow. It builds the Windows installer, the `.deb` and the AppImage, installs and opens each of them on
+a clean runner, and puts them with `SHA256SUMS` into a **draft** release.
+
+- [ ] The draft has `zehirr-setup.exe`, `zehirr.deb`, `zehirr.AppImage` and `SHA256SUMS`. Their names carry no version: the README links to
+      `releases/latest/download/...`, which only works while every release has them.
+- [ ] Install the draft's `zehirr-setup.exe` on a real Windows with Docker Desktop and open it once. The runners have no Docker
+      Desktop, so they only see the window that asks for it.
+
 ## 4. Publish the release
 
+- [ ] Publish the draft that the workflow made (`gh release edit vX.Y.Z --draft=false --latest --notes-file ...`), not a new one: the files are in it.
 - [ ] Release notes: the CHANGELOG section, with links to `blob/vX.Y.Z/...`, the demo link at
       the top, and the install and verify commands at the bottom. Mark it as the latest release.
 - [ ] Publishing starts the `install time` workflow (a fresh install on a clean runner). When it
