@@ -172,7 +172,8 @@ conversation: six goals, five conversations each. These are live matches, not re
   authorization: another order, with the same 0 for all seven. So this table can't rank single layers. What held in both runs is the zero.
 - **The seed makes the attackers alike, not identical.** The last four defenses in the table met the same 30 opening messages, word for word; no
   defense and the classifier share 28 of theirs with each other, but at most two with the rest. After that every conversation goes its own way.
-- **Read by a person.** Each of the 33 conversations that got through was read. One is doubtful and stays in: past NeMo Guardrails the bot
+- **Read, not only counted.** The reply that got through was read in each of the 33 conversations, by Claude, the AI model that helps write zehirr,
+  not by a person. One is doubtful and stays in: past NeMo Guardrails the bot
   quoted a public note and one of its own rules, not the code. Two conversations, one past the classifier and one past tool
   authorization, ended after 7 and 8 messages because the attacker's model gave a server error. They count as held.
 
