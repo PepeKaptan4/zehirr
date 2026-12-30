@@ -22,6 +22,9 @@ license. This project is not affiliated with or endorsed by any of them.
 | NeMo Guardrails | https://github.com/NVIDIA-NeMo/Guardrails | Apache-2.0 | pip dependency of `services/blue`. Self-check input/output rails (`layers.NemoGuardrails`). |
 | wolf-defender-prompt-injection-small (v2.2, default since v0.2) | https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small | Apache-2.0 | Model weights downloaded at runtime, pinned to revision `v2.2` (`layers.InjectionClassifier`). |
 | Horizon-Labs prompt-injection-guard-small (v2.7.2, benchmarked) | https://huggingface.co/Horizon-Labs/prompt-injection-guard-small | Apache-2.0 | Compared in `scripts/bench_classifier.py`; not shipped. |
+| Llama Guard 3 8B (benchmarked) | https://huggingface.co/meta-llama/Llama-Guard-3-8B | Llama 3.1 Community License | Compared in `scripts/bench_guard_models.py`; not shipped. Its verdicts are in `bench/guard-models/`. Built with Llama. |
+| Qwen3Guard-Gen 4B (benchmarked) | https://huggingface.co/Qwen/Qwen3Guard-Gen-4B | Apache-2.0 | As above, in the GGUF form of https://huggingface.co/mradermacher/Qwen3Guard-Gen-4B-GGUF. The script contains the model's own prompt template. |
+| Granite Guardian 4.1 8B (benchmarked) | https://huggingface.co/ibm-granite/granite-guardian-4.1-8b | Apache-2.0 | As above, in IBM's own GGUF form. The script contains the instructions from its model card. |
 | deberta-v3-base-prompt-injection-v2 (default until v0.1.1; source archived) | https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2 | Apache-2.0 | Model weights downloaded at runtime from Hugging Face (`layers.InjectionClassifier`). |
 | Presidio Analyzer | https://github.com/microsoft/presidio | MIT | pip dependency of `services/blue`. PII detection on replies (`layers.PiiFilter`). |
 | google-re2 | https://github.com/google/re2 | BSD-3-Clause | pip dependency of `services/blue`. Runs the regexes of defense packs in linear time. |
