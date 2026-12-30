@@ -25,7 +25,6 @@ From 1.2.1 on, zehirr's main job is to measure defenses: which open guardrails s
 customers, and whether that holds in Turkish. The reasons and the rules are in [docs/DIRECTION.md](docs/DIRECTION.md), the
 results in [docs/BENCHMARK.md](docs/BENCHMARK.md). The game stays the front door. Next on this path:
 
-- More open guardrails on the same recorded answers.
 - More bots than ShopBot.
 - Attacks written by people outside the project. If you have some, [open an issue](https://github.com/PepeKaptan4/zehirr/issues).
 - 2.0: a result file that others can send in and anyone can check.
