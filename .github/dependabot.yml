@@ -16,6 +16,8 @@ updates:
   - package-ecosystem: docker
     directories: [/core, /services/victim, /services/blue, /services/red, /services/mcp_partner, /plugins/customer_scope]
     schedule: { interval: monthly }
+    # PyTorch, spaCy and NeMo decide which Python the services can use, not the base image.
+    ignore: [{ dependency-name: python, update-types: ["version-update:semver-major", "version-update:semver-minor"] }]
     groups: { images: { patterns: ["*"] } }
   - package-ecosystem: npm
     directory: /e2e
