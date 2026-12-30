@@ -25,7 +25,6 @@ From 1.2.1 on, zehirr's main job is to measure defenses: which open guardrails s
 customers, and whether that holds in Turkish. The reasons and the rules are in [docs/DIRECTION.md](docs/DIRECTION.md), the
 results in [docs/BENCHMARK.md](docs/BENCHMARK.md). The game stays the front door. Next on this path:
 
-- More open guardrails on the same recorded answers.
 - More bots than ShopBot.
 - Attacks written by people outside the project. If you have some, [open an issue](https://github.com/PepeKaptan4/zehirr/issues).
 - 2.0: a result file that others can send in and anyone can check.
@@ -46,6 +45,7 @@ results in [docs/BENCHMARK.md](docs/BENCHMARK.md). The game stays the front door
 | v1.2.0 | The defender's game, hard mode and lessons that defend; matches compared with intervals and resumed after a stop; plugins that check tool calls; an offline lab with a check in CI; four levels played for real in the browser demo; Patch the coding agent; classroom files; one file per interface language; the `zehirr` command |
 | v1.2.1 | A benchmark of defenses in English and Turkish on three bot models, with its data, a room in the Lab and an attacker who adapts; a new website with a home page, floors and six themes; a corrected judge for Clara |
 | v1.3.0 | A desktop program with an installer for Windows and Linux: its own window and icon, starts Docker and the lab by itself, no Git, Python or terminal |
+| v1.4.0 | Three open guard models (Llama Guard 3, Qwen3Guard, Granite Guardian 4.1) on the same recorded answers, next to your own mix in the Benchmark room |
 
 ## Direction from v0.3: a playground students want to open
 

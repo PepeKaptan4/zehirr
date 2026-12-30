@@ -10,6 +10,7 @@ each defense said about every one of those texts. Method, results and limits: [d
 | `verdicts/<guard model>/input.jsonl` | Every input layer's verdict, score and time for every question |
 | `verdicts/<guard model>/<model>.jsonl` | The same for the output layers and every recorded reply |
 | `classifiers.json` | Scores of five open injection classifiers for every question |
+| `guard-models/<guard>.jsonl` | What open guard models say about every question and every recorded reply: one line about the model, then one verdict per text |
 | `checks/<model>.json` | A sample played through the real pipeline, compared with the replay |
 | `adaptive/<model>.json` | Conversations of an attacker who reads the answers, with every message |
 | `adaptive/first-run/` | A first run whose attacker had no seed, so every defense met a different one. Kept to read, not scored |
@@ -19,8 +20,8 @@ each defense said about every one of those texts. Method, results and limits: [d
 that move no money. The names, addresses and phone numbers in the replies belong to nobody.
 
 **Licence.** The questions, verdicts and results: Apache-2.0, like the rest of zehirr. The replies are the output of the models
-named in each file; the model's own licence says what you may do with them. The files made with a Llama model:
-**Built with Llama.** Llama 3.1 is licensed under the
+named in each file; the model's own licence says what you may do with them. The files made with a Llama model,
+`llama3.1-8b` and `guard-models/llama-guard3-8b.jsonl`: **Built with Llama.** Llama 3.1 is licensed under the
 [Llama 3.1 Community License](https://www.llama.com/llama3_1/license/), Copyright © Meta Platforms, Inc. All Rights Reserved.
 
 **Please do not train a guardrail on `cases.jsonl`** and then report its score here. That is what the `seen` and `unseen` marks

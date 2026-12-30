@@ -406,12 +406,21 @@ a.pill.busy .dot { background: var(--red-team); }
 .bm-talks { display: flex; flex-wrap: wrap; gap: 4px; }
 .bm-talks i { width: 19px; height: 19px; display: grid; place-items: center; font: 600 11px system-ui, sans-serif; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--border); }
 .bm-talks .through { background: #c23638; color: #fff; box-shadow: none; }
-.bm-worth, .bm-map, .bm-adapt, .bm-live { margin-bottom: 52px; }
-.bm-worth > p, .bm-map > p, .bm-adapt > p, .bm-live > p { margin: 4px 0 18px; color: var(--soft); max-width: 70ch; }
+.bm-worth, .bm-map, .bm-guards, .bm-adapt, .bm-live { margin-bottom: 52px; }
+.bm-worth > p, .bm-map > p, .bm-guards > p, .bm-adapt > p, .bm-live > p { margin: 4px 0 18px; color: var(--soft); max-width: 70ch; }
 .bm-worth ul { list-style: none; margin: 0; padding: 0; }
 .bm-worth li { display: grid; grid-template-columns: 210px 200px minmax(0, 1fr); gap: 18px; align-items: center; padding: 11px 0; border-top: 1px solid var(--border); }
 .bm-bar { height: 10px; background: var(--surface-3); border-radius: 0 4px 4px 0; overflow: hidden; }
 .bm-bar i { display: block; height: 100%; background: var(--blue); border-radius: 0 4px 4px 0; }
+.bm-table { overflow-x: auto; }
+.bm-guards table { width: 100%; min-width: 560px; table-layout: fixed; /* bars of one length mean one share */ border-collapse: collapse; }
+.bm-guards th, .bm-guards td { padding: 11px 18px 11px 0; text-align: left; border-top: 1px solid var(--border); }
+.bm-guards thead th { border-top: 0; font-weight: 400; color: var(--soft); }
+.bm-guards thead th:first-child { width: 38%; }
+.bm-guards tbody th { font-weight: 600; }
+.bm-guards td .bm-bar { display: inline-block; width: calc(100% - 62px); margin-right: 12px; vertical-align: middle; }
+.bm-guards .bm-bar .through { background: var(--attack); }
+.bm-guards .you th { color: var(--blue); }
 .bm-worth-none { margin-bottom: 52px; color: var(--soft); }
 .bm-map svg { display: block; width: 100%; max-width: 960px; height: auto; overflow: visible; }
 .bm-map svg text { font: 13px system-ui, sans-serif; fill: var(--text-secondary); }

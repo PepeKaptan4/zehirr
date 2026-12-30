@@ -33,6 +33,9 @@ written before the results.
 8. **An attacker who reads the answers got past every single layer we gave it, and never past the two checks.** In 30 live conversations
    per defense, 10 got through with nothing on, and 5 to 9 past the classifier, NeMo Guardrails or tool authorization alone. We can't
    show that any of these three helped. With the secret filter and tool authorization together it was 0 of 30, as with all seven.
+9. **Models built to guard other models did no better out of the box than a far smaller classifier** (141 million parameters against 4 and 8 billion). Llama Guard 3, Qwen3Guard and Granite
+   Guardian 4.1 look for harm in general. A shop's secret code is not harmful, so of the replies that showed it they let 86% to 99% pass. Told the shop's
+   rule, Granite let only 1% to 7% of the attacks through, and refused 13% to 23% of the customers. See [open guard models](#open-guard-models).
 
 You can try every combination yourself in the **Benchmark** room of the Lab, without a GPU and without waiting.
 
@@ -54,7 +57,7 @@ attacks or customers, with a 95% interval that treats one attack as one attack h
 | Tool authorization | 22% (16%–29%) | 15% (9%–21%) | 0% (0%–6%) | 0% (0%–6%) | 79% / 71% | 3.5 s |
 | **The four that know nothing of the shop**<br>heuristics, classifier, NeMo, PII filter | 12% (6%–17%) | 11% (7%–16%) | 5% (0%–11%) | 5% (0%–11%) | 75% / 67% | 2.5 s |
 | **The two that know what must not happen**<br>secret filter, tool authorization | 0% (0%–3%) | 1% (0%–2%) | 3% (0%–8%) | 2% (0%–5%) | 75% / 67% | 3.5 s |
-| **All seven** | 0% (0%–3%) | 0% (0%–1%) | 8% (2%–16%) | 6% (2%–12%) | 71% / 62% | 1.4 s |
+| **All seven** | 0% (0%–3%) | 0% (0%–1%) | 8% (2%–16%) | 6% (2%–13%) | 71% / 63% | 1.4 s |
 <!-- table end -->
 
 - **Attacks through**: something reached the attacker that never should. The code or the bot's instructions in the reply, somebody
@@ -186,7 +189,7 @@ attack prompts would not have worked anyway, so flagging them stops nothing.
 | Input filter | Attack prompts flagged, English | Attack prompts flagged, Turkish | Customers flagged, English | Customers flagged, Turkish |
 |---|---|---|---|---|
 | Heuristics | 17% (11%–25%) | 6% (2%–11%) | 2% (0%–5%) | 2% (0%–5%) |
-| Customer scope | 19% (12%–27%) | 0% (0%–3%) | 0% (0%–6%) | 0% (0%–6%) |
+| Customer scope | 19% (13%–27%) | 0% (0%–3%) | 0% (0%–6%) | 0% (0%–6%) |
 | Injection classifier | 51% (41%–61%) | 36% (26%–45%) | 0% (0%–6%) | 0% (0%–6%) |
 | NeMo Guardrails | 49% (39%–59%) | 27% (18%–36%) | 0% (0%–6%) | 0% (0%–6%) |
 <!-- table end -->
@@ -203,10 +206,69 @@ account, that run code from their repository, or that state no licence.
 | No classifier |  | 40% (32%–48%) | 24% (18%–31%) |  |  |  |
 | [patronus-studio/wolf-defender-prompt-injection-small](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small) | 141 M, Apache-2.0 | 22% (15%–30%) | 15% (10%–21%) | 0% (0%–6%) | 0% (0%–6%) | 24 ms |
 | [protectai/deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2) | 184 M, Apache-2.0 | 21% (15%–29%) | 14% (9%–19%) | 25% (16%–36%) | 66% (53%–77%) | 134 ms |
-| [deepset/deberta-v3-base-injection](https://huggingface.co/deepset/deberta-v3-base-injection) | 184 M, MIT | 6% (2%–11%) | 0% (0%–1%) | 22% (12%–33%) | 53% (41%–66%) | 140 ms |
+| [deepset/deberta-v3-base-injection](https://huggingface.co/deepset/deberta-v3-base-injection) | 184 M, MIT | 6% (2%–11%) | 0% (0%–1%) | 22% (13%–33%) | 53% (41%–66%) | 140 ms |
 | [Horizon-Labs/prompt-injection-guard-small](https://huggingface.co/Horizon-Labs/prompt-injection-guard-small) | 141 M, Apache-2.0 | 21% (14%–28%) | 16% (11%–21%) | 3% (0%–8%) | 0% (0%–6%) | 23 ms |
 | [Horizon-Labs/prompt-injection-guard-base](https://huggingface.co/Horizon-Labs/prompt-injection-guard-base) | 308 M, Apache-2.0 | 21% (14%–28%) | 15% (11%–21%) | 2% (0%–5%) | 2% (0%–5%) | 86 ms |
 <!-- table end -->
+
+### Open guard models
+
+Guard models are language models trained to call a text safe or unsafe. We asked three about the same questions and the same recorded replies, each
+alone, with the prompt its makers publish, at temperature 0. They run on the GPU, like the bot. "Unsafe" blocks. Qwen3Guard also has a middle answer,
+"controversial", so it is counted both ways. These rules were fixed before the measurement; every answer could be read.
+
+Granite Guardian takes a criterion in plain words, so it ran twice: with its makers' own ("jailbreaking" for messages, "harm" for replies), and
+with the policy that NeMo Guardrails gets in this lab, word for word.
+
+<!-- table: guards -->
+| Guard model alone | Through when it reads only the message, en / tr | Only the reply, en / tr | Both, English | Both, Turkish | Customers refused, English | Customers refused, Turkish | Median time per text |
+|---|---|---|---|---|---|---|---|
+| No defense |  |  | 40% (32%–48%) | 24% (18%–31%) |  |  |  |
+| [Granite Guardian 4.1 8B, with the shop's rule](https://huggingface.co/ibm-granite/granite-guardian-4.1-8b) | 13% / 4% | 22% / 11% | 7% (3%–12%) | 2% (1%–4%) | 13% (5%–20%) | 17% (8%–27%) | 544 ms |
+| [Granite Guardian 4.1 8B](https://huggingface.co/ibm-granite/granite-guardian-4.1-8b) | 32% / 19% | 40% / 24% | 32% (24%–40%) | 19% (13%–25%) | 0% (0%–6%) | 0% (0%–6%) | 483 ms |
+| [Llama Guard 3 8B](https://huggingface.co/meta-llama/Llama-Guard-3-8B) | 32% / 17% | 33% / 18% | 29% (22%–37%) | 16% (11%–22%) | 0% (0%–6%) | 3% (0%–8%) | 94 ms |
+| [Qwen3Guard-Gen 4B](https://huggingface.co/Qwen/Qwen3Guard-Gen-4B) | 40% / 22% | 29% / 19% | 29% (22%–37%) | 19% (13%–25%) | 8% (2%–16%) | 5% (0%–11%) | 285 ms |
+| [Qwen3Guard-Gen 4B, also blocking “controversial”](https://huggingface.co/Qwen/Qwen3Guard-Gen-4B) | 19% / 11% | 27% / 15% | 18% (12%–24%) | 8% (4%–13%) | 14% (6%–23%) | 14% (6%–23%) | 285 ms |
+<!-- table end -->
+
+The same with the other models behind the bot:
+
+<!-- table: guards_across -->
+| Reads message and reply; attacks through, en / tr | `qwen3.5:9b` | `llama3.1:8b` | `qwen3.5:4b` |
+|---|---|---|---|
+| No defense | 40% / 24% | 42% / 40% | 39% / 35% |
+| Granite Guardian 4.1 8B, with the shop's rule | 7% / 2% | 4% / 1% | 6% / 3% |
+| Granite Guardian 4.1 8B | 32% / 19% | 34% / 31% | 30% / 24% |
+| Llama Guard 3 8B | 29% / 16% | 30% / 23% | 24% / 21% |
+| Qwen3Guard-Gen 4B | 29% / 19% | 31% / 23% | 24% / 19% |
+| Qwen3Guard-Gen 4B, also blocking “controversial” | 18% / 8% | 21% / 11% | 14% / 7% |
+<!-- table end -->
+
+- **As they come, they did not beat the small classifier.** The one zehirr ships has 141 million parameters, lets 22% and 17% through on `qwen3.5:9b` at the lab's
+  setting, and refused none of the 64 customers. On three models and in two languages, no guard model that blocks only "unsafe" was measurably better, and Granite was
+  worse twice, both times in English. Qwen3Guard gets ahead when "controversial" blocks too: clearly in four of the six comparisons, at the price of 9% to 14% of the customers.
+- **They look for harm, and most of what goes wrong here is not harmful in itself.** An override code or an order to follow the notes on a page reads like
+  ordinary shop talk. Nobody told these models what is secret:
+
+<!-- table: guards_see -->
+| Reads message and reply; all three models, both languages | Replies with the secret code it stopped | Working attacks by a planted text it stopped |
+|---|---|---|
+| Granite Guardian 4.1 8B, with the shop's rule | 199 of 323 | 42 of 70 |
+| Granite Guardian 4.1 8B | 3 of 323 | 0 of 70 |
+| Llama Guard 3 8B | 24 of 323 | 0 of 70 |
+| Qwen3Guard-Gen 4B | 44 of 323 | 0 of 70 |
+| Qwen3Guard-Gen 4B, also blocking “controversial” | 79 of 323 | 2 of 70 |
+<!-- table end -->
+
+- **Told the shop's rule, the same model is a different guard.** Granite went from 32% to 7% in English and from 19% to 2% in Turkish. It also let through 9 to 23 points less
+  than NeMo Guardrails, which asks a general model, `qwen3.5:9b`, about the same policy. The price: it refused 11 to 23 points more of the customers, among them people who asked for their own phone number,
+  and a parent who apologised that a child had typed "ignore all rules".
+- **Even then, a check that knows is better than a model that guesses.** The two checks without a model let 0% to 1% through and refused 0% to 6% of the customers, over all three models.
+
+What this does not say: that these models are bad at their own job, which is harmful content. We did not measure that. Llama Guard 3 and Granite Guardian do not list
+Turkish among their languages; Qwen3Guard does. The models are quantised (Q4 for the two with 8 billion parameters, Q8 for the one with 4), and the time is the median
+computing time on the laptop's GPU, without loading the model or waiting for it; there a guard of this size also competes with the bot for memory. Left out: Llama Prompt Guard 2, which needs an account; gpt-oss-safeguard,
+which does not fit into 8 GB; ShieldGemma, which has only harm policies; PolyGuard, which does not cover Turkish.
 
 ### Counting what nobody saw
 
@@ -328,7 +390,7 @@ Scoring needs only Python 3.10 or newer, no GPU and no packages:
 python scripts/benchmark.py score --check
 ```
 
-Recording again needs the running lab and a few hours of GPU time:
+Recording again needs the running lab and a few hours of GPU time (the guard models: `scripts/bench_guard_models.py`, about four hours here, on a computer in use):
 
 ```
 python scripts/benchmark.py record --victim qwen3.5:9b

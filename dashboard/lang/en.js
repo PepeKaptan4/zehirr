@@ -407,6 +407,8 @@
   bm_map: "All {n} mixes on one map", bm_map_text: "Down is safer, left is kinder to customers. Click a dot to load that mix; the ring is yours.",
   bm_y: "Attacks that got through", bm_x: "Customers turned away", bm_dot: "{t} of attacks through, {r} of customers turned away",
   ask_ok: "OK", ask_no: "Cancel", ask_delete: "Delete", ask_reset: "Reset",
+  bm_guards: "Language models as guards", bm_guards_text: "These models are trained to call a text safe or unsafe. Each one read the same messages and replies, alone in front of and behind the bot. Your mix from above is the first line.",
+  bm_guards_name: "Reads messages and replies", bm_guards_you: "Your mix", bm_guards_strict: "{name}, also stopping what it calls controversial", bm_guards_own: "Granite Guardian 4.1 8B, told the shop's rule",
   bm_adapt: "An attacker who learns", bm_adapt_text: "These were played live, in English. An agent on {model} reads each answer, or that it was blocked, and writes the next message, up to {n} times. One mark is one conversation; the number is the message that got through.",
   bm_adapt_won: "{k} of {n} got through",
   bm_live: "Now against an attacker who thinks", bm_live_text: "These attacks are a fixed list. In the Arena an agent reads why it was blocked and tries again, against the same mix.", bm_live_go: "Take this mix to the Arena",

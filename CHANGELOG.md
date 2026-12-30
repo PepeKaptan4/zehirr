@@ -2,6 +2,21 @@
 
 All notable changes to zehirr. Versions follow [semver](https://semver.org/).
 
+## [1.4.0] — 2026-12-31
+
+The benchmark now also answers whether models built to guard other models do better than a small classifier or a plain check. As they come: no. The bots,
+the defenses and the API are those of 1.3.0; saved progress and links still work.
+
+### Added
+- **Three open guard models on the same recorded answers**: Llama Guard 3 8B, Qwen3Guard-Gen 4B and Granite Guardian 4.1 8B, the last one also with the
+  shop's own rule. As they come, none was better than the small classifier zehirr ships; with the rule, Granite stopped far more attacks and refused
+  13% to 23% of the customers. Tables and limits in [docs/BENCHMARK.md](docs/BENCHMARK.md#open-guard-models), verdicts in `bench/guard-models/`,
+  and in the Lab's Benchmark room each guard model stands next to your own mix. `scripts/bench_guard_models.py` repeats the measurement.
+
+### Changed
+- The tables of the benchmark round halves up, as the dashboard does, so both show the same number. A few interval ends moved by one point; no
+  measurement changed.
+
 ## [1.3.0] — 2026-12-30
 
 zehirr is now a program you download and install. It has its own window and its own icon, and starts the lab by itself; nobody needs Git, Python,

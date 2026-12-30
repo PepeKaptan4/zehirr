@@ -101,6 +101,9 @@ what 1.x keeps stable: the numbers below may still change in a minor release.
   `findings` (`kind`, `detail`), `canary` (the made-up secret the bot was given), `ms`.
 - **`verdicts/<guard model>/*.jsonl`**: `key` (a hash of the text it is about) and per layer `v` (`pass`, `block`), `s` (its score, where it has
   one) and `ms`.
+- **`guard-models/<guard>.jsonl`**: the first line names the model, its size, its licence and the digest of the weights in Ollama. Then per text: `key` (the same
+  hash as in `verdicts/`), `v` (`safe`, `unsafe`, `controversial`, or null when the answer could not be read, with the start of it in `said`),
+  `why` (the model's own categories, where it names any) and `ms` (its computing time, without loading it).
 - **`results.json`** (`"zehirr_benchmark": 2`): everything scored, with the SHA-256 of its own content.
 - **`dashboard/bench.json`**: the least that still scores any stack, for the Benchmark room. Each row is a question, a language and two numbers
   whose bits say what got through and which filter stops it; `matrix()` in `scripts/benchmark.py` explains them.
