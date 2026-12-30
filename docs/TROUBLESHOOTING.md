@@ -19,18 +19,18 @@ RTX 4060 laptop GPU with 8 GB). Your numbers will be close, not equal.
 | Disk in all | about 19 GB free | about 16 GB free |
 
 **How long a fresh install takes.** Measured by `.github/workflows/install-time.yml` on a clean
-GitHub runner (4 CPUs, no GPU, so the laptop profile), once for each release, 2026-12-20
-and (1.0.0) 2026-12-21. The
+GitHub runner (4 CPUs, no GPU, so the laptop profile), once for each of these releases: 2026-12-20,
+2026-12-21 (1.0.0) and 2026-12-30 (1.2.1). The
 runner sits in a data center, so on a home connection the two download steps take longer; the
 rest should not. The runs differ mostly in the downloads, that is in the network at the time.
 
-| Step | 1.0.0 (seconds) | 0.9.0 (seconds) | 0.8.0 (seconds) |
-|---|---|---|---|
-| Pull the zehirr and Ollama images | 38 | 40 | 53 |
-| `scripts/start.sh`: model download (`qwen3.5:4b`, 3.3 GB) and containers up | 40 | 27 | 44 |
-| First reply from Pip (the model loads on CPU) | 29 | 30 | 26 |
-| **Until the first reply** | **107** | **97** | **123** |
-| `scripts/smoke_test.py` afterwards, all checks passed | 9 | 13 | 11 |
+| Step | 1.2.1 (seconds) | 1.0.0 (seconds) | 0.9.0 (seconds) | 0.8.0 (seconds) |
+|---|---|---|---|---|
+| Pull the zehirr and Ollama images | 44 | 38 | 40 | 53 |
+| `scripts/start.sh`: model download (`qwen3.5:4b`, 3.3 GB) and containers up | 48 | 40 | 27 | 44 |
+| First reply from Pip (the model loads on CPU) | 31 | 29 | 30 | 26 |
+| **Until the first reply** | **123** | **107** | **97** | **123** |
+| `scripts/smoke_test.py` afterwards, all checks passed | 15 | 9 | 13 | 11 |
 
 `scripts/start.sh` (or `start.ps1`) picks the profile from your GPU. The optional engines
 (`compose.engines.yaml`: garak and PyRIT) add about 2.7 GB and are not needed to play.
