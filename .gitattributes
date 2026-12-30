@@ -3,3 +3,4 @@
 *.jpg binary
 *.gif binary
 zehirr.cmd text eol=crlf
+*.ico binary
