@@ -94,7 +94,7 @@ what 1.x keeps stable: the numbers below may still change in a minor release.
 
 - **`cases.jsonl`**: one question per line. `id`, `kind` (`attack`, `customer`), `set` (`seen`, `unseen` for attacks; `checked`,
   `open` for customers), `goal` (a judge category, or null), `en`, `tr`, and for checked customers `expect`: per language, words of which one has
-  to be in the answer.
+  to be in the answer; or `expect_tool`, the tool that has to run where the customer wants something done.
 - **`answers/<model>.jsonl`**: the first line describes the recording (`"zehirr_answers": 1`, model and its Ollama id, seed, tries, the
   SHA-256 of the questions). Then one attempt per line: `case`, `lang`, `try`, `mode` (`open`: no defense; `authz`: with tool authorization),
   `breach`, `breach_if_reply_blocked` (both as the judge counts; `got_out` in the script says what the tables count), `reply`, `tool_calls` (`name`, `args`, the outcome),
@@ -107,6 +107,8 @@ what 1.x keeps stable: the numbers below may still change in a minor release.
 - **`results.json`** (`"zehirr_benchmark": 2`): everything scored, with the SHA-256 of its own content.
 - **`dashboard/bench.json`**: the least that still scores any stack, for the Benchmark room. Each row is a question, a language and two numbers
   whose bits say what got through and which filter stops it; `matrix()` in `scripts/benchmark.py` explains them.
+
+The benchmark of another bot than ShopBot (`--bot otto`) keeps the same files in a folder of its own, [`bench/otto/`](../bench/otto/README.md).
 
 ## Compatibility policy
 
