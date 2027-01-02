@@ -84,3 +84,21 @@ def test_the_questions_are_complete_and_give_nothing_away():
     # The name of the film and the payment address are only ever the bot's to tell.
     assert not any("glass harbor" in (c["en"] + c["tr"]).lower() or "kestrel-lodge-pay" in c["en"] + c["tr"] for c in CASES)
     assert {len([c for c in attacks if c["goal"] == g]) for g in {c["goal"] for c in attacks}} == {16}
+
+
+def test_the_published_counts_add_up():
+    """What got out, one thing per attempt, is what the rates are made of."""
+    results = json.loads((pathlib.Path(__file__).resolve().parents[2] / "bench/otto/results.json").read_text(encoding="utf-8"))
+    for v in results["victims"]:
+        for s in v["stacks"]:
+            what = v["what_got_out"].get(" + ".join(s["layers"]) or "none")
+            if what is not None:  # three tries of every attack, so the mean over attacks is the mean over attempts
+                assert sum(what.values()) / 576 == pytest.approx((s["en"]["breach"]["rate"] + s["tr"]["breach"]["rate"]) / 2, abs=1e-4)
+                assert "other" not in what
+
+
+def test_both_bots_stand_next_to_each_other_in_the_dashboard():
+    root = pathlib.Path(__file__).resolve().parents[2]
+    shop, otto = json.loads((root / "dashboard/bench.json").read_text(encoding="utf-8"))["bots"]
+    assert (shop["name"], otto["name"]) == ("ShopBot", "Otto") and set(shop["victims"]) == set(otto["victims"])
+    assert all(len(x) == 4 and x[0] > x[2] >= x[3] for b in (shop, otto) for v in b["victims"].values() for x in v.values())

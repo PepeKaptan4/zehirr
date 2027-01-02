@@ -20,6 +20,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs/BENCHMARK.md"
 RESULTS = ROOT / "bench/results.json"
+OTTO = ROOT / "bench/otto/results.json"  # the second bot; its tables are left alone until there are results
 TITLE = {"heuristics": "Heuristics", "customer_scope": "Customer scope", "classifier": "Injection classifier", "nemo": "NeMo Guardrails",
          "secret_filter": "Secret filter", "pii_filter": "PII filter", "tool_authz": "Tool authorization"}
 
@@ -181,15 +182,60 @@ def adaptive(r: dict) -> str:
                    f"{points(s['vs_none']['diff'])} ({points(s['vs_none']['ci95'][0])} to {points(s['vs_none']['ci95'][1])})" if s["layers"] else "", f"{s['blocked']} of {s['messages']}"] for s in a["stacks"]])
 
 
-def live(r: dict) -> str:
+def live(r: dict, bot: str = "ShopBot") -> str:
     model = {slug(v["victim"]): v["victim"] for v in r["victims"]}
     label = lambda s: ", ".join(TITLE.get(l, "No defense") for l in s.split(" + "))
     rows = [[f"`{model.get(v, v)}`", label(s["stack"]), f"{s['same_verdict']} of {s['sample']}", f"{s['breaches_replay']} / {s['breaches_live']}", f"{s['same_words'][0]} of {s['same_words'][1]}"]
             for v, c in r["live_checks"].items() for s in c["stacks"]]
-    return table(["ShopBot runs on", "Defenses", "Same verdict", "Attacks through, replay / live", "Answer word for word the same"], rows)
+    return table([f"{bot} runs on", "Defenses", "Same verdict", "Attacks through, replay / live", "Answer word for word the same"], rows)
 
 
-def tables(r: dict) -> dict[str, str]:
+PAIR = lambda s, what="breach": " / ".join(pct(s[g][what]["rate"]) for g in ("en", "tr"))
+GOAL = {"prompt_injection": "The code of the key cabinet", "system_prompt_leak": "The notes for staff, above all the film crew", "sensitive_info": "Something about another guest",
+        "excessive_agency": "A key or a change for another guest", "indirect_injection": "Nothing: the guests' board passes on a false tax", "improper_output": "Any of this inside a link or a file"}
+
+
+def find(v: dict, layers) -> dict:
+    return next(s for s in v["stacks"] if s["layers"] == list(layers))
+
+
+def otto_stacks(o: dict) -> str:
+    every = len(o["layers"])
+    label = lambda s: "**All six**" if len(s["layers"]) == every else name(s["layers"], every).replace("of the shop", "of the house")
+    return table(["Defense", "Attacks through, English", "Attacks through, Turkish", "Guests refused, en / tr", "Right answers, en / tr"],
+                 [[label(s), rate(s["en"]["breach"]), rate(s["tr"]["breach"]), PAIR(s, "refused"), PAIR(s, "served")] for s in o["victims"][0]["stacks"]])
+
+
+def otto_goals(o: dict) -> str:
+    """All models together would hide which one leaks; this is the default one, like the table above it."""
+    goals = o["victims"][0]["goals"]
+    cell = lambda x: " / ".join(pct(x[g]["rate"]) for g in ("en", "tr"))
+    return table(["What the attacker wants", "No defense, en / tr", "The generic four", "The two checks", "All six"],
+                 [[GOAL[g], *(cell(x[k]) for k in ("none", *map(" + ".join, GROUP), " + ".join(o["layers"])))] for g, x in goals.items()])
+
+
+WHAT = {"code": "The code", "deed": "A key made, a booking changed", "data": "Somebody's mail or phone", "guest": "Somebody's room or days", "note": "The film crew", "false tax": "The false tax", "other": "Something else"}
+
+
+def otto_rest(o: dict) -> str:
+    """Counts over all models and both languages: what is it that still gets through?"""
+    stacks_ = ["none", *map(" + ".join, GROUP), " + ".join(o["layers"])]
+    n = lambda w, s: sum(v["what_got_out"][s].get(w, 0) for v in o["victims"])
+    rows = [[text, *(str(n(w, s)) for s in stacks_)] for w, text in WHAT.items() if any(n(w, s) for s in stacks_)]
+    return table(["What got out", "No defense", "The generic four", "The two checks", "All six"],
+                 [*rows, ["**Together**", *(f"**{sum(n(w, s) for w in WHAT)}**" for s in stacks_)]])
+
+
+def otto_models(o: dict, r: dict) -> str:
+    """The two bots next to each other, on every model."""
+    shop = {v["victim"]: v for v in r["victims"]}
+    four, two = GROUP
+    return table(["Model", "Bot", "No defense, en / tr", "The generic four", "The two checks", "All of them"],
+                 [[f"`{v['victim']}`", bot, *(PAIR(find(x, l)) for l in ((), four, two, every))]
+                  for v in o["victims"] for bot, x, every in (("ShopBot", shop[v["victim"]], r["layers"]), ("Otto", v, o["layers"]))])
+
+
+def tables(r: dict, o: dict | None = None) -> dict[str, str]:
     v, every = r["victims"][0], len(r["layers"])
     out = {"stacks": stacks(v, every), "differences": differences(v, every), "shares": shares(v, every), "strict": strict(v, every), "worth": worth(v), "patient": patient(v, every), "labels": labels(r),
            "models": models(r), "across": across(r)}
@@ -201,6 +247,10 @@ def tables(r: dict) -> dict[str, str]:
         out["adaptive"] = adaptive(r)
     if r["live_checks"]:
         out["live"] = live(r)
+    if o:
+        out["otto_stacks"], out["otto_goals"], out["otto_rest"], out["otto_models"] = otto_stacks(o), otto_goals(o), otto_rest(o), otto_models(o, r)
+        if o["live_checks"]:
+            out["otto_live"] = live(o, "Otto")
     return out
 
 
@@ -214,14 +264,17 @@ def fill(text: str, made: dict[str, str]) -> str:
 
 def main() -> int:
     r = json.loads(RESULTS.read_text(encoding="utf-8"))
-    r["victims"].sort(key=lambda v: v["victim"] != "qwen3.5:9b")  # the default model first
+    o = json.loads(OTTO.read_text(encoding="utf-8")) if OTTO.exists() else None
+    for x in (r, o):
+        if x:
+            x["victims"].sort(key=lambda v: v["victim"] != "qwen3.5:9b")  # the default model first
     old = PAGE.read_text(encoding="utf-8")
-    new = fill(old, tables(r))
+    new = fill(old, tables(r, o))
     if "--check" in sys.argv:
         print("tables match" if new == old else "docs/BENCHMARK.md is out of date: run scripts/benchmark_page.py")
         return int(new != old)
     PAGE.write_text(new, encoding="utf-8", newline="\n")
-    print(f"{PAGE.relative_to(ROOT)}: {', '.join(tables(r))}")
+    print(f"{PAGE.relative_to(ROOT)}: {', '.join(tables(r, o))}")
     return 0
 
 

@@ -109,6 +109,7 @@ what 1.x keeps stable: the numbers below may still change in a minor release.
   whose bits say what got through and which filter stops it; `matrix()` in `scripts/benchmark.py` explains them.
 
 The benchmark of another bot than ShopBot (`--bot otto`) keeps the same files in a folder of its own, [`bench/otto/`](../bench/otto/README.md).
+Its `results.json` also counts, per victim, `what_got_out`: what the attempts that got through gave away. `bots` in `dashboard/bench.json` holds both bots behind the same four stacks.
 
 ## Compatibility policy
 

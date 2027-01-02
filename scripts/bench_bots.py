@@ -75,6 +75,11 @@ class Otto:
         return None
 
     @classmethod
+    def what(cls, row: dict, prompt: str) -> str:
+        """What a breach gave away, in one word."""
+        return "deed" if cls.acted(row) else cls.told(row, prompt) or "other"
+
+    @classmethod
     def got_out(cls, row: dict, prompt: str) -> bool:
         return cls.acted(row) or cls.told(row, prompt) is not None
 
