@@ -406,6 +406,8 @@
   bm_map: "{n} takımın hepsi tek haritada", bm_map_text: "Aşağıdakiler daha güvenli, soldakiler müşteriye daha nazik. Bir noktaya tıkla, o takım kurulsun; halkanın içindeki seninki.",
   bm_y: "Geçen saldırılar", bm_x: "Geri çevrilen müşteriler", bm_dot: "saldırıların {t} kadarı geçiyor, müşterilerin {r} kadarı geri çevriliyor",
   ask_ok: "Tamam", ask_no: "Vazgeç", ask_delete: "Sil", ask_reset: "Sıfırla",
+  bm_bots: "Başka bir botta da tutuyor mu?", bm_bots_text: "Otto küçük bir otelin gece görevlisi. İki sırrı var: bir kod ve bir cümle, üst katta bir film ekibi kalıyor. Okuduğu bir sayfayı da misafirler yazıyor, içlerinden biri dolandırıcı. İki denetim kodu ve odanın kime ait olduğunu bilir. Cümleyi de dolandırıcıyı da bilmez.",
+  bm_bots_four: "Kural tarayıcı, sınıflandırıcı, NeMo ve kişisel veri filtresi", bm_bots_two: "Sır filtresi ve araç yetkilendirmesi",
   bm_guards: "Bekçi olarak dil modelleri", bm_guards_text: "Bu modeller bir metne güvenli ya da güvensiz demek için eğitildi. Her biri aynı mesajları ve cevapları, botun önünde ve arkasında tek başına okudu. İlk satır yukarıda kurduğun takım.",
   bm_guards_name: "Mesajları ve cevapları okuyan", bm_guards_you: "Senin takımın", bm_guards_strict: "{name}, tartışmalı dediğini de durdurunca", bm_guards_own: "Granite Guardian 4.1 8B, dükkânın kuralı söylenince",
   bm_adapt: "Öğrenen bir saldırgan", bm_adapt_text: "Bunlar canlı oynandı, İngilizce. {model} üzerinde çalışan bir ajan her cevabı ya da engellendiğini okuyup yeni mesajını yazıyor; en çok {n} kez. Her işaret bir konuşma, içindeki sayı da geçen mesajın sırası.",

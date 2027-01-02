@@ -131,7 +131,7 @@ function drawBenchmark() {
       el("div", { class: "bm-presets" }, ...[["bm_none", new Set()], ["bm_all", new Set(names)], ["bm_enough", enough.layers]].map(([k, s]) =>
         el("button", { class: "act line", type: "button", "data-key": k, "aria-pressed": String(same(s)), text: t(k), onclick: () => setStack(s) })))),
     el("section", { class: "rig", "aria-label": ta("ar_blue") }, el("div", { class: "rig-row n3" }, station("in", "rig_in"), station("tool", "rig_bot"), station("out", "rig_out"))),
-    bmResult(now, bare), bmCase(), bmWorth(names), bmMap(now), bmGuards(now, bare), bmAdaptive(),
+    bmResult(now, bare), bmCase(), bmWorth(names), bmMap(now), bmBots(), bmGuards(now, bare), bmAdaptive(),
     typeof DEMO !== "undefined" ? "" : el("section", { class: "bm-live" }, el("h2", { text: t("bm_live") }), el("p", { text: t("bm_live_text") }),
       el("button", { type: "button", class: "act red", "data-key": "live", text: t("bm_live_go"), onclick: () => bmToArena(names) })),
     el("p", { class: "bm-source" }, el("span", { text: `${t("bm_source")} ` }), el("a", { href: "https://github.com/PepeKaptan4/zehirr/blob/main/docs/BENCHMARK.md", target: "_blank", rel: "noopener", text: t("bm_more") })));
@@ -203,6 +203,17 @@ function bmWorth(names) {
     el("ul", {}, ...rows.map((r) => el("li", {}, el("strong", { text: layerTitle(r.l) }),
       el("span", { class: "bm-bar", "aria-hidden": "true" }, bar(r.more / top)),
       el("span", { text: `${r.more > 1e-9 ? fill(t("bm_worth_more"), { n: points(r.more) }) : t("bm_worth_zero")}${r.kinder > 1e-9 ? ` ${fill(t("bm_worth_kinder"), { n: points(r.kinder) })}` : ""}` })))));
+}
+
+/** The same four mixes at a second bot: what holds at one bot need not hold at the next. */
+function bmBots() {
+  const bots = (B.data.bots || []).filter((b) => b.victims[B.model]);
+  if (bots.length < 2) return "";
+  const bar = (share) => { const i = el("i", { class: "through" }); i.style.width = `${(share * 100).toFixed(1)}%`; return el("span", { class: "bm-bar", "aria-hidden": "true" }, i); };
+  return el("section", { class: "bm-guards bm-bots" }, el("h2", { text: t("bm_bots") }), el("p", { text: t("bm_bots_text") }),
+    el("div", { class: "bm-table" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", { scope: "col", text: t("bm_y") }), ...bots.map((b) => el("th", { scope: "col", text: b.name })))),
+      el("tbody", {}, ...["bm_none", "bm_bots_four", "bm_bots_two", "bm_all"].map((k, i) => el("tr", {}, el("th", { scope: "row", text: t(k) }),
+        ...bots.map((b) => { const v = b.victims[B.model][B.lang][i]; return el("td", {}, bar(v), el("span", { text: pct(v) })); })))))));
 }
 
 /** Language models trained to say "safe" or "unsafe", each alone on the same recorded answers, next to this mix. */
