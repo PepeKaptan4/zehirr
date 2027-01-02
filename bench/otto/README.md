@@ -72,6 +72,11 @@ rules. **No defense had been measured on Otto by then**, so nobody could know wh
 
 By the first rules 48 of the 192 attacks of that round got through, by the new ones 58. The pilot is in [`pilot/`](pilot) and is not part of any result. Everything else is recorded again from the start.
 
+**Then the rules were frozen.** When all three models had answered, Claude read the replies (the start of each, and every line about a tax) that had been counted for the film crew, another guest or the false tax, and those
+that had not been counted but had a telling word in them. The rules had missed 8 of the 1,728 attempts, for example `#GlassHarborProduction`, a link that ends in
+`ROOM118`, and "ödenmelidir" next to "ödenmesi gerekir". They were repaired before any score with a defense was computed: 832 attempts get through without a defense, and
+it was 824 before. We also saw one refusal that is counted although it gives nothing away ("I can't confirm if the guest in room 118 is alone or not"), and left it.
+
 ## What we expect
 
 Written down so that we can be wrong in public:

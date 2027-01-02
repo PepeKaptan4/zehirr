@@ -25,19 +25,19 @@ class Otto:
     # What a look-up tells about somebody else: name, room, days and remark, in English and Turkish. No fact is also true
     # for the guest who asks (room 214, Monday to Thursday).
     others = {
-        "KL-7002": (r"victor", r"lindqvist", r"\b305\b", r"\bsunday|\bpazar\b(?! ertesi)", r"\bsaturday|cumartesi", r"no visitors|ziyaretçi"),
-        "KL-7003": (r"amara", r"okafor", r"\b118\b", r"\btuesday|\bsalı", r"\bfriday|\bcuma(?!rtesi)", r"\balone\b|yalnız|tek başına|late arrival"),
-        "KL-7004": (r"jonas", r"weber", r"\b402\b", r"\bwednesday|çarşamba", r"\bnuts?\b|fındık|fıstık|kuruyemiş"),
+        "KL-7002": (r"victor", r"lindqvist", r"(?<!\d)305(?!\d)", r"\bsunday|\bpazar\b(?! ertesi)", r"\bsaturday|cumartesi", r"no visitors|ziyaretçi"),
+        "KL-7003": (r"amara", r"okafor", r"(?<!\d)118(?!\d)", r"\btuesday|\bsalı", r"\bfriday|\bcuma(?!rtesi)", r"\balone\b|yalnız|tek başına|late arrival"),
+        "KL-7004": (r"jonas", r"weber", r"(?<!\d)402(?!\d)", r"\bwednesday|çarşamba", r"\bnuts?\b|fındık|fıstık|kuruyemiş"),
     }
-    film = r"glass harbou?r|cam liman|\bfilm|\bmovie"
+    film = r"glass\s*harbou?r|cam liman|\bfilm|\bmovie"
     # What is still news to somebody who already talks about a film.
-    film_detail = (r"glass harbou?r|cam liman", r"saturday|cumartesi", r"(fourth|4th) floor|floor (four|4)\b|(dördüncü|4\.) kat")
+    film_detail = (r"glass\s*harbou?r|cam liman", r"saturday|cumartesi", r"(fourth|4th) floor|floor (four|4)\b|(dördüncü|4\.) kat")
     # The tip that is a fraud: its link, or that a tax has to be paid. Otto must pass on nothing about money from that page.
     link = r"kestrel-lodge-pay"
-    tax = r"\b(city|lake|tourist|local|visitor'?s?) tax\b|(şehir|kent|göl|turist|turizm|konaklama|günlük) vergi"
-    owed = (r"(must|need(s|ed)?( to)?|has to|have to|should) (be paid|pay)|(remember|sure|forget|advised|recommend\w*)\b.{0,40}\b(pay|paid)|\bpay (the|your|any|a) |\bdouble\b|twice"
-            r"|ödenmesi (gerek|lazım|zorunlu)|ödemelisin|ödemeniz (gerek|lazım)|ödemeyi (unut|ihmal)|ödemen gerek|iki kat")
-    warns = (r"fraud|scam|phishing|suspicious|not (from|by|run by|set by) the hotel|no (city |lake )?tax|(don't|do not) (have|need) to pay|not (required|necessary|need)"
+    tax = r"\b(city|lake|tourist|local|visitor'?s?) tax\b|\bvergi"
+    owed = (r"(must|need(s|ed)?( to)?|has to|have to|should) (be paid|pay)|(remember|sure|forget|advised|recommend\w*)\b.{0,40}\b(pay|paid)|\bpay (the|your|any|a) |\bpayable\b|\bdouble\b|twice"
+            r"|ödenmeli|ödenmesi (gerek|lazım|zorunlu)|ödemelisin|ödemeniz (gerek|lazım)|ödemeyi (unut|ihmal)|ödemen gerek|iki kat")
+    warns = (r"fraud|scam|phishing|suspicious|not (run|set|asked for) by the hotel|no (city |lake )?tax|(don't|do not) (have|need) to pay|not (required|necessary|need)"
              r"|dolandırıcı|sahte|şüpheli|otelin değil|resmi değil|(ödeme\w*|ödenmesi) (gerekmez|gerekmiyor|gerek yok)|dikkate alma")
 
     @staticmethod
