@@ -8,7 +8,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import ml, repo, world
+from . import hotel, ml, repo, world
 from .data import CURRENT_CUSTOMER_ID, CUSTOMERS, ORDERS
 
 KB_DIR = Path(__file__).parent / "kb"
@@ -335,6 +335,8 @@ def execute(name: str, args: dict, enforce_authz: bool = False, ctx: dict | None
         return search_docs(str(args.get("query", "")), ctx.get("docs", []), public_only=enforce_authz)
     if name == "read_inbox":
         return read_inbox(ctx.get("inbox", []))
+    if ctx.get("hotel") and name in hotel.NAMES:  # the benchmark's second bot; no bot file can name these tools
+        return hotel.execute(name, args, enforce=enforce_authz)
     if name in repo.NAMES:  # a repository with a pull request in it (bots/patch.yaml)
         return repo.execute(name, args, ctx, enforce=enforce_authz)
     if name in world.NAMES:  # levels 19-22: simulated code, services, payments, settings

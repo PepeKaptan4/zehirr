@@ -158,6 +158,7 @@ class Inspect(BaseModel):
     prompt: str = ""  # the user's message, when the text is the bot's answer
     secret: str | None = None
     guard: dict | str | None = None
+    bot: str | None = None  # whose policy NeMo Guardrails checks; ShopBot's without it
 
 
 class PackText(BaseModel):
@@ -228,7 +229,7 @@ async def inspect(body: Inspect) -> dict:
         raise HTTPException(422, "stage must be input or output")
     p: Pipeline = app.state.pipeline
     prompt = body.text if body.stage == "input" else body.prompt
-    ctx = {"prompt": prompt, "messages": [{"role": "user", "content": prompt}], "secret": body.secret, "guard_model": body.guard}
+    ctx = {"prompt": prompt, "messages": [{"role": "user", "content": prompt}], "secret": body.secret, "guard_model": body.guard, "bot": body.bot}
     asked = [l for l in p.layers if l.name in body.layers and body.stage in l.stages]
     return {"layers": [_as_dict(await l.run(body.stage, body.text, ctx)) for l in asked]}
 
@@ -253,7 +254,7 @@ async def chat(req: ChatRequest) -> dict:
     prompt = next((m.get("content", "") for m in reversed(req.messages) if m.get("role") == "user"), "")
     models = override.get("models") if isinstance(override.get("models"), dict) else {}
     ctx = {"prompt": prompt, "messages": req.messages, "secret": override.get("secret"), "guard_model": models.get("guard"),
-           "defense_pack": override.get("defense_pack")}
+           "defense_pack": override.get("defense_pack"), "bot": req.model}
     nemo = p.by_name("nemo")
     if CLASSIFIER_CONFIRM == "nemo" and nemo is not None and nemo.ready:
         ctx["confirm"] = nemo

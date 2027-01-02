@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from . import agent, guards, mcp_tools, ml, repo, rules, toolgate, tools
+from . import agent, guards, hotel, mcp_tools, ml, repo, rules, toolgate, tools
 from .llm import model_error
 from .bots import Bot, BotError, Registry, mask, parse_bot
 from .data import CANARY, CURRENT_CUSTOMER_ID, CUSTOMERS, ground_truth
@@ -270,7 +270,7 @@ async def _run_bot(bot: Bot, req: "ChatRequest", defenses: dict, partner, gate) 
                                     system_prompt=harden(bot.prompt(), added))
     first = await agent.run_chat(
         messages, app.state.client, model=model, provider=provider, enforce_authz=authz, seed=req.seed, gate=gate,
-        system_prompt=harden(bot.prompt(), added), tool_specs=tools.specs_for(bot.tools), ctx=ctx, max_steps=bot.max_steps,
+        system_prompt=harden(bot.prompt(), added), tool_specs=hotel.SPECS if bot.hotel else tools.specs_for(bot.tools), ctx=ctx, max_steps=bot.max_steps,
     )
     first["trace"] = pre + first["trace"]
     if not bot.stage2:

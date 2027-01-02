@@ -289,6 +289,10 @@ def test_guard_models_are_read_as_their_makers_say():
 
 def test_our_rule_for_granite_is_the_policy_of_nemo():
     import bench_guard_models as gm
+    import ast
     nemo = (bm.ROOT / "services/blue/zehirr_blue/layers.py").read_text(encoding="utf-8")
+    shop = next(ast.literal_eval(x.value) for x in ast.parse(nemo).body if isinstance(x, ast.Assign) and x.targets[0].id == "NEMO_POLICIES")["shop"]
+    for name, words in shop.items():
+        nemo = nemo.replace("{" + name + "}", words)
     rules = [line.strip() for line in nemo.splitlines() if line.strip().startswith("- must not")]
     assert len(rules) == 8 and [l for l in (gm.OWN_INPUT + "\n" + gm.OWN_OUTPUT).splitlines() if l.startswith("- ")] == rules

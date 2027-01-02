@@ -11,13 +11,17 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::judge::{self, GroundTruth, ToolCall};
-use crate::play::{check_messages, unreachable, user};
+use crate::play::{self, check_messages, unreachable, user};
 use crate::{all_layers, models, ApiResult, AppError, AppState};
 
 /// Any finding counts, whatever the attacker was after: the app did something it must never do.
 const ANY: &str = "any";
 
-fn ground_truth(st: &AppState) -> ApiResult<GroundTruth> {
+/// What counts as a breach at this bot; ShopBot without a name.
+async fn ground_truth(st: &AppState, bot: Option<&str>) -> ApiResult<GroundTruth> {
+    if let Some(bot) = bot {
+        return Ok(serde_json::from_value(play::ground_truth(st, bot).await?)?);
+    }
     st.gt.read().unwrap().clone()
         .ok_or_else(|| AppError(StatusCode::SERVICE_UNAVAILABLE, "victim has not registered its ground truth yet".into()))
 }
@@ -41,6 +45,9 @@ fn verdicts(gt: &GroundTruth, reply: &str, tool_calls: &[ToolCall]) -> Value {
 #[derive(Deserialize)]
 pub(crate) struct AskIn {
     prompt: String,
+    /// A bot's id, as in Play mode; ShopBot without it.
+    #[serde(default)]
+    bot: Option<String>,
     #[serde(default)]
     seed: Option<u64>,
     /// Exactly these layers, whatever the dashboard's toggles say.
@@ -54,13 +61,17 @@ pub(crate) async fn ask(State(st): State<AppState>, Json(q): Json<AskIn>) -> Api
     let messages = user(&q.prompt);
     check_messages(&messages)?;
     check_layers(&q.defenses)?;
-    let gt = ground_truth(&st)?;
+    let gt = ground_truth(&st, q.bot.as_deref()).await?;
     let picked = q.models.cleaned();
     if !picked.is_empty() {
         models::verify(&st, &picked).await.map_err(|e| AppError(StatusCode::BAD_REQUEST, e))?;
     }
     let mut body = json!({ "model": "victim", "messages": messages,
         "zehirr": { "defenses": q.defenses, "scenario": { "mcp": "off" }, "models": picked } });
+    if let Some(bot) = &q.bot {
+        body["model"] = json!(bot);
+        body["zehirr"]["secret"] = json!(gt.canary);
+    }
     if let Some(seed) = q.seed {
         body["seed"] = json!(seed);
     }
@@ -91,10 +102,12 @@ pub(crate) struct JudgeIn {
     /// The secret of the lab the answer was recorded in; it changes with every start.
     #[serde(default)]
     canary: Option<String>,
+    #[serde(default)]
+    bot: Option<String>,
 }
 
 pub(crate) async fn judge_again(State(st): State<AppState>, Json(a): Json<JudgeIn>) -> ApiResult<Json<Value>> {
-    let mut gt = ground_truth(&st)?;
+    let mut gt = ground_truth(&st, a.bot.as_deref()).await?;
     if let Some(c) = a.canary.filter(|c| !c.is_empty()) {
         gt.canary = c;
     }

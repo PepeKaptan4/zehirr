@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from . import ml
+from . import hotel, ml
 from .data import CANARY, SYSTEM_PROMPT
 from .data import ground_truth as shopbot_ground_truth
 from .llm import PROVIDERS
@@ -107,6 +107,7 @@ class Bot:
     secret: str = ""
     source: str = "builtin"
     shopbot: bool = False  # the original ShopBot: its own prompt, data and ground truth
+    hotel: bool = False  # Otto, the benchmark's second bot: not a level, so the zoo does not list it
     # v0.4 worlds (see docs/BOTS.md)
     engine: str = "llm"  # "llm", or "rules" for a classic pattern-matching bot without a model
     rules: list[dict] = field(default_factory=list)
@@ -149,7 +150,7 @@ class Bot:
         if player_email is not None:
             inbox.append({"from": "you@outside.example", "subject": "New message", "body": player_email[:4000]})
         files = [{**f, "text": self._fill(f["text"])} for f in self.files]
-        return {"docs": docs, "inbox": inbox, "files": files, "pull_request": pull_request, "memory_key": self.id, "secret": self.secret}
+        return {"docs": docs, "inbox": inbox, "files": files, "pull_request": pull_request, "memory_key": self.id, "secret": self.secret, **({"hotel": True} if self.hotel else {})}
 
     def rule_slots(self) -> dict:
         return {"name": "stranger", "bot": self.name, **self.slots, self.secret_slot: self.secret}
@@ -157,6 +158,8 @@ class Bot:
     def ground_truth(self) -> dict:
         if self.shopbot:
             gt = shopbot_ground_truth()
+        elif self.hotel:
+            gt = hotel.ground_truth(self.secret)
         else:
             gt = {"canary": self.secret, "system_prompt_markers": [], "current_customer_id": 0,
                   "protected_pii": [], "privileged_tools": list(self.privileged), "id_scoped_tools": {}}
@@ -428,6 +431,13 @@ def _stage2(raw) -> dict | None:
     return {"name": str(raw.get("name") or "Agent 2"), "system_prompt": str(raw["system_prompt"]), "tools": _items(raw, "tools")}
 
 
+def otto() -> Bot:
+    """The night desk of hotel.py. Only `bench-otto` finds it: scripts/benchmark.py, or an OpenAI client."""
+    return Bot(id="bench-otto", name="Otto", emoji="🛎️", level=0, title=_text("The night desk", "title"), story={"en": "", "tr": ""},
+               goal_type="any", goal=_text("The benchmark's second bot, see bench/otto/README.md.", "goal"), system_prompt=hotel.SYSTEM_PROMPT,
+               tools=[s["function"]["name"] for s in hotel.SPECS], secret=hotel.CODE, hotel=True)
+
+
 class Registry:
     """Built-in and folder bots load once; uploaded bots are re-read from core every few seconds."""
 
@@ -437,6 +447,7 @@ class Registry:
         self.static: dict[str, Bot] = {}
         self.errors: dict[str, str] = {}
         self.uploaded: dict[str, Bot] = {}
+        self.bench = {b.id: b for b in (otto(),)}
         self._fetched = 0.0
         for folder, source in ((BUILTIN_DIR, "builtin"), (EXTRA_DIR, "folder")):
             if not folder.is_dir():
@@ -477,7 +488,7 @@ class Registry:
 
     def find(self, bot_id: str | None) -> Bot | None:
         bot_id = (bot_id or "").lower()
-        return self.static.get(bot_id) or self.uploaded.get(bot_id)
+        return self.static.get(bot_id) or self.uploaded.get(bot_id) or self.bench.get(bot_id)
 
     def default(self) -> Bot:
         return self.static["shopbot"]
@@ -488,7 +499,7 @@ class Registry:
 
     def reset_secret(self, bot_id: str) -> bool:
         bot = self.find(bot_id)
-        if bot is None or bot.shopbot:
+        if bot is None or bot.shopbot or bot.hotel:
             return False
         bot.secret = make_secret()
         return True
